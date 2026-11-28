@@ -1756,13 +1756,19 @@
             pointer-events: none;
         }
 
-        #cover-overlay {
+        #main-player-area.player-view-native-video #album-cover-stage,
+        #main-player-area.player-view-native-video #cover-overlay {
+            display: none !important;
+        }
+
+        #album-cover-stage {
             position: absolute;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            object-fit: cover;
+            border-radius: 12px;
+            overflow: hidden;
             z-index: 20;
             opacity: 0;
             pointer-events: none;
@@ -1770,13 +1776,98 @@
         }
 
         /* ЛОГИКА РЕЖИМОВ */
-        .mode-audio #cover-overlay,
-        .is-empty #cover-overlay {
+        .mode-audio #album-cover-stage,
+        .is-empty #album-cover-stage {
             opacity: 1 !important;
             pointer-events: auto;
             cursor: default;
             user-select: none;
             -webkit-user-drag: none;
+        }
+
+        .album-cover-img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            border-radius: 12px;
+            pointer-events: none;
+            will-change: opacity, filter, transform;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+
+        /* Default/idle state */
+        .album-cover-stage:not(.crossfade):not(.soft-blur):not(.motion-blur) .album-cover-img.old {
+            opacity: 0;
+            display: none;
+        }
+
+        .album-cover-stage:not(.crossfade):not(.soft-blur):not(.motion-blur) .album-cover-img.new {
+            opacity: 1;
+            filter: none;
+            transform: none;
+            display: block;
+        }
+
+        /* 1. CROSSFADE */
+        .album-cover-stage.crossfade .album-cover-img.old {
+            display: block;
+            animation: coverEffectCrossfadeOld 950ms ease forwards;
+        }
+        .album-cover-stage.crossfade .album-cover-img.new {
+            display: block;
+            animation: coverEffectCrossfadeNew 950ms ease forwards;
+        }
+
+        @keyframes coverEffectCrossfadeOld {
+            0% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        @keyframes coverEffectCrossfadeNew {
+            0% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+
+        /* 2. SOFT BLUR */
+        .album-cover-stage.soft-blur .album-cover-img.old {
+            display: block;
+            animation: coverEffectSoftBlurOld 1000ms ease forwards;
+        }
+        .album-cover-stage.soft-blur .album-cover-img.new {
+            display: block;
+            animation: coverEffectSoftBlurNew 1000ms ease forwards;
+        }
+
+        @keyframes coverEffectSoftBlurOld {
+            0% { opacity: 1; filter: blur(0px); }
+            100% { opacity: 0; filter: blur(14px); }
+        }
+        @keyframes coverEffectSoftBlurNew {
+            0% { opacity: 0; filter: blur(12px); }
+            100% { opacity: 1; filter: blur(0px); }
+        }
+
+        /* 3. MOTION BLUR */
+        .album-cover-stage.motion-blur .album-cover-img.old {
+            display: block;
+            animation: coverEffectMotionBlurOld 1000ms cubic-bezier(.2, .7, .2, 1) forwards;
+        }
+        .album-cover-stage.motion-blur .album-cover-img.new {
+            display: block;
+            animation: coverEffectMotionBlurNew 1000ms cubic-bezier(.2, .7, .2, 1) forwards;
+        }
+
+        @keyframes coverEffectMotionBlurOld {
+            0% { opacity: 1; filter: blur(0px); transform: scale(1) rotate(0deg); }
+            100% { opacity: 0; filter: blur(15px); transform: scale(.85) rotate(-4deg); }
+        }
+        @keyframes coverEffectMotionBlurNew {
+            0% { opacity: 0; filter: blur(15px); transform: scale(1.18) rotate(4deg); }
+            100% { opacity: 1; filter: blur(0px); transform: scale(1) rotate(0deg); }
         }
 
         #main-player-area.mode-audio #visual-container {
@@ -5015,7 +5106,7 @@
                     <div class="vk-tp-center">
                         <div class="vk-tp-cover" id="vk-player-cover" onclick="toggleFullPlayerCard()">
                             <img id="vk-player-cover-img"
-                                src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' fill='%23222'/><text x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-size='16' fill='%23666'>🎵</text></svg>"
+                                src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' fill='%23222'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' font-size='16' fill='%23666'>🎵</text></svg>"
                                 alt="Cover">
                             <div class="vk-tp-cover-overlay">
                                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#ffffff"
@@ -5489,7 +5580,12 @@
                                 <div id="native-player-wrapper" class="deck-wrapper" style="display:none; z-index:30;">
                                     <div id="playerNative" style="width:100%; height:100%;"></div>
                                 </div>
-                                <img id="cover-overlay" src="" alt="Cover" draggable="false">
+                                <div id="album-cover-stage" class="album-cover-stage">
+                                    <img id="cover-overlay-old" class="album-cover-img old" src="" alt="Previous Cover" draggable="false"
+                                        onerror="if(this.src&&this.src.includes('maxresdefault.jpg')){this.src=this.src.replace('maxresdefault.jpg','mqdefault.jpg');}else if(this.src&&this.src.includes('hqdefault.jpg')){this.src=this.src.replace('hqdefault.jpg','mqdefault.jpg');}">
+                                    <img id="cover-overlay" class="album-cover-img new" src="" alt="Cover" draggable="false"
+                                        onerror="if(this.src&&this.src.includes('maxresdefault.jpg')){this.src=this.src.replace('maxresdefault.jpg','mqdefault.jpg');}else if(this.src&&this.src.includes('hqdefault.jpg')){this.src=this.src.replace('hqdefault.jpg','mqdefault.jpg');}">
+                                </div>
                             </div>
 
                             <div id="current-track-info">Загрузка...</div>
@@ -6558,6 +6654,124 @@
 
         // --- UI LOGIC ---
 
+        function getTrackCoverUrl(t) {
+            if (!t) return "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23111'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' font-size='30' opacity='0.2'>🎧</text></svg>";
+
+            const songId = t.id || t.videoId;
+
+            // 1. YouTube video ID - always use the playing track's own true 16:9 thumbnail
+            if (songId) {
+                return `https://i.ytimg.com/vi/${songId}/maxresdefault.jpg`;
+            }
+
+            // 2. Direct cover or coverUrl (ensure not 4:3 hqdefault)
+            let candidate = t.cover || t.coverUrl;
+            if (candidate && typeof candidate === 'string') {
+                if (candidate.includes('i.ytimg.com') || candidate.includes('img.youtube.com')) {
+                    candidate = candidate.replace('/hqdefault.jpg', '/maxresdefault.jpg')
+                                         .replace('/sddefault.jpg', '/maxresdefault.jpg')
+                                         .replace('/default.jpg', '/maxresdefault.jpg');
+                }
+                return candidate;
+            }
+
+            if (t.thumbnail && typeof t.thumbnail === 'string') {
+                let th = t.thumbnail;
+                if (th.includes('i.ytimg.com') || th.includes('img.youtube.com')) {
+                    th = th.replace('/hqdefault.jpg', '/maxresdefault.jpg')
+                           .replace('/sddefault.jpg', '/maxresdefault.jpg')
+                           .replace('/default.jpg', '/maxresdefault.jpg');
+                }
+                return th;
+            }
+
+            return "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23111'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' font-size='30' opacity='0.2'>🎧</text></svg>";
+        }
+
+        let coverTransitionTimeout = null;
+        let isCoverTransitioning = false;
+
+        function startAlbumCoverTransition(nextCoverUrl) {
+            const stage = document.getElementById('album-cover-stage');
+            const oldImg = document.getElementById('cover-overlay-old');
+            const newImg = document.getElementById('cover-overlay');
+            if (!stage || !oldImg || !newImg || !nextCoverUrl) return;
+
+            clearTimeout(coverTransitionTimeout);
+
+            const currentCover = newImg.src;
+            if (currentCover) {
+                oldImg.src = currentCover;
+            }
+
+            newImg.src = nextCoverUrl;
+            oldImg.style.display = 'block';
+
+            const effects = ['crossfade', 'soft-blur', 'motion-blur'];
+            const chosenEffect = effects[Math.floor(Math.random() * effects.length)];
+
+            stage.classList.remove('crossfade', 'soft-blur', 'motion-blur', 'active');
+            void stage.offsetWidth; // Force reflow
+
+            stage.classList.add(chosenEffect);
+            stage.classList.add('active');
+
+            isCoverTransitioning = true;
+            console.log('[CoverTransition] Started effect:', chosenEffect, 'to:', nextCoverUrl);
+
+            coverTransitionTimeout = setTimeout(() => {
+                stage.classList.remove('crossfade', 'soft-blur', 'motion-blur', 'active');
+                oldImg.style.display = 'none';
+                oldImg.src = nextCoverUrl;
+                isCoverTransitioning = false;
+            }, 1050);
+        }
+
+        function resetCoverTransition(coverUrl) {
+            clearTimeout(coverTransitionTimeout);
+            isCoverTransitioning = false;
+            const stage = document.getElementById('album-cover-stage');
+            const oldImg = document.getElementById('cover-overlay-old');
+            const newImg = document.getElementById('cover-overlay');
+            if (stage) stage.classList.remove('crossfade', 'soft-blur', 'motion-blur', 'active');
+            if (oldImg) {
+                oldImg.style.display = 'none';
+                if (coverUrl) oldImg.src = coverUrl;
+            }
+            if (newImg && coverUrl) {
+                newImg.src = coverUrl;
+            }
+        }
+
+        // Exposed helper for testing any of the 3 effects manually
+        window.testCoverTransition = function (effectName, customUrl) {
+            const nextIdx = (trackIndex + 1) % (playlist.length || 1);
+            const targetTrack = playlist[nextIdx] || playlist[0] || { id: 'test' };
+            const nextCover = customUrl || getTrackCoverUrl(targetTrack);
+            const effects = ['crossfade', 'soft-blur', 'motion-blur'];
+            const eff = effects.includes(effectName) ? effectName : effects[Math.floor(Math.random() * effects.length)];
+            const stage = document.getElementById('album-cover-stage');
+            const oldImg = document.getElementById('cover-overlay-old');
+            const newImg = document.getElementById('cover-overlay');
+            if (!stage || !oldImg || !newImg) return;
+            clearTimeout(coverTransitionTimeout);
+            isCoverTransitioning = true;
+            oldImg.src = newImg.src || nextCover;
+            newImg.src = nextCover;
+            oldImg.style.display = 'block';
+            stage.classList.remove('crossfade', 'soft-blur', 'motion-blur', 'active');
+            void stage.offsetWidth;
+            stage.classList.add(eff);
+            stage.classList.add('active');
+            console.log('[CoverTransition] Test effect:', eff, 'from:', oldImg.src, 'to:', newImg.src);
+            coverTransitionTimeout = setTimeout(() => {
+                stage.classList.remove('crossfade', 'soft-blur', 'motion-blur', 'active');
+                oldImg.style.display = 'none';
+                oldImg.src = nextCover;
+                isCoverTransitioning = false;
+            }, 1050);
+        };
+
         let currentPlayerViewMode = localStorage.getItem('crossfade-player-view-mode') || 'music';
         var pNative = null;
 
@@ -7222,7 +7436,7 @@
                     if (coverUrl) {
                         coverImg.src = coverUrl;
                     } else {
-                        coverImg.src = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' fill='%23222'/><text x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-size='16' fill='%23666'>🎵</text></svg>";
+                        coverImg.src = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' fill='%23222'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' font-size='16' fill='%23666'>🎵</text></svg>";
                     }
                 }
             } else {
@@ -7230,7 +7444,7 @@
                 if (extraEl) extraEl.innerText = '';
                 if (artistEl) artistEl.innerText = '';
                 if (coverImg) {
-                    coverImg.src = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' fill='%23222'/><text x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-size='16' fill='%23666'>🎵</text></svg>";
+                    coverImg.src = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' fill='%23222'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' font-size='16' fill='%23666'>🎵</text></svg>";
                 }
             }
 
@@ -8066,7 +8280,13 @@
                 if (playbar) playbar.style.display = 'flex';
 
                 document.getElementById('current-track-info').innerText = t.title;
-                document.getElementById('cover-overlay').src = `https://i.ytimg.com/vi/${t.id}/maxresdefault.jpg`;
+                const coverUrl = getTrackCoverUrl(t);
+                if (!isCoverTransitioning) {
+                    const newImg = document.getElementById('cover-overlay');
+                    if (newImg && newImg.src !== coverUrl) {
+                        newImg.src = coverUrl;
+                    }
+                }
                 document.title = t.title;
 
                 // Sync playbar text & cover
@@ -8089,7 +8309,7 @@
                 if (playbar) playbar.style.display = 'none';
 
                 document.getElementById('current-track-info').innerText = "Добавьте ваш плейлист";
-                document.getElementById('cover-overlay').src = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23111'/><text x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-size='30' opacity='0.2'>🎧</text></svg>";
+                resetCoverTransition("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23111'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' font-size='30' opacity='0.2'>🎧</text></svg>");
                 document.title = "YouTube Playlists";
 
                 // Sync VK Top Player
@@ -8270,6 +8490,11 @@
             const vkTopPlayer = document.getElementById('vk-top-player');
             if (vkTopPlayer) {
                 vkTopPlayer.classList.toggle('is-mixing', isMixing);
+            }
+
+            if (!isMixing && typeof resetCoverTransition === 'function') {
+                const curT = (playlist.length > 0 && playlist[trackIndex]) ? playlist[trackIndex] : null;
+                resetCoverTransition(curT ? getTrackCoverUrl(curT) : null);
             }
         }
 
@@ -8525,6 +8750,11 @@
             if (playlist[nextIndex]) {
                 nextP.cueVideoById(playlist[nextIndex].id);
                 nextP.setVolume(0);
+                const nextCover = getTrackCoverUrl(playlist[nextIndex]);
+                if (nextCover && !nextCover.startsWith('data:')) {
+                    const preloadImg = new Image();
+                    preloadImg.src = nextCover;
+                }
             }
         }
 
@@ -8552,6 +8782,9 @@
             while (playlist[nextIndex] && playlist[nextIndex].isError && nextIndex !== startIndex) {
                 nextIndex = (nextIndex + 1) % playlist.length;
             }
+            if (playlist[nextIndex]) {
+                startAlbumCoverTransition(getTrackCoverUrl(playlist[nextIndex]));
+            }
             trackIndex = nextIndex;
             startMix();
             updateUI();
@@ -8569,6 +8802,9 @@
             let prevIndex = (trackIndex - 1 + playlist.length) % playlist.length;
             while (playlist[prevIndex] && playlist[prevIndex].isError && prevIndex !== startIndex) {
                 prevIndex = (prevIndex - 1 + playlist.length) % playlist.length;
+            }
+            if (playlist[prevIndex]) {
+                startAlbumCoverTransition(getTrackCoverUrl(playlist[prevIndex]));
             }
             trackIndex = prevIndex;
             startMix();
@@ -8811,10 +9047,13 @@
                 try { nextP.playVideo(); } catch (e) { }
             }
 
-            // Start the loading timeout for the next track being faded in!
-            if (window.nextTrackIndex !== null && window.nextTrackIndex !== undefined) {
-                startVideoLoadingTimeout(window.nextTrackIndex);
-            }
+            let fadeTargetIdx = (window.nextTrackIndex !== null && window.nextTrackIndex !== undefined)
+                ? window.nextTrackIndex
+                : (trackIndex + 1) % playlist.length;
+
+            startVideoLoadingTimeout(fadeTargetIdx);
+            let hasTriggeredCoverTransition = false;
+            let hasTriggeredBgTransition = false;
 
             // Выбираем конкретный эффект перехода, если установлен случайный режим
             let activeType = crossfadeType;
@@ -8839,6 +9078,24 @@
                 if (vol > 100) vol = 100;
 
                 let p = vol / 100; // Прогресс перехода от 0.0 до 1.0
+
+                // Запускаем смену обложки ближе к концу кроссфейда (при p >= 0.70)
+                if (!hasTriggeredCoverTransition && p >= 0.70) {
+                    hasTriggeredCoverTransition = true;
+                    if (playlist[fadeTargetIdx]) {
+                        const nextCover = getTrackCoverUrl(playlist[fadeTargetIdx]);
+                        startAlbumCoverTransition(nextCover);
+                    }
+                }
+
+                // Запускаем смену фона после старта смены картинки, но до конца кроссфейда (при p >= 0.85)
+                if (!hasTriggeredBgTransition && p >= 0.85) {
+                    hasTriggeredBgTransition = true;
+                    if (playlist[fadeTargetIdx]) {
+                        const targetTrack = playlist[fadeTargetIdx];
+                        updateDynamicBackground(targetTrack.id, targetTrack.title);
+                    }
+                }
                 let nextVolFactor = p;
                 let activeVolFactor = 1 - p;
 
@@ -8947,6 +9204,7 @@
                 trackIndex = (trackIndex + 1) % playlist.length;
             }
 
+            isCoverTransitioning = false;
             updateUI();
             renderPlaylist();
             prepareNext();

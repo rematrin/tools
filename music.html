@@ -4611,8 +4611,32 @@
             overflow: hidden;
         }
 
+        .vk-top-player.is-turbomix .vk-tp-progress-track {
+            background: #edf0f4;
+        }
+
         body.dark .vk-tp-progress-track {
             background: rgba(255, 255, 255, 0.15);
+        }
+
+        body.dark .vk-top-player.is-turbomix .vk-tp-progress-track {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .vk-tp-progress-turbomix {
+            position: absolute;
+            top: 0;
+            height: 100%;
+            background-color: rgba(71, 111, 175, 0.3);
+            border-radius: 2px;
+            box-sizing: border-box;
+            pointer-events: none;
+            display: none;
+            z-index: 1;
+        }
+
+        body.dark .vk-tp-progress-turbomix {
+            background-color: rgba(125, 165, 224, 0.32);
         }
 
         .vk-tp-progress-crossfade {
@@ -4620,14 +4644,15 @@
             top: 0;
             right: 0;
             height: 100%;
-            background-color: #b0b8c2;
+            background-color: #eb527a;
+            border-radius: 2px;
             pointer-events: none;
             display: none;
-            z-index: 1;
+            z-index: 2;
         }
 
         body.dark .vk-tp-progress-crossfade {
-            background-color: rgba(255, 255, 255, 0.32);
+            background-color: #ff6584;
         }
 
         .vk-tp-progress-fill {
@@ -4640,7 +4665,11 @@
             width: 0%;
             pointer-events: none;
             box-shadow: none;
-            z-index: 2;
+            z-index: 3;
+        }
+
+        body.dark .vk-tp-progress-fill {
+            background-color: #7da5e0;
         }
 
         /* Dynamic Crossfade / Mixing in Progress Visuals */
@@ -5088,6 +5117,7 @@
                             <!-- Нижний ряд: Полоса прогресса от начала текста до конца под цифрами -->
                             <div class="vk-tp-progress-bar-container" id="vk-player-progress-container">
                                 <div class="vk-tp-progress-track">
+                                    <div id="vk-player-progress-turbomix" class="vk-tp-progress-turbomix"></div>
                                     <div id="vk-player-progress-crossfade" class="vk-tp-progress-crossfade"></div>
                                     <div id="vk-player-progress-fill" class="vk-tp-progress-fill"></div>
                                 </div>
@@ -5775,7 +5805,7 @@
 
                 if (listId) {
                     importPlaylist(listId, true, shouldAutoplayInitialPlaylist);
-                } else if (vIds) {
+                } else if (vIds && !urlParams.has('artist') && !urlParams.has('album')) {
                     let ids = vIds.split(',');
                     playlist = [];
                     ids.forEach(id => playlist.push({ id: id, title: "Загрузка..." }));
@@ -5786,6 +5816,12 @@
                     loadDeck(p1, trackIndex, shouldAutoplayInitialPlaylist());
                     prepareNext();
                     updateUI();
+                    updateUrlState();
+                } else if (initActivePlaylistFromContext()) {
+                    renderPlaylist();
+                    updateUI();
+                    loadDeck(p1, trackIndex, shouldAutoplayInitialPlaylist());
+                    prepareNext();
                     updateUrlState();
                 } else {
                     if (playlist.length === 0 && window.musicSongs && window.musicSongs.length > 0) {
@@ -6552,18 +6588,39 @@
             }
 
             const turboMixContainer = document.querySelector('.turbo-mix-container');
+            const vkTopPlayer = document.getElementById('vk-top-player') || document.querySelector('.vk-top-player');
+            if (vkTopPlayer) {
+                vkTopPlayer.classList.toggle('is-turbomix', enabled);
+            }
+
             if (enabled) {
                 if (turboMixContainer) turboMixContainer.style.display = 'flex';
                 if (isPlaying) {
                     let activeP = (currentDeck === 1) ? p1 : p2;
-                    if (activeP && !activeP.hasRandomized) {
-                        applyRandomMixSettings(activeP);
+                    if (activeP && !activeP.randomMixTargetEnd) {
+                        if (!activeP.hasRandomized) {
+                            applyRandomMixSettings(activeP);
+                        } else if (typeof activeP.getCurrentTime === 'function' && typeof activeP.getDuration === 'function') {
+                            const cur = activeP.getCurrentTime() || 0;
+                            const dur = activeP.getDuration() || 0;
+                            activeP.lastRandomStart = cur;
+                            activeP.randomMixTargetEnd = Math.min(dur || (cur + turboMixDuration), cur + turboMixDuration);
+                        }
                     }
                 }
             } else {
                 if (turboMixContainer) turboMixContainer.style.display = 'none';
-                if (p1) p1.randomMixTargetEnd = null;
-                if (p2) p2.randomMixTargetEnd = null;
+                if (p1) { p1.randomMixTargetEnd = null; p1.lastRandomStart = undefined; }
+                if (p2) { p2.randomMixTargetEnd = null; p2.lastRandomStart = undefined; }
+            }
+
+            let activeP = (currentDeck === 1) ? p1 : p2;
+            if (activeP && typeof activeP.getDuration === 'function') {
+                try {
+                    const dur = activeP.getDuration();
+                    const cur = activeP.getCurrentTime();
+                    if (dur && dur > 0) updateVkTopPlayerProgress(cur, dur, true);
+                } catch (e) { }
             }
         }
 
@@ -7213,31 +7270,120 @@
 
             const fill = document.getElementById('vk-player-progress-fill');
             const crossfadeBar = document.getElementById('vk-player-progress-crossfade');
+            const turbomixBar = document.getElementById('vk-player-progress-turbomix');
             const timeEl = document.getElementById('vk-player-time');
 
+            let activeP = (currentDeck === 1) ? p1 : p2;
+
             if (duration && duration > 0) {
+                if (isTurboMixEnabled && activeP && !activeP.hasRandomized && !activeP.randomMixTargetEnd) {
+                    applyRandomMixSettings(activeP);
+                }
+
                 const pct = Math.max(0, Math.min(100, (displayCurrent / duration) * 100));
-                if (fill) fill.style.width = pct + '%';
-                if (crossfadeBar) {
-                    const xfSec = (isCrossfadeEnabled && typeof crossfadeDuration === 'number' && crossfadeDuration > 0) ? crossfadeDuration : 0;
-                    if (xfSec > 0 && duration > xfSec) {
-                        const xfPct = Math.min(100, (xfSec / duration) * 100);
-                        crossfadeBar.style.width = xfPct + '%';
+
+                const isTurboActive = isTurboMixEnabled && activeP && activeP.randomMixTargetEnd;
+                const vkTopPlayer = document.getElementById('vk-top-player') || document.querySelector('.vk-top-player');
+                if (vkTopPlayer) {
+                    vkTopPlayer.classList.toggle('is-turbomix', Boolean(isTurboActive || isTurboMixEnabled));
+                }
+
+                if (isTurboActive) {
+                    let startAt = (activeP.lastRandomStart !== undefined) ? activeP.lastRandomStart : 0;
+                    let endAt = activeP.randomMixTargetEnd;
+                    endAt = Math.min(duration, Math.max(0, endAt));
+                    startAt = Math.max(0, Math.min(startAt, endAt));
+
+                    const startPct = (startAt / duration) * 100;
+                    const endPct = (endAt / duration) * 100;
+                    const segWidthPct = Math.max(0, endPct - startPct);
+
+                    // 1. Показываем участок трека, который будет играть
+                    if (turbomixBar) {
+                        turbomixBar.style.left = startPct + '%';
+                        turbomixBar.style.width = segWidthPct + '%';
+                        turbomixBar.style.display = 'block';
+                    }
+
+                    // 2. Показываем зону перехода (где начнется и произойдет переключение)
+                    if (crossfadeBar) {
+                        const effectiveXfSec = isCrossfadeEnabled
+                            ? Math.min(crossfadeDuration, Math.max(2, (endAt - startAt) / 2))
+                            : 2;
+
+                        const xfStartSec = Math.max(startAt, endAt - effectiveXfSec);
+                        const xfStartPct = (xfStartSec / duration) * 100;
+                        const xfWidthPct = Math.max(0, endPct - xfStartPct);
+
+                        crossfadeBar.style.left = xfStartPct + '%';
+                        crossfadeBar.style.right = 'auto';
+                        crossfadeBar.style.width = xfWidthPct + '%';
                         crossfadeBar.style.display = 'block';
                     } else {
                         crossfadeBar.style.display = 'none';
                     }
+
+                    // 3. Заполнение прогресса внутри Турбомикса
+                    if (fill) {
+                        if (displayCurrent >= startAt) {
+                            fill.style.left = startPct + '%';
+                            const playedInSeg = Math.max(0, Math.min(endAt - startAt, displayCurrent - startAt));
+                            const fillWidthPct = (playedInSeg / duration) * 100;
+                            fill.style.width = fillWidthPct + '%';
+                        } else {
+                            fill.style.left = ((displayCurrent / duration) * 100) + '%';
+                            fill.style.width = '2px';
+                        }
+                    }
+                } else {
+                    // Обычный режим (без турбомикса)
+                    if (turbomixBar) {
+                        turbomixBar.style.display = 'none';
+                    }
+
+                    if (fill) {
+                        fill.style.left = '0';
+                        fill.style.width = pct + '%';
+                    }
+
+                    if (crossfadeBar) {
+                        const xfSec = (isCrossfadeEnabled && typeof crossfadeDuration === 'number' && crossfadeDuration > 0) ? crossfadeDuration : 0;
+                        if (xfSec > 0 && duration > xfSec) {
+                            const xfPct = Math.min(100, (xfSec / duration) * 100);
+                            crossfadeBar.style.left = 'auto';
+                            crossfadeBar.style.right = '0';
+                            crossfadeBar.style.width = xfPct + '%';
+                            crossfadeBar.style.display = 'block';
+                        } else {
+                            crossfadeBar.style.display = 'none';
+                        }
+                    }
                 }
+
                 if (timeEl) {
                     if (isVkTimeRemaining) {
-                        const remaining = Math.max(0, duration - displayCurrent);
-                        timeEl.innerText = '-' + formatTime(remaining);
+                        if (isTurboActive) {
+                            const endAt = Math.min(duration, activeP.randomMixTargetEnd);
+                            const remaining = Math.max(0, endAt - displayCurrent);
+                            timeEl.innerText = '-' + formatTime(remaining);
+                        } else {
+                            const remaining = Math.max(0, duration - displayCurrent);
+                            timeEl.innerText = '-' + formatTime(remaining);
+                        }
                     } else {
                         timeEl.innerText = formatTime(displayCurrent);
                     }
                 }
             } else {
-                if (fill) fill.style.width = '0%';
+                const vkTopPlayer = document.getElementById('vk-top-player') || document.querySelector('.vk-top-player');
+                if (vkTopPlayer && !isTurboMixEnabled) {
+                    vkTopPlayer.classList.remove('is-turbomix');
+                }
+                if (fill) {
+                    fill.style.left = '0';
+                    fill.style.width = '0%';
+                }
+                if (turbomixBar) turbomixBar.style.display = 'none';
                 if (crossfadeBar) crossfadeBar.style.display = 'none';
                 if (timeEl) timeEl.innerText = '0:00';
             }
@@ -7740,22 +7886,53 @@
 
                 const handleProgressMove = (e) => {
                     const rect = progressContainer.getBoundingClientRect();
-                    const x = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
-                    const pct = rect.width > 0 ? (x / rect.width) : 0;
+                    let x = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+                    let pct = rect.width > 0 ? (x / rect.width) : 0;
                     const duration = getDuration();
+                    let activeP = (currentDeck === 1) ? p1 : p2;
+
+                    let isOverCrossfade = false;
+
+                    if (isTurboMixEnabled && activeP && activeP.randomMixTargetEnd && duration > 0) {
+                        let startAt = (activeP.lastRandomStart !== undefined) ? activeP.lastRandomStart : 0;
+                        let endAt = activeP.randomMixTargetEnd;
+                        endAt = Math.min(duration, Math.max(0, endAt));
+                        startAt = Math.max(0, Math.min(startAt, endAt));
+
+                        const startPct = startAt / duration;
+                        const endPct = endAt / duration;
+
+                        pct = Math.max(startPct, Math.min(endPct, pct));
+                        x = rect.width * pct;
+
+                        const effectiveXfSec = isCrossfadeEnabled
+                            ? Math.min(crossfadeDuration, Math.max(2, (endAt - startAt) / 2))
+                            : 2;
+                        const xfStartSec = Math.max(startAt, endAt - effectiveXfSec);
+                        const curTime = duration * pct;
+                        if (curTime >= xfStartSec - 0.5 && curTime <= endAt + 0.5) {
+                            isOverCrossfade = true;
+                        }
+                    } else if (isCrossfadeEnabled && typeof crossfadeDuration === 'number' && crossfadeDuration > 0 && duration > crossfadeDuration) {
+                        const effectiveXfSec = Math.min(crossfadeDuration, Math.max(2, duration / 2));
+                        const xfStartSec = Math.max(0, duration - effectiveXfSec);
+                        const curTime = duration * pct;
+                        if (curTime >= xfStartSec - 0.5) {
+                            isOverCrossfade = true;
+                        }
+                    }
 
                     if (progressTooltip) {
                         progressTooltip.style.left = `${x}px`;
-                        progressTooltip.innerText = formatTime(duration * pct);
+                        const timeStr = formatTime(duration * pct);
+                        progressTooltip.innerText = isOverCrossfade ? `${timeStr} (кроссфейд)` : timeStr;
                         progressTooltip.style.opacity = '1';
                     }
 
                     if (isVkPlayerDragging) {
-                        if (progressFill) progressFill.style.width = `${pct * 100}%`;
-                        const timeEl = document.getElementById('vk-player-time');
-                        if (timeEl && duration > 0) {
+                        if (duration > 0) {
                             const cur = duration * pct;
-                            timeEl.innerText = isVkTimeRemaining ? ('-' + formatTime(Math.max(0, duration - cur))) : formatTime(cur);
+                            updateVkTopPlayerProgress(cur, duration, true);
                         }
                     }
                 };
@@ -9463,7 +9640,12 @@
 
             let dur = activeP.getDuration();
             if (dur > 0) {
-                const targetTime = dur * (val / 100);
+                let targetTime = dur * (val / 100);
+                if (isTurboMixEnabled && activeP.randomMixTargetEnd) {
+                    let startAt = (activeP.lastRandomStart !== undefined) ? activeP.lastRandomStart : 0;
+                    let endAt = activeP.randomMixTargetEnd;
+                    targetTime = Math.max(startAt, Math.min(endAt, targetTime));
+                }
                 isVkPlayerSeeking = true;
                 vkPlayerSeekTargetTime = targetTime;
                 vkPlayerSeekLockUntil = Date.now() + 1500;

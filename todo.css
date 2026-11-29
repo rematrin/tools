@@ -10359,6 +10359,7 @@ body.dark .cal-day-cell:not(.today) .cal-day-number:hover {
         opacity: 0;
         transform: scale(0.95);
     }
+
     to {
         opacity: 1;
         transform: scale(1);
@@ -11298,7 +11299,7 @@ body.dark .cal-category-item:hover {
     color: #10b981;
 }
 
-.switch-container.event-switch input:checked + .slider {
+.switch-container.event-switch input:checked+.slider {
     background-color: #10b981 !important;
 }
 
@@ -11914,6 +11915,8 @@ body.dark .ios-slider::-webkit-slider-thumb {
         gap: 20px !important;
         align-items: flex-start !important;
         min-height: calc(100vh - 116px) !important;
+        align-items: stretch !important;
+        min-height: 0 !important;
     }
 
     /* БОКОВАЯ ПАНЕЛЬ: 2 отдельные белые карточки */
@@ -11933,6 +11936,7 @@ body.dark .ios-slider::-webkit-slider-thumb {
         height: auto !important;
         left: auto !important;
         z-index: 10 !important;
+        align-self: flex-start !important;
     }
 
     .todo-sidebar.collapsed {
@@ -11954,6 +11958,8 @@ body.dark .ios-slider::-webkit-slider-thumb {
         flex-direction: column !important;
         gap: 16px !important;
         overflow: visible !important;
+        flex: none !important;
+        height: auto !important;
     }
 
     /* Карточки "Меню" и "Проекты" */
@@ -12142,6 +12148,7 @@ body.dark .ios-slider::-webkit-slider-thumb {
         display: flex !important;
         flex-direction: column !important;
         background: transparent !important;
+        align-self: stretch !important;
     }
 
     .todo-main-layout {
@@ -12154,6 +12161,7 @@ body.dark .ios-slider::-webkit-slider-thumb {
         width: 100% !important;
         max-width: 100% !important;
         box-sizing: border-box !important;
+        flex: 1 0 auto !important;
     }
 
     .auth-required-state {
@@ -12166,6 +12174,7 @@ body.dark .ios-slider::-webkit-slider-thumb {
         max-width: 100% !important;
         box-sizing: border-box !important;
         text-align: center !important;
+        flex: 1 0 auto !important;
     }
 
     body.dark .auth-required-state {
@@ -13843,6 +13852,7 @@ body.not-authenticated .todo-main-layout {
         opacity: 0;
         transform: scale(0.96) translateY(-4px);
     }
+
     to {
         opacity: 1;
         transform: scale(1) translateY(0);

@@ -4757,6 +4757,7 @@ function initCalendarForWrapper(wrapperEl, activeDate, activeTime, activeRepeat,
     let localMonth = activeDate ? parseInt(activeDate.split('-')[1], 10) - 1 : new Date().getMonth();
 
     const btn = wrapperEl.querySelector('.btn-due-date');
+    const btns = wrapperEl.querySelectorAll('.btn-due-date');
     const textLabel = wrapperEl.querySelector('.due-date-text');
     const clearIcon = wrapperEl.querySelector('.clear-due-icon');
 
@@ -4785,13 +4786,13 @@ function initCalendarForWrapper(wrapperEl, activeDate, activeTime, activeRepeat,
         (timeStr) => { localSelectedEndTime = timeStr; },
         () => {
             if (!localSelectedDate) {
-                textLabel.textContent = 'Срок';
+                if (textLabel) textLabel.textContent = 'Срок';
                 if (clearIcon) clearIcon.style.display = 'none';
-                btn.classList.remove('active');
+                if (btn) btn.classList.remove('active');
             } else {
-                textLabel.textContent = formatDueDateDisplay(localSelectedDate, localSelectedTime, localSelectedRepeat, localSelectedEndDate, localSelectedEndTime);
+                if (textLabel) textLabel.textContent = formatDueDateDisplay(localSelectedDate, localSelectedTime, localSelectedRepeat, localSelectedEndDate, localSelectedEndTime);
                 if (clearIcon) clearIcon.style.display = 'inline-flex';
-                btn.classList.add('active');
+                if (btn) btn.classList.add('active');
             }
             onSelect(localSelectedDate, localSelectedTime, localSelectedRepeat, localSelectedEndDate, localSelectedEndTime);
             closeDropdown();
@@ -4840,18 +4841,29 @@ function initCalendarForWrapper(wrapperEl, activeDate, activeTime, activeRepeat,
         if (typeof updateModalOverflow === 'function') updateModalOverflow();
     };
 
-    if (btn) {
-        btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (dropdown.style.display === 'none') {
-                // Закрываем другие выпадающие списки
-                document.querySelectorAll('.due-date-dropdown').forEach(dd => {
-                    if (dd !== dropdown && !dd.contains(e.target)) dd.style.display = 'none';
-                });
-                openDropdown();
-            } else {
-                closeDropdown();
-            }
+    if (btns && btns.length > 0) {
+        btns.forEach(triggerBtn => {
+            triggerBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isDateOnly = triggerBtn.classList.contains('modal-due-date-btn');
+                const isTimeOnly = triggerBtn.classList.contains('modal-due-time-btn');
+                const alreadyOpenSameMode =
+                    dropdown.style.display !== 'none' &&
+                    dropdown.classList.contains('due-mode-date-only') === isDateOnly &&
+                    dropdown.classList.contains('due-mode-time-only') === isTimeOnly;
+
+                if (!alreadyOpenSameMode) {
+                    // Закрываем другие выпадающие списки
+                    document.querySelectorAll('.due-date-dropdown').forEach(dd => {
+                        if (dd !== dropdown && !dd.contains(e.target)) dd.style.display = 'none';
+                    });
+                    dropdown.classList.toggle('due-mode-date-only', isDateOnly);
+                    dropdown.classList.toggle('due-mode-time-only', isTimeOnly);
+                    openDropdown();
+                } else {
+                    closeDropdown();
+                }
+            });
         });
     }
 
@@ -4863,6 +4875,10 @@ function initCalendarForWrapper(wrapperEl, activeDate, activeTime, activeRepeat,
             localSelectedEndDate = null;
             localSelectedEndTime = null;
             updateDate(null);
+            if (textLabel) textLabel.textContent = 'Срок';
+            clearIcon.style.display = 'none';
+            if (btn) btn.classList.remove('active');
+            onSelect(null, null, null, null, null);
             closeDropdown();
         });
     }
@@ -4875,9 +4891,10 @@ function initCalendarForWrapper(wrapperEl, activeDate, activeTime, activeRepeat,
             let targetDate = null;
 
             if (type === 'today') {
-                targetDate = today;
+                targetDate = new Date();
             } else if (type === 'tomorrow') {
-                targetDate = tomorrow;
+                targetDate = new Date();
+                targetDate.setDate(targetDate.getDate() + 1);
             }
 
             if (targetDate) {
@@ -4887,6 +4904,18 @@ function initCalendarForWrapper(wrapperEl, activeDate, activeTime, activeRepeat,
                 updateDate(null);
             }
             renderGrid();
+
+            if (!localSelectedDate) {
+                if (textLabel) textLabel.textContent = 'Срок';
+                if (clearIcon) clearIcon.style.display = 'none';
+                if (btn) btn.classList.remove('active');
+            } else {
+                if (textLabel) textLabel.textContent = formatDueDateDisplay(localSelectedDate, localSelectedTime, localSelectedRepeat, localSelectedEndDate, localSelectedEndTime);
+                if (clearIcon) clearIcon.style.display = 'inline-flex';
+                if (btn) btn.classList.add('active');
+            }
+            onSelect(localSelectedDate, localSelectedTime, localSelectedRepeat, localSelectedEndDate, localSelectedEndTime);
+            closeDropdown();
         });
     });
 
@@ -5021,13 +5050,13 @@ function initCalendarForWrapper(wrapperEl, activeDate, activeTime, activeRepeat,
                 localMonth = new Date().getMonth();
             }
             if (!localSelectedDate) {
-                textLabel.textContent = 'Срок';
+                if (textLabel) textLabel.textContent = 'Срок';
                 if (clearIcon) clearIcon.style.display = 'none';
-                btn.classList.remove('active');
+                if (btn) btn.classList.remove('active');
             } else {
-                textLabel.textContent = formatDueDateDisplay(localSelectedDate, localSelectedTime, localSelectedRepeat, localSelectedEndDate, localSelectedEndTime);
+                if (textLabel) textLabel.textContent = formatDueDateDisplay(localSelectedDate, localSelectedTime, localSelectedRepeat, localSelectedEndDate, localSelectedEndTime);
                 if (clearIcon) clearIcon.style.display = 'inline-flex';
-                btn.classList.add('active');
+                if (btn) btn.classList.add('active');
             }
             if (typeof dropdown.initUI === 'function') {
                 dropdown.initUI();
@@ -13219,6 +13248,7 @@ function ensureModalCalendarInitialized() {
             null,
             null,
             async (dateStr, timeStr, repeatStr, endDateStr, endTimeStr) => {
+                updateModalDueUI(dateStr, timeStr, repeatStr, endDateStr, endTimeStr);
                 if (currentModalTaskId) {
                     await updateDoc(doc(db, 'users', currentUid, 'tasks', currentModalTaskId), {
                         dueDate: dateStr,
@@ -13249,8 +13279,15 @@ const btnModalCancelSubtask = document.getElementById('btnModalCancelSubtask');
 const modalProjectBtn = document.getElementById('modalProjectBtn');
 const modalProjectName = document.getElementById('modalProjectName');
 const modalProjectDropdown = document.getElementById('modalProjectDropdown');
-const modalDueBtn = document.getElementById('modalDueBtn');
-const modalDueText = document.getElementById('modalDueText');
+const modalDueGroup = document.getElementById('modalDueGroup');
+const modalDueDateBtn = document.getElementById('modalDueDateBtn');
+const modalDueDateText = document.getElementById('modalDueDateText');
+const modalDueTimeBtn = document.getElementById('modalDueTimeBtn');
+const modalDueTimeText = document.getElementById('modalDueTimeText');
+const modalBtnClearDue = document.getElementById('modalBtnClearDue');
+const modalRepeatBtn = document.getElementById('modalRepeatBtn');
+const modalRepeatText = document.getElementById('modalRepeatText');
+const modalRepeatDropdown = document.getElementById('modalRepeatDropdown');
 const modalPriorityBtn = document.getElementById('modalPriorityBtn');
 const modalPriorityText = document.getElementById('modalPriorityText');
 const modalPriorityIcon = document.getElementById('modalPriorityIcon');
@@ -13311,6 +13348,7 @@ function openTaskDetailsModal(taskId) {
 
     if (modalProjectDropdown) modalProjectDropdown.style.display = 'none';
     closeModalDueDropdown();
+    if (modalRepeatDropdown) modalRepeatDropdown.style.display = 'none';
     if (modalPriorityDropdown) modalPriorityDropdown.style.display = 'none';
     if (modalGCalColorDropdown) modalGCalColorDropdown.style.display = 'none';
 
@@ -13683,6 +13721,89 @@ function syncModalIfOpen() {
     }
 }
 
+function formatModalDateOnly(dateStr, endDateStr = null) {
+    if (!dateStr) return 'Срок';
+
+    const today = new Date();
+    const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const tomorrowStr = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
+
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
+
+    const formatPart = (dStr) => {
+        if (dStr === todayStr) return 'Сегодня';
+        if (dStr === tomorrowStr) return 'Завтра';
+        if (dStr === yesterdayStr) return 'Вчера';
+        const [year, month, day] = dStr.split('-');
+        const monthsRuShort = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+        let label = `${parseInt(day, 10)} ${monthsRuShort[parseInt(month, 10) - 1]}`;
+        if (parseInt(year, 10) !== today.getFullYear()) {
+            label += ` ${year}`;
+        }
+        return label;
+    };
+
+    const startLabel = formatPart(dateStr);
+    if (endDateStr && endDateStr !== dateStr) {
+        return `${startLabel} – ${formatPart(endDateStr)}`;
+    }
+    return startLabel;
+}
+
+function updateModalDueUI(dateStr, timeStr = null, repeatStr = null, endDateStr = null, endTimeStr = null) {
+    const hasDuration = Boolean(timeStr && endTimeStr);
+
+    if (modalDueGroup) {
+        modalDueGroup.classList.toggle('has-duration', hasDuration);
+    }
+
+    if (modalDueDateText && modalDueDateBtn) {
+        if (!dateStr) {
+            modalDueDateText.textContent = 'Срок';
+            modalDueDateBtn.classList.add('is-empty');
+            modalDueDateBtn.classList.remove('active');
+            if (modalBtnClearDue) modalBtnClearDue.style.display = 'none';
+        } else {
+            modalDueDateText.textContent = formatModalDateOnly(dateStr, endDateStr);
+            modalDueDateBtn.classList.remove('is-empty');
+            modalDueDateBtn.classList.add('active');
+            if (modalBtnClearDue) modalBtnClearDue.style.display = 'inline-flex';
+        }
+    }
+
+    if (modalDueTimeText && modalDueTimeBtn) {
+        if (timeStr && endTimeStr) {
+            modalDueTimeText.textContent = `${timeStr} – ${endTimeStr}`;
+            modalDueTimeBtn.classList.remove('is-empty');
+            modalDueTimeBtn.classList.add('active');
+        } else if (timeStr) {
+            modalDueTimeText.textContent = timeStr;
+            modalDueTimeBtn.classList.remove('is-empty');
+            modalDueTimeBtn.classList.add('active');
+        } else {
+            modalDueTimeText.textContent = 'Время';
+            modalDueTimeBtn.classList.add('is-empty');
+            modalDueTimeBtn.classList.remove('active');
+        }
+    }
+
+    if (modalRepeatText) {
+        if (repeatStr) {
+            const rawLabel = getRepeatLabel(repeatStr, dateStr);
+            modalRepeatText.textContent = rawLabel
+                ? rawLabel.charAt(0).toUpperCase() + rawLabel.slice(1)
+                : 'Не повторять';
+        } else {
+            modalRepeatText.textContent = 'Не повторять';
+        }
+    }
+}
+
 function updateModalUI(task) {
     const titleRow = document.querySelector('.task-details-title-row');
 
@@ -13730,6 +13851,7 @@ function updateModalUI(task) {
     if (modalCalendarInstance) {
         modalCalendarInstance.updateState(task.dueDate || null, task.dueTime || null, task.dueRepeat || null, task.dueEndDate || null, task.dueEndTime || null);
     }
+    updateModalDueUI(task.dueDate || null, task.dueTime || null, task.dueRepeat || null, task.dueEndDate || null, task.dueEndTime || null);
 
     if (modalPriorityText && modalPriorityIcon) {
         const prio = task.priority || 0;
@@ -15548,11 +15670,87 @@ if (modalPriorityBtn) {
     });
 }
 
+if (modalRepeatBtn) {
+    modalRepeatBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (modalProjectDropdown) modalProjectDropdown.style.display = 'none';
+        closeModalDueDropdown();
+        if (modalPriorityDropdown) modalPriorityDropdown.style.display = 'none';
+        if (modalGCalColorDropdown) modalGCalColorDropdown.style.display = 'none';
+
+        if (modalRepeatDropdown) {
+            const isHidden = modalRepeatDropdown.style.display === 'none';
+            if (isHidden) {
+                modalRepeatDropdown.style.display = 'flex';
+                modalRepeatDropdown.style.flexDirection = 'column';
+
+                const task = allTasks.find(t => t.id === currentModalTaskId);
+                const currentRepeat = task && task.dueRepeat ? task.dueRepeat : null;
+                const options = getRepeatOptions(task ? task.dueDate : null);
+
+                let html = `
+                    <button class="repeat-opt-btn dropdown-item" data-repeat="" type="button">
+                        <span style="flex-grow: 1;">Не повторять</span>
+                        <span class="repeat-check" style="${!currentRepeat ? '' : 'display: none;'} color: var(--accent, #3b82f6); font-weight: bold; margin-left: auto;">✓</span>
+                    </button>
+                `;
+
+                options.forEach(opt => {
+                    const isSelected = currentRepeat === opt.id;
+                    html += `
+                        <button class="repeat-opt-btn dropdown-item" data-repeat="${opt.id}" type="button">
+                            <span style="flex-grow: 1;">${opt.text}</span>
+                            <span class="repeat-check" style="${isSelected ? '' : 'display: none;'} color: var(--accent, #3b82f6); font-weight: bold; margin-left: auto;">✓</span>
+                        </button>
+                    `;
+                });
+
+                modalRepeatDropdown.innerHTML = html;
+
+                modalRepeatDropdown.querySelectorAll('.repeat-opt-btn').forEach(btn => {
+                    btn.addEventListener('click', async (ev) => {
+                        ev.stopPropagation();
+                        modalRepeatDropdown.style.display = 'none';
+                        const repeatVal = btn.getAttribute('data-repeat') || null;
+                        if (!currentModalTaskId) return;
+
+                        const t = allTasks.find(item => item.id === currentModalTaskId);
+                        let dueDateVal = t ? (t.dueDate || null) : null;
+                        if (repeatVal && !dueDateVal) {
+                            const now = new Date();
+                            dueDateVal = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                        }
+
+                        const updatePayload = { dueRepeat: repeatVal };
+                        if (dueDateVal !== (t ? (t.dueDate || null) : null)) {
+                            updatePayload.dueDate = dueDateVal;
+                        }
+
+                        try {
+                            await updateDoc(doc(db, 'users', currentUid, 'tasks', currentModalTaskId), updatePayload);
+                            if (t) {
+                                t.dueRepeat = repeatVal;
+                                if (updatePayload.dueDate !== undefined) t.dueDate = updatePayload.dueDate;
+                                updateModalUI(t);
+                            }
+                        } catch (err) {
+                            console.error("Ошибка сохранения повтора:", err);
+                        }
+                    });
+                });
+            } else {
+                modalRepeatDropdown.style.display = 'none';
+            }
+        }
+    });
+}
+
 if (modalGCalColorBtn) {
     modalGCalColorBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         if (modalProjectDropdown) modalProjectDropdown.style.display = 'none';
         closeModalDueDropdown();
+        if (modalRepeatDropdown) modalRepeatDropdown.style.display = 'none';
         if (modalPriorityDropdown) modalPriorityDropdown.style.display = 'none';
 
         if (modalGCalColorDropdown) {
@@ -15632,6 +15830,9 @@ document.addEventListener('click', (e) => {
         }
         if (!e.target.closest('.sidebar-due-selector')) {
             closeModalDueDropdown();
+        }
+        if (modalRepeatDropdown && !e.target.closest('.sidebar-repeat-selector')) {
+            modalRepeatDropdown.style.display = 'none';
         }
         if (modalPriorityDropdown && !e.target.closest('.sidebar-priority-selector')) {
             modalPriorityDropdown.style.display = 'none';

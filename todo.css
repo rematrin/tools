@@ -5777,6 +5777,238 @@ body.dark .modal-task-title-display .task-title-link {
     border-color: var(--border);
 }
 
+/* === СРОК В МОДАЛЬНОМ ОКНЕ ЗАДАЧИ (БЕЗ ДЛИТЕЛЬНОСТИ И С ДЛИТЕЛЬНОСТЬЮ) === */
+.modal-due-group {
+    display: flex;
+    flex-direction: row;
+    gap: 8px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.modal-due-group .modal-due-date-btn,
+.modal-due-group .modal-due-time-btn {
+    flex: 1;
+    min-width: 0;
+    gap: 6px;
+    padding: 9px 10px;
+    justify-content: flex-start;
+    border-radius: 10px;
+    position: relative;
+}
+
+.modal-due-icon {
+    flex-shrink: 0;
+    color: var(--text);
+    opacity: 0.85;
+}
+
+.modal-due-date-btn.is-empty .modal-due-icon,
+.modal-due-time-btn.is-empty .modal-due-icon {
+    color: var(--text-secondary);
+    opacity: 0.7;
+}
+
+.modal-due-date-text,
+.modal-due-time-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    min-width: 0;
+}
+
+.modal-due-date-btn.is-empty .modal-due-date-text,
+.modal-due-time-btn.is-empty .modal-due-time-text {
+    color: var(--text-secondary);
+    font-weight: 400;
+}
+
+.modal-due-chevron {
+    display: none;
+    flex-shrink: 0;
+    color: var(--text-secondary);
+    margin-left: auto;
+}
+
+.modal-due-date-btn .clear-due-icon {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+    background: var(--hover-bg);
+    border-radius: 50%;
+    width: 18px;
+    height: 18px;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-due-date-btn:hover .clear-due-icon {
+    opacity: 0.7;
+    pointer-events: auto;
+}
+
+.modal-due-date-btn:hover .clear-due-icon:hover {
+    opacity: 1;
+}
+
+/* Вариант 2: Время под датой (когда задана длительность) */
+.modal-due-group.has-duration {
+    flex-direction: column;
+    gap: 0;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.modal-due-group.has-duration .modal-due-date-btn,
+.modal-due-group.has-duration .modal-due-time-btn {
+    flex: none;
+    width: 100%;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    padding: 10px 12px;
+    gap: 8px;
+}
+
+.modal-due-group.has-duration .modal-due-date-btn:hover,
+.modal-due-group.has-duration .modal-due-time-btn:hover {
+    background-color: var(--hover-bg);
+}
+
+.modal-due-group.has-duration .modal-due-date-btn {
+    border-bottom: 1px solid var(--border);
+}
+
+.modal-due-group.has-duration .modal-due-chevron {
+    display: inline-flex;
+    align-items: center;
+}
+
+/* Выпадающий список повтора под сроком */
+.sidebar-repeat-selector {
+    margin-top: 2px;
+}
+
+.modal-repeat-btn {
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    justify-content: flex-start;
+}
+
+.modal-repeat-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    min-width: 0;
+}
+
+.modal-repeat-chevron {
+    flex-shrink: 0;
+    color: var(--text-secondary);
+    margin-left: auto;
+}
+
+.modal-repeat-dropdown .repeat-opt-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    border: none;
+    background: transparent;
+    padding: 7px 10px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--text);
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-family: inherit;
+    transition: background-color 0.12s;
+}
+
+.modal-repeat-dropdown .repeat-opt-btn:hover {
+    background-color: var(--hover-bg);
+}
+
+/* Режимы модального пикера: только дата (при клике на Срок) и только время (при клике на Время) */
+.due-date-dropdown.due-mode-date-only {
+    flex-direction: column !important;
+    width: 300px !important;
+    min-width: 280px !important;
+    max-width: 92vw !important;
+    height: auto !important;
+}
+
+.due-date-dropdown.due-mode-date-only .due-column-date {
+    width: 100% !important;
+    height: auto !important;
+    padding: 20px 20px 12px !important;
+    box-sizing: border-box;
+}
+
+.due-date-dropdown.due-mode-date-only .due-vertical-divider {
+    display: none !important;
+}
+
+.due-date-dropdown.due-mode-date-only .due-column-time-repeat {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    padding: 0 20px 16px !important;
+    background: transparent !important;
+    border: none !important;
+    box-sizing: border-box;
+}
+
+.due-date-dropdown.due-mode-date-only .due-column-time-repeat > :not(.due-modal-footer) {
+    display: none !important;
+}
+
+.due-date-dropdown.due-mode-date-only .due-modal-footer {
+    margin-top: 0 !important;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    justify-content: flex-end;
+}
+
+.due-date-dropdown.due-mode-time-only {
+    width: 310px !important;
+    min-width: 280px !important;
+    max-width: 92vw !important;
+    height: auto !important;
+    overflow: visible !important;
+}
+
+.due-date-dropdown.due-mode-time-only .due-column-date,
+.due-date-dropdown.due-mode-time-only .due-vertical-divider,
+.due-date-dropdown.due-mode-time-only .due-column-time-repeat .due-divider,
+.due-date-dropdown.due-mode-time-only .due-row-repeat-trigger,
+.due-date-dropdown.due-mode-time-only .due-repeat-options-block {
+    display: none !important;
+}
+
+.due-date-dropdown.due-mode-time-only .due-column-time-repeat {
+    width: 100% !important;
+    height: auto !important;
+    padding: 20px !important;
+    border-radius: 16px;
+    box-sizing: border-box;
+}
+
+.due-date-dropdown.due-mode-time-only .due-modal-footer {
+    margin-top: 16px !important;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+
 .modal-dropdown {
     background-color: var(--card-bg);
     border: 1px solid var(--border);

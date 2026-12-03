@@ -700,8 +700,182 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            gap: 8px;
             margin-top: 12px;
             flex-shrink: 0;
+        }
+
+        /* Полноэкранный режим карточки плеера (скрывает шапку и меню) */
+        body.theater-mode {
+            overflow: hidden;
+        }
+
+        body.theater-mode #header-container,
+        body.theater-mode #sidebar-container,
+        body.theater-mode #footer {
+            display: none !important;
+        }
+
+        body.theater-mode .app-layout,
+        body.theater-mode .main-content {
+            max-width: 100% !important;
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        body.theater-mode .wrap {
+            max-width: calc(398px + (100vh - 58px) * 16 / 9) !important;
+            width: 100% !important;
+            height: 100vh;
+            margin: 0 auto !important;
+            padding: 12px !important;
+            display: flex;
+            flex-direction: column;
+        }
+
+        body.theater-mode #main-player-card {
+            flex: 1;
+            min-height: 0;
+            height: 100%;
+            display: flex !important;
+            flex-direction: column;
+        }
+
+        body.theater-mode #player-container {
+            flex: 1;
+            min-height: 0;
+            height: 100%;
+        }
+
+        body.theater-mode #playlist-sidebar {
+            max-height: 100%;
+            height: 100%;
+        }
+
+        body.theater-mode #main-player-area {
+            height: 100%;
+            justify-content: center;
+            align-items: center;
+        }
+
+        body.theater-mode #visual-container {
+            width: 100%;
+            max-height: 100%;
+            max-width: calc((100vh - 56px) * 16 / 9);
+        }
+
+        /* Мини-плеер (картинка в картинке) справа снизу */
+        .mini-player-bar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 10px 8px 12px;
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .mini-player-info {
+            flex: 1;
+            min-width: 0;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .mini-player-title {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .mini-player-sub {
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .mini-player-actions {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            flex-shrink: 0;
+        }
+
+        .mini-player-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s, color 0.2s;
+            padding: 0;
+        }
+
+        .mini-player-btn:hover {
+            background: var(--hover-bg);
+            color: var(--text);
+        }
+
+        .mini-player-btn svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        #main-player-card.mini-player {
+            position: fixed;
+            right: 24px;
+            bottom: 24px;
+            width: 360px;
+            max-width: calc(100vw - 32px);
+            min-height: 0;
+            padding: 0;
+            border-radius: 12px;
+            overflow: hidden;
+            z-index: 1500;
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.28);
+        }
+
+        #main-player-card.mini-player .mini-player-bar {
+            display: flex;
+        }
+
+        #main-player-card.mini-player #playlist-sidebar {
+            display: none !important;
+        }
+
+        #main-player-card.mini-player #player-container {
+            display: block !important;
+            gap: 0;
+        }
+
+        #main-player-card.mini-player #main-player-area {
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            border: none;
+        }
+
+        #main-player-card.mini-player #visual-container {
+            border-radius: 0;
+            box-shadow: none;
+        }
+
+        #main-player-card.mini-player #native-player-wrapper,
+        #main-player-card.mini-player #native-player-wrapper iframe {
+            pointer-events: none;
         }
 
         .enhancer-toolbar {
@@ -860,6 +1034,35 @@
             <div class="wrap">
 
         <div class="card" id="main-player-card" style="display: none;">
+            <div class="mini-player-bar">
+                <div class="mini-player-info" onclick="expandMiniPlayer()" title="Вернуться к плейлисту">
+                    <div class="mini-player-title" id="mini-player-title">Видео</div>
+                </div>
+                <div class="mini-player-actions">
+                    <button class="mini-player-btn" id="btn-mini-playpause" onclick="toggleMiniPlayPause()" title="Пауза / Воспроизвести">
+                        <svg id="icon-mini-play" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+                            <path d="M8 5v14l11-7z"></path>
+                        </svg>
+                        <svg id="icon-mini-pause" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path>
+                        </svg>
+                    </button>
+                    <button class="mini-player-btn" onclick="expandMiniPlayer()" title="Развернуть плейлист">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="15 3 21 3 21 9"></polyline>
+                            <polyline points="9 21 3 21 3 15"></polyline>
+                            <line x1="21" y1="3" x2="14" y2="10"></line>
+                            <line x1="3" y1="21" x2="10" y2="14"></line>
+                        </svg>
+                    </button>
+                    <button class="mini-player-btn" onclick="closeMiniPlayer()" title="Закрыть плеер">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+            </div>
             <div id="player-container">
 
                 <div id="playlist-sidebar">
@@ -901,6 +1104,20 @@
 
                     <div class="enhancer-toolbar-row">
                         <div class="enhancer-toolbar">
+                            <button class="enhancer-btn" id="btn-enhancer-theater" onclick="toggleTheaterMode()" data-tooltip="На весь экран">
+                                <svg id="icon-theater-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="15 3 21 3 21 9"></polyline>
+                                    <polyline points="9 21 3 21 3 15"></polyline>
+                                    <line x1="21" y1="3" x2="14" y2="10"></line>
+                                    <line x1="3" y1="21" x2="10" y2="14"></line>
+                                </svg>
+                                <svg id="icon-theater-collapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                                    <polyline points="4 14 10 14 10 20"></polyline>
+                                    <polyline points="20 10 14 10 14 4"></polyline>
+                                    <line x1="14" y1="10" x2="21" y2="3"></line>
+                                    <line x1="3" y1="21" x2="10" y2="14"></line>
+                                </svg>
+                            </button>
                             <button class="enhancer-btn" id="btn-enhancer-loop" onclick="toggleVideoLoop()" data-tooltip="Повтор">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <polyline points="17 1 21 5 17 9"></polyline>
@@ -1038,6 +1255,30 @@
             const btn = document.getElementById('btn-enhancer-loop');
             if (btn) btn.classList.toggle('active', isLoopEnabled);
         }
+
+        function toggleTheaterMode(forceState) {
+            const isTheater = typeof forceState === 'boolean'
+                ? forceState
+                : !document.body.classList.contains('theater-mode');
+            document.body.classList.toggle('theater-mode', isTheater);
+            const btn = document.getElementById('btn-enhancer-theater');
+            const iconExpand = document.getElementById('icon-theater-expand');
+            const iconCollapse = document.getElementById('icon-theater-collapse');
+            if (btn) {
+                btn.classList.toggle('active', isTheater);
+                btn.setAttribute('data-tooltip', isTheater ? 'Свернуть' : 'На весь экран');
+            }
+            if (iconExpand && iconCollapse) {
+                iconExpand.style.display = isTheater ? 'none' : 'block';
+                iconCollapse.style.display = isTheater ? 'block' : 'none';
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && document.body.classList.contains('theater-mode')) {
+                toggleTheaterMode(false);
+            }
+        });
 
         function updateEnhancerVolumeUI() {
             const slider = document.getElementById('enhancer-volume-slider');
@@ -1213,12 +1454,35 @@
             }
         }
 
+        function updateMiniPlayPauseIcon(playing) {
+            const iconPlay = document.getElementById('icon-mini-play');
+            const iconPause = document.getElementById('icon-mini-pause');
+            if (iconPlay && iconPause) {
+                iconPlay.style.display = playing ? 'none' : 'block';
+                iconPause.style.display = playing ? 'block' : 'none';
+            }
+        }
+
+        function toggleMiniPlayPause() {
+            if (!pNative || !nativePlayerReady || typeof pNative.getPlayerState !== 'function') return;
+            const state = pNative.getPlayerState();
+            if (state === YT.PlayerState.PLAYING) {
+                pNative.pauseVideo();
+            } else {
+                pNative.playVideo();
+            }
+        }
+
         function onNativePlayerStateChange(event) {
             if (event.data === YT.PlayerState.PLAYING) {
+                updateMiniPlayPauseIcon(true);
                 if (Math.abs(currentPlaybackSpeed - 1.0) > 0.01) {
                     try { pNative.setPlaybackRate(currentPlaybackSpeed); } catch (e) {}
                 }
+            } else if (event.data === YT.PlayerState.PAUSED) {
+                updateMiniPlayPauseIcon(false);
             } else if (event.data === YT.PlayerState.ENDED) {
+                updateMiniPlayPauseIcon(false);
                 if (isLoopEnabled) {
                     pNative.seekTo(0, true);
                     pNative.playVideo();
@@ -1294,13 +1558,16 @@
         }
 
         function updateUI() {
+            const miniTitle = document.getElementById('mini-player-title');
             if (playlist.length > 0 && playlist[trackIndex]) {
                 document.title = playlist[trackIndex].title;
                 document.getElementById('playlist-count-text').innerText =
                     `${trackIndex + 1} видео из ${playlist.length}`;
+                if (miniTitle) miniTitle.innerText = playlist[trackIndex].title;
             } else {
                 document.title = "YouTube Playlists";
                 document.getElementById('playlist-count-text').innerText = "0 видео из 0";
+                if (miniTitle) miniTitle.innerText = "Видео";
             }
         }
 
@@ -1736,6 +2003,7 @@
             window.autoplayOnLoad = true;
             const cardEl = document.getElementById('main-player-card');
             if (cardEl) {
+                cardEl.classList.remove('mini-player');
                 cardEl.style.display = 'block';
                 document.getElementById('player-container').style.display = 'flex';
                 document.getElementById('player-error-state').style.display = 'none';
@@ -1961,7 +2229,7 @@
             const container = document.getElementById('saved-playlists-section');
             const listContainer = document.getElementById('saved-playlists-list');
             const cardEl = document.getElementById('main-player-card');
-            const isPlayerOpen = cardEl && cardEl.style.display !== 'none';
+            const isPlayerOpen = cardEl && cardEl.style.display !== 'none' && !cardEl.classList.contains('mini-player');
             if (!listContainer) return;
 
             listContainer.innerHTML = '';
@@ -2209,6 +2477,36 @@
         }
 
         function closePlayerCard() {
+            if (document.body.classList.contains('theater-mode')) {
+                toggleTheaterMode(false);
+            }
+            const cardEl = document.getElementById('main-player-card');
+            if (playlist.length > 0 && cardEl && document.getElementById('player-error-state').style.display !== 'flex') {
+                cardEl.classList.add('mini-player');
+                const savedSec = document.getElementById('saved-playlists-section');
+                if (savedSec) savedSec.style.display = 'flex';
+                updateUI();
+                return;
+            }
+            closeMiniPlayer();
+        }
+
+        function expandMiniPlayer() {
+            const cardEl = document.getElementById('main-player-card');
+            if (cardEl) {
+                cardEl.classList.remove('mini-player');
+                cardEl.style.display = 'block';
+            }
+            const savedSec = document.getElementById('saved-playlists-section');
+            if (savedSec) savedSec.style.display = 'none';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            updateUrlState();
+        }
+
+        function closeMiniPlayer() {
+            if (document.body.classList.contains('theater-mode')) {
+                toggleTheaterMode(false);
+            }
             if (pNative && typeof pNative.stopVideo === 'function') pNative.stopVideo();
 
             playlist = [];
@@ -2223,6 +2521,7 @@
 
             const cardEl = document.getElementById('main-player-card');
             if (cardEl) {
+                cardEl.classList.remove('mini-player');
                 cardEl.style.display = 'none';
             }
             const savedSec = document.getElementById('saved-playlists-section');

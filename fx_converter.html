@@ -587,6 +587,131 @@
         margin: 0 !important;
       }
     }
+
+    /* === ИСТОРИЯ КОНВЕРТАЦИЙ (#history) === */
+    #historyBtn {
+      padding: 0;
+      width: 27px;
+      height: 27px;
+      flex-shrink: 0;
+    }
+
+    #historyView {
+      display: none;
+    }
+
+    .history-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .history-topbar button {
+      font-size: 0.9rem;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 10px;
+      cursor: pointer;
+      transition: all .2s ease;
+      height: 29px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text);
+    }
+
+    .history-topbar button:hover {
+      background: var(--hover-bg);
+    }
+
+    #clearHistoryBtn {
+      color: #ef4444;
+    }
+
+    #clearHistoryBtn:disabled {
+      opacity: 0.4;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .history-groups {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .history-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .history-date {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      opacity: 0.85;
+      padding-left: 4px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .history-item:hover {
+      border-color: var(--accent);
+      background: var(--hover-bg);
+    }
+
+    .history-item-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .history-item-amount {
+      font-size: 1.05rem;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .history-empty {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+    }
+
+    .history-note {
+      margin-top: 14px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      opacity: 0.7;
+      text-align: center;
+    }
   </style>
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-384FKZ1NQP"></script>
   <script>
@@ -612,11 +737,19 @@
       <div class="wrap">
 
     <div class="header-container">
-      <h1>Конвертер валют</h1>
+      <h1 id="pageTitle">Конвертер валют</h1>
     </div>
 
+    <div id="converterView">
     <div class="topbar-row">
       <span class="muted" data-role="updated">Курс обновлен: …</span>
+
+      <button id="historyBtn" data-tip="История">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"></circle>
+          <polyline points="12 7 12 12 15 15"></polyline>
+        </svg>
+      </button>
 
       <button id="layoutBtn" data-tip="Режим сетки"></button>
 
@@ -655,6 +788,29 @@
     </div>
 
     <div class="card" id="fx"></div>
+    </div>
+
+    <div id="historyView">
+      <div class="history-topbar">
+        <button id="backToConverterBtn">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          <span>Назад</span>
+        </button>
+        <button id="clearHistoryBtn">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+            <path d="M10 11v6"></path>
+            <path d="M14 11v6"></path>
+          </svg>
+          <span>Очистить историю</span>
+        </button>
+      </div>
+      <div id="historyList" class="history-groups"></div>
+      <div class="history-note">История хранится за последние 30 дней и автоматически удаляется.</div>
+    </div>
 
     <div id="sharePopup">
       <div class="share-title">Ваш список доступен по ссылке:</div>
@@ -1038,6 +1194,7 @@
         inp.addEventListener('input', e => {
           formatWithCaret(e.target);
           onInput(e);
+          scheduleHistorySave(e.target);
         });
         inp.addEventListener('focus', e => {
           const code = e.target.dataset.code;
@@ -1047,6 +1204,7 @@
         inp.addEventListener('blur', e => {
           const code = e.target.dataset.code;
           const v = parseNum(e.target.value);
+          flushHistorySave(e.target);
           if (isFinite(v)) e.target.value = numberFormat(code, v);
         });
       });
@@ -1110,7 +1268,7 @@
 
     // === Редактирование и поиск (как в clock) ===
     function buildQS() { const parts = fxList.map(c => encodeURIComponent(`${c.code}|${c.flag}`)); return `?fx=${parts.join(',')}`; }
-    function updateURL() { history.replaceState(null, '', location.pathname + buildQS()); }
+    function updateURL() { history.replaceState(null, '', location.pathname + buildQS() + location.hash); }
 
     let fxListBackup = null;
 
@@ -1321,8 +1479,242 @@
       initLayout();
     });
 
+    // === ИСТОРИЯ КОНВЕРТАЦИЙ (#history) ===
+    const HISTORY_STORAGE_KEY = 'fx_conversion_history';
+    const HISTORY_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 дней
+
+    const converterView = document.getElementById('converterView');
+    const historyView = document.getElementById('historyView');
+    const historyListEl = document.getElementById('historyList');
+    const historyBtn = document.getElementById('historyBtn');
+    const backToConverterBtn = document.getElementById('backToConverterBtn');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+    const pageTitle = document.getElementById('pageTitle');
+
+    let historySaveTimer = null;
+    let pendingHistoryEntry = null;
+    let lastRecordedKey = null;
+
+    function pruneHistory(items) {
+      const cutoff = Date.now() - HISTORY_TTL_MS;
+      return items.filter(item => item && typeof item.ts === 'number' && item.ts >= cutoff);
+    }
+
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        const pruned = pruneHistory(parsed);
+        if (pruned.length !== parsed.length) {
+          localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(pruned));
+        }
+        return pruned;
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveHistory(items) {
+      try {
+        const pruned = pruneHistory(items);
+        localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(pruned));
+      } catch (e) {
+        console.error('Ошибка сохранения истории:', e);
+      }
+    }
+
+    function getDayKey(ts) {
+      const d = new Date(ts);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function recordConversion(code, amount) {
+      if (!code || !isFinite(amount) || amount <= 0) return;
+      const now = Date.now();
+      const dayKey = getDayKey(now);
+      const entryKey = `${dayKey}|${code}|${amount}`;
+      if (lastRecordedKey === entryKey) return;
+
+      const items = loadHistory();
+      if (items.length > 0) {
+        const latest = items[0];
+        if (latest.code === code && latest.amount === amount && getDayKey(latest.ts) === dayKey) {
+          lastRecordedKey = entryKey;
+          return;
+        }
+      }
+
+      const meta = getCurMeta(code);
+      const fxItem = fxList.find(c => c.code === code);
+      const flag = (fxItem && fxItem.flag) || (meta && meta.flag) || 'xx';
+
+      items.unshift({ code, flag, amount, ts: now });
+      saveHistory(items);
+      lastRecordedKey = entryKey;
+    }
+
+    function scheduleHistorySave(inputEl) {
+      clearTimeout(historySaveTimer);
+      const code = inputEl.dataset.code;
+      const val = parseNum(inputEl.value);
+      if (!isFinite(val) || val <= 0) {
+        pendingHistoryEntry = null;
+        return;
+      }
+      pendingHistoryEntry = { code, val };
+      historySaveTimer = setTimeout(() => {
+        if (pendingHistoryEntry) {
+          recordConversion(pendingHistoryEntry.code, pendingHistoryEntry.val);
+          pendingHistoryEntry = null;
+        }
+      }, 1200);
+    }
+
+    function flushHistorySave(inputEl) {
+      if (historySaveTimer) {
+        clearTimeout(historySaveTimer);
+        historySaveTimer = null;
+      }
+      if (pendingHistoryEntry) {
+        recordConversion(pendingHistoryEntry.code, pendingHistoryEntry.val);
+        pendingHistoryEntry = null;
+      } else if (inputEl) {
+        const code = inputEl.dataset.code;
+        const val = parseNum(inputEl.value);
+        if (isFinite(val) && val > 0) {
+          recordConversion(code, val);
+        }
+      }
+    }
+
+    function formatHistoryDateHeader(dayKey) {
+      const [y, m, d] = dayKey.split('-').map(Number);
+      const date = new Date(y, m - 1, d);
+      const now = new Date();
+      const todayKey = getDayKey(now.getTime());
+      const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+      const yesterdayKey = getDayKey(yesterday.getTime());
+
+      const shortDate = date.toLocaleDateString('ru-RU', {
+        day: 'numeric',
+        month: 'short',
+        ...(date.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {})
+      });
+
+      if (dayKey === todayKey) return `сегодня, ${shortDate}:`;
+      if (dayKey === yesterdayKey) return `вчера, ${shortDate}:`;
+      return `${shortDate}:`;
+    }
+
+    function applyHistoryItem(item) {
+      if (!fxList.some(c => c.code === item.code)) {
+        fxList.unshift({ code: item.code, flag: item.flag || 'xx' });
+        renderRows();
+        updateURL();
+        saveFxListToFirebase();
+      }
+      history.pushState(null, '', location.pathname + location.search);
+      syncRoute();
+      const inputEl = fxBox.querySelector(`input[data-code="${item.code}"]`);
+      if (inputEl) {
+        inputEl.value = numberFormat(item.code, item.amount);
+        onInput({ target: inputEl });
+      }
+    }
+
+    function renderHistory() {
+      const items = loadHistory();
+      historyListEl.innerHTML = '';
+      clearHistoryBtn.disabled = items.length === 0;
+
+      if (!items.length) {
+        historyListEl.innerHTML = '<div class="history-empty">История конвертаций пуста</div>';
+        return;
+      }
+
+      const groups = new Map();
+      for (const item of items) {
+        const key = getDayKey(item.ts);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(item);
+      }
+
+      for (const [dayKey, dayItems] of groups.entries()) {
+        const groupEl = document.createElement('div');
+        groupEl.className = 'history-group';
+
+        const dateEl = document.createElement('div');
+        dateEl.className = 'history-date';
+        dateEl.textContent = formatHistoryDateHeader(dayKey);
+        groupEl.appendChild(dateEl);
+
+        const listEl = document.createElement('div');
+        listEl.className = 'history-list';
+
+        for (const item of dayItems) {
+          const rowEl = document.createElement('div');
+          rowEl.className = 'history-item';
+          rowEl.innerHTML = `
+            <div class="history-item-left">
+              <img class="flag" src="${flagURL(item.flag || 'xx')}" alt="${item.code}">
+              <span>${item.code}</span>
+            </div>
+            <div class="history-item-amount">${numberFormat(item.code, item.amount)}</div>
+          `;
+          rowEl.addEventListener('click', () => applyHistoryItem(item));
+          listEl.appendChild(rowEl);
+        }
+
+        groupEl.appendChild(listEl);
+        historyListEl.appendChild(groupEl);
+      }
+    }
+
+    function syncRoute() {
+      const isHistory = location.hash === '#history';
+      if (isHistory) {
+        flushHistorySave();
+        popup.style.display = 'none';
+        converterView.style.display = 'none';
+        historyView.style.display = 'block';
+        pageTitle.textContent = 'История конвертаций';
+        renderHistory();
+      } else {
+        historyView.style.display = 'none';
+        converterView.style.display = 'block';
+        pageTitle.textContent = 'Конвертер валют';
+      }
+    }
+
+    historyBtn.addEventListener('click', () => {
+      location.hash = '#history';
+    });
+
+    backToConverterBtn.addEventListener('click', () => {
+      if (location.hash === '#history') {
+        history.pushState(null, '', location.pathname + location.search);
+        syncRoute();
+      }
+    });
+
+    clearHistoryBtn.addEventListener('click', () => {
+      if (confirm('Очистить всю историю конвертаций?')) {
+        localStorage.removeItem(HISTORY_STORAGE_KEY);
+        lastRecordedKey = null;
+        renderHistory();
+      }
+    });
+
+    window.addEventListener('hashchange', syncRoute);
+    window.addEventListener('popstate', syncRoute);
+
     // === Init ===
-    (async function init() { initLayout(); renderRows(); await loadRates(); })();
+    (async function init() { initLayout(); renderRows(); syncRoute(); await loadRates(); })();
   </script>
   <link rel="stylesheet" href="footer.css">
   <div id="footer"></div>

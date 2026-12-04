@@ -7783,11 +7783,32 @@
             };
 
             if (!window.musicSongs) window.musicSongs = [];
-            window.musicSongs.unshift(librarySong);
+            const existingIdx = window.musicSongs.findIndex(s => s.id === song.id);
+            if (existingIdx !== -1) {
+                const existingSong = window.musicSongs[existingIdx];
+                if (librarySong.playlistItemId) existingSong.playlistItemId = librarySong.playlistItemId;
+                if (uid && window.db && librarySong.playlistItemId) {
+                    const songRef = window.doc(window.db, "users", uid, "music_songs", song.id);
+                    await window.setDoc(songRef, { playlistItemId: librarySong.playlistItemId }, { merge: true }).catch(e => console.error("Error updating song in Firestore:", e));
+                }
+            } else {
+                window.musicSongs.unshift(librarySong);
+                if (uid && window.db) {
+                    const songRef = window.doc(window.db, "users", uid, "music_songs", song.id);
+                    await window.setDoc(songRef, librarySong, { merge: true }).catch(e => console.error("Error saving song to Firestore:", e));
+                }
+            }
 
-            if (uid && window.db) {
-                const songRef = window.doc(window.db, "users", uid, "music_songs", song.id);
-                await window.setDoc(songRef, librarySong).catch(e => console.error("Error saving song to Firestore:", e));
+            const libraryAlbum = (window.musicAlbums || []).find(a => a.id === "album_library");
+            if (libraryAlbum) {
+                if (!Array.isArray(libraryAlbum.songIds)) libraryAlbum.songIds = [];
+                if (!libraryAlbum.songIds.includes(song.id)) {
+                    libraryAlbum.songIds.unshift(song.id);
+                    if (uid && window.db) {
+                        const albumRef = window.doc(window.db, "users", uid, "music_albums", "album_library");
+                        await window.setDoc(albumRef, { songIds: libraryAlbum.songIds }, { merge: true }).catch(e => console.error("Error updating library album songIds:", e));
+                    }
+                }
             }
 
             try {
@@ -9565,9 +9586,7 @@
             const artistId = urlParams.get('artist') || localStorage.getItem('music-last-artist-id');
 
             if (albumId && window.musicSongs && window.musicSongs.length > 0) {
-                const albumSongs = window.musicSongs
-                    .filter(s => s.albumId === albumId)
-                    .sort((a, b) => a.index - b.index);
+                const albumSongs = getSongsForAlbum(albumId);
                 if (albumSongs.length > 0) {
                     window.currentAlbumId = albumId;
                     window.currentArtistId = null;
@@ -12499,6 +12518,7 @@
                         songArtistName = songArtistName.replace(/vevo$/i, "").trim();
                     }
 
+                    const existingSong = (window.musicSongs || []).find(s => s.id === track.id);
                     const songData = {
                         id: track.id,
                         title: track.title,
@@ -12508,9 +12528,12 @@
                         albumId: albumId,
                         albumName: albumTitle,
                         index: track.index,
-                        createdAt: new Date().toISOString()
+                        createdAt: (existingSong && existingSong.createdAt) || new Date().toISOString()
                     };
-                    await window.setDoc(songRef, songData);
+                    if (existingSong && existingSong.playlistItemId) {
+                        songData.playlistItemId = existingSong.playlistItemId;
+                    }
+                    await window.setDoc(songRef, songData, { merge: true });
                     songIds.push(track.id);
                 }
 
@@ -12848,24 +12871,27 @@
                             await window.setDoc(songRef, songData);
                         }
                     } else {
-                        // Ensure existing song has correct album details and playlistItemId
+                        // Preserve real album assignment if song belongs to a specific album;
+                        // only normalize albumId/albumName if it has no album or is already in album_library
                         let needsUpdate = false;
-                        if (existingSong.albumId !== "album_library" || existingSong.albumName !== "Медиатека YT Music") {
-                            existingSong.albumId = "album_library";
-                            existingSong.albumName = "Медиатека YT Music";
-                            needsUpdate = true;
+                        const updatePayload = {};
+                        if (!existingSong.albumId || existingSong.albumId === "album_library") {
+                            if (existingSong.albumId !== "album_library" || existingSong.albumName !== "Медиатека YT Music") {
+                                existingSong.albumId = "album_library";
+                                existingSong.albumName = "Медиатека YT Music";
+                                updatePayload.albumId = "album_library";
+                                updatePayload.albumName = "Медиатека YT Music";
+                                needsUpdate = true;
+                            }
                         }
                         if (track.playlistItemId && existingSong.playlistItemId !== track.playlistItemId) {
                             existingSong.playlistItemId = track.playlistItemId;
+                            updatePayload.playlistItemId = track.playlistItemId;
                             needsUpdate = true;
                         }
                         if (needsUpdate && uid && window.db) {
                             const songRef = window.doc(window.db, "users", uid, "music_songs", existingSong.id);
-                            await window.setDoc(songRef, {
-                                albumId: "album_library",
-                                albumName: "Медиатека YT Music",
-                                playlistItemId: existingSong.playlistItemId || null
-                            }, { merge: true });
+                            await window.setDoc(songRef, updatePayload, { merge: true });
                         }
                     }
                 }
@@ -13568,19 +13594,40 @@
                 if (album.artistId) {
                     artistsToCheck.add(album.artistId);
                 }
-                let albumSongs = window.musicSongs.filter(s => s.albumId === albumId);
+                let albumSongs = getSongsForAlbum(albumId);
                 albumSongs.forEach(s => {
                     if (s.artistId) {
                         artistsToCheck.add(s.artistId);
                     }
                 });
 
-                if (album.songIds) {
-                    for (let songId of album.songIds) {
+                const otherAlbums = (window.musicAlbums || []).filter(a => a.id !== albumId);
+                const songIdsToRemove = Array.isArray(album.songIds) && album.songIds.length > 0
+                    ? album.songIds
+                    : albumSongs.map(s => s.id);
+                const deletedSongIds = new Set();
+
+                for (let songId of songIdsToRemove) {
+                    const fallbackAlbum = otherAlbums.find(a => Array.isArray(a.songIds) && a.songIds.includes(songId));
+                    if (fallbackAlbum) {
+                        const existingSong = (window.musicSongs || []).find(s => s.id === songId);
+                        if (existingSong && existingSong.albumId === albumId) {
+                            existingSong.albumId = fallbackAlbum.id;
+                            existingSong.albumName = fallbackAlbum.title || "Медиатека YT Music";
+                            const songRef = window.doc(window.db, "users", uid, "music_songs", songId);
+                            await window.setDoc(songRef, {
+                                albumId: existingSong.albumId,
+                                albumName: existingSong.albumName
+                            }, { merge: true });
+                        }
+                    } else {
                         const songRef = window.doc(window.db, "users", uid, "music_songs", songId);
                         await window.deleteDoc(songRef);
+                        deletedSongIds.add(songId);
                     }
-                    window.musicSongs = (window.musicSongs || []).filter(s => !album.songIds.includes(s.id));
+                }
+                if (deletedSongIds.size > 0) {
+                    window.musicSongs = (window.musicSongs || []).filter(s => !deletedSongIds.has(s.id));
                 }
 
                 const albumRef = window.doc(window.db, "users", uid, "music_albums", albumId);
@@ -14175,9 +14222,7 @@
                 if (artistAlbums.length > 0) {
                     let expandedAlbumsHTML = '';
                     artistAlbums.forEach(album => {
-                        const albumSongs = window.musicSongs
-                            .filter(s => s.albumId === album.id)
-                            .sort((a, b) => a.index - b.index);
+                        const albumSongs = getSongsForAlbum(album.id);
 
                         const rowsHTML = albumSongs.map((song, idx) => {
                             const isCurrent = (currentSongId === song.id);
@@ -15012,6 +15057,32 @@
             });
         }
 
+        function getSongsForAlbum(albumId) {
+            const songs = window.musicSongs || [];
+            const album = (window.musicAlbums || []).find(a => a.id === albumId);
+            if (album && Array.isArray(album.songIds) && album.songIds.length > 0) {
+                const songMap = new Map(songs.map(s => [s.id, s]));
+                const result = [];
+                const seen = new Set();
+                album.songIds.forEach(id => {
+                    if (!seen.has(id) && songMap.has(id)) {
+                        seen.add(id);
+                        result.push(songMap.get(id));
+                    }
+                });
+                songs.forEach(s => {
+                    if (s.albumId === albumId && !seen.has(s.id)) {
+                        seen.add(s.id);
+                        result.push(s);
+                    }
+                });
+                return result;
+            }
+            return songs
+                .filter(s => s.albumId === albumId)
+                .sort((a, b) => (a.index || 0) - (b.index || 0));
+        }
+
         function renderAlbumDetails(albumId) {
             const album = window.musicAlbums.find(a => a.id === albumId);
             if (!album) return;
@@ -15028,9 +15099,7 @@
                 artistEl.onclick = () => window.location.hash = '#artist-details?id=' + album.artistId;
             }
 
-            const albumSongs = window.musicSongs
-                .filter(s => s.albumId === albumId)
-                .sort((a, b) => a.index - b.index);
+            const albumSongs = getSongsForAlbum(albumId);
 
             const totalTracks = albumSongs.length;
             const totalSeconds = albumSongs.reduce((sum, s) => sum + (s.duration || 0), 0);
@@ -15134,9 +15203,7 @@
 
             updateAlbumLastPlayed(albumId);
             updateSongLastPlayed(songId);
-            const albumSongs = (window.musicSongs || [])
-                .filter(s => s.albumId === albumId)
-                .sort((a, b) => (a.index || 0) - (b.index || 0));
+            const albumSongs = getSongsForAlbum(albumId);
 
             playlist = albumSongs.map(s => ({
                 id: s.id,
@@ -15272,9 +15339,7 @@
             window.currentArtistId = null;
             window.currentListId = null;
             updateAlbumLastPlayed(albumId);
-            const albumSongs = (window.musicSongs || [])
-                .filter(s => s.albumId === albumId)
-                .sort((a, b) => (a.index || 0) - (b.index || 0));
+            const albumSongs = getSongsForAlbum(albumId);
             if (albumSongs.length === 0) return;
 
             playlist = albumSongs.map(s => ({

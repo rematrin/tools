@@ -5202,7 +5202,7 @@
 
                             <!-- Средний ряд: Имя исполнителя -->
                             <div class="vk-tp-mid-row">
-                                <span id="vk-player-artist" class="vk-tp-artist"></span>
+                                <span id="vk-player-artist" class="vk-tp-artist" onclick="openCurrentTrackArtist(event)"></span>
                             </div>
 
                             <!-- Нижний ряд: Полоса прогресса от начала текста до конца под цифрами -->
@@ -5493,7 +5493,7 @@
                                                 style="font-size: 1.1rem; margin: 0; color: var(--text); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px;">
                                                 Очередь</h2>
                                         </div>
-                                        <div id="playlist-count-text">0 видео из 0</div>
+                                        <div id="playlist-count-text">0 из 0</div>
                                     </div>
                                 </div>
                                 <div class="playlist-header-actions">
@@ -7028,7 +7028,7 @@
             }
 
             document.getElementById('playlist-count-text').innerText =
-                `${trackIndex + 1} видео из ${playlist.length}`;
+                `${trackIndex + 1} из ${playlist.length}`;
 
             playlist.forEach((track, index) => {
 
@@ -7344,6 +7344,50 @@
                     }
                 }, 60);
             }
+        }
+
+        function openCurrentTrackArtist(event) {
+            if (event) event.stopPropagation();
+            if (window.currentRadioStation) return;
+
+            const currentTrack = (typeof playlist !== 'undefined' && Array.isArray(playlist) && typeof trackIndex !== 'undefined' && trackIndex >= 0)
+                ? playlist[trackIndex]
+                : null;
+            const artistEl = document.getElementById('vk-player-artist');
+            const displayedArtist = artistEl ? artistEl.innerText.trim() : '';
+
+            let artistId = null;
+            if (currentTrack && currentTrack.artistId) {
+                artistId = currentTrack.artistId;
+            }
+            if (!artistId && currentTrack && currentTrack.id && Array.isArray(window.musicSongs)) {
+                const librarySong = window.musicSongs.find(s => s.id === currentTrack.id);
+                if (librarySong && librarySong.artistId) {
+                    artistId = librarySong.artistId;
+                }
+            }
+            if (!artistId && Array.isArray(window.musicArtists)) {
+                const candidateNames = [
+                    displayedArtist,
+                    currentTrack && currentTrack.artistName,
+                    currentTrack && currentTrack.artist,
+                    currentTrack && currentTrack.channel
+                ].filter(Boolean).map(n => n.trim().toLowerCase());
+
+                for (const name of candidateNames) {
+                    const found = window.musicArtists.find(a => (a.name || '').trim().toLowerCase() === name);
+                    if (found && found.id) {
+                        artistId = found.id;
+                        break;
+                    }
+                }
+            }
+            if (!artistId) return;
+
+            if (document.body.classList.contains('full-player-open') && typeof toggleFullPlayerCard === 'function') {
+                toggleFullPlayerCard(false);
+            }
+            window.location.hash = '#artist-details?id=' + artistId;
         }
 
         function updateVkTopPlayerUI(track, isRadio = false) {
@@ -8327,9 +8371,9 @@
 
             if (playlist.length > 0) {
                 document.getElementById('playlist-count-text').innerText =
-                    `${trackIndex + 1} видео из ${playlist.length}`;
+                    `${trackIndex + 1} из ${playlist.length}`;
             } else {
-                document.getElementById('playlist-count-text').innerText = "0 видео из 0";
+                document.getElementById('playlist-count-text').innerText = "0 из 0";
             }
 
             updatePlayPauseIcon();

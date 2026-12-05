@@ -5514,22 +5514,6 @@
                                             </path>
                                         </svg>
                                     </button>
-                                    <button class="icon-action-btn" id="btn-rename-current-playlist"
-                                        onclick="renameCurrentPlaylist(event)" data-tooltip="Переименовать">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                            stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                                        </svg>
-                                    </button>
-                                    <button class="icon-action-btn" id="btn-close-player-card"
-                                        onclick="toggleFullPlayerCard()" data-tooltip="Свернуть плеер"
-                                        aria-label="Свернуть плеер">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-                                            stroke-linecap="round" stroke-linejoin="round">
-                                            <polyline points="18 15 12 9 6 15"></polyline>
-                                        </svg>
-                                    </button>
                                 </div>
                             </div>
 
@@ -6442,7 +6426,6 @@
                             <table class="tracks-table">
                                 <thead>
                                     <tr>
-                                        <th class="track-num" style="width: 44px;">#</th>
                                         <th style="width: 55%;">Песня</th>
                                         <th style="width: 45%;">Исполнитель</th>
                                         <th class="track-duration" style="width: 120px;">Длительность</th>
@@ -15002,7 +14985,7 @@
             table.innerHTML = '';
 
             if (window.musicSongs.length === 0) {
-                table.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:40px; color:var(--text-secondary);">У вас пока нет импортированных песен.</td></tr>`;
+                table.innerHTML = `<tr><td colspan="3" style="text-align:center; padding:40px; color:var(--text-secondary);">У вас пока нет импортированных песен.</td></tr>`;
                 return;
             }
 
@@ -15017,13 +15000,13 @@
             }
 
             if (displaySongs.length === 0) {
-                table.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:40px; color:var(--text-secondary);">Песни не найдены.</td></tr>`;
+                table.innerHTML = `<tr><td colspan="3" style="text-align:center; padding:40px; color:var(--text-secondary);">Песни не найдены.</td></tr>`;
                 return;
             }
 
             const currentSongId = (playlist.length > 0 && trackIndex >= 0 && playlist[trackIndex]) ? playlist[trackIndex].id : null;
 
-            displaySongs.forEach((song, index) => {
+            displaySongs.forEach((song) => {
                 const tr = document.createElement('tr');
                 tr.id = `song-row-${song.id}`;
                 const isCurrent = (currentSongId === song.id);
@@ -15036,7 +15019,6 @@
                 const playing = isCurrent && isPlaying;
                 const coverUrl = getSongCoverUrl(song);
                 tr.innerHTML = `
-                    <td class="track-num">${index + 1}</td>
                     <td style="font-weight:600;">
                         <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
                             <div class="playlist-thumb" onclick="event.stopPropagation(); playSongFromFlatList('${song.id}')">

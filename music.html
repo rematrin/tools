@@ -318,28 +318,29 @@
 
         .vk-block-card {
             background: var(--card-bg, #ffffff);
-            border: 1px solid var(--border, #e1e3e6);
+            border: 1px solid rgba(0, 20, 51, 0.12);
             border-radius: 12px;
             padding: 20px;
             margin-bottom: 16px;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+            box-shadow: none;
             box-sizing: border-box;
             transition: background 0.3s ease, border-color 0.3s ease;
         }
 
         body.dark .vk-block-card {
-            border-color: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.12);
+            box-shadow: none;
         }
 
         /* Saved Playlists Section */
         .saved-playlists-section {
             background: var(--card-bg, #ffffff);
-            border: 1px solid var(--border, #e1e3e6);
+            border: 1px solid rgba(0, 20, 51, 0.12);
             border-radius: 12px;
             padding: 20px;
             margin-top: 0;
             margin-bottom: 16px;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+            box-shadow: none;
             box-sizing: border-box;
             display: flex;
             flex-direction: column;
@@ -349,7 +350,8 @@
         }
 
         body.dark .saved-playlists-section {
-            border-color: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.12);
+            box-shadow: none;
         }
 
         .saved-playlists-title {
@@ -2842,27 +2844,44 @@
             color: var(--text);
         }
 
-        /* Radio Card Style */
+        /* Radio Card Style (VK horizontal row) */
         .radio-card {
             display: flex;
-            flex-direction: column;
+            flex-direction: row;
+            align-items: center;
+            gap: 12px;
+            padding: 6px 10px;
+            border-radius: 10px;
             cursor: pointer;
             position: relative;
+            min-width: 0;
+            transition: background-color 0.15s ease;
         }
 
-        .radio-card:hover {
+        .radio-card:hover,
+        .radio-card.playing {
+            background: rgba(0, 20, 51, 0.05);
             transform: none !important;
+        }
+
+        body.dark .radio-card:hover,
+        body.dark .radio-card.playing {
+            background: rgba(255, 255, 255, 0.07);
         }
 
         .radio-card-cover {
             position: relative;
-            width: 100%;
-            padding-bottom: 100%;
-            border-radius: 12px;
+            width: 48px;
+            height: 48px;
+            flex-shrink: 0;
+            border-radius: 10px;
             overflow: hidden;
             background: var(--card-bg);
-            border: 1px solid var(--border);
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+            border: 1px solid rgba(0, 20, 51, 0.08);
+        }
+
+        body.dark .radio-card-cover {
+            border-color: rgba(255, 255, 255, 0.1);
         }
 
         .radio-card-img {
@@ -2871,11 +2890,6 @@
             width: 100%;
             height: 100%;
             object-fit: cover;
-            transition: transform 0.3s ease;
-        }
-
-        .radio-card:hover .radio-card-img {
-            transform: scale(1.05);
         }
 
         .radio-card-logo-fallback {
@@ -2884,22 +2898,23 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: linear-gradient(135deg, rgba(252, 60, 68, 0.12), rgba(0, 229, 255, 0.12));
+            background: linear-gradient(135deg, rgba(252, 60, 68, 0.14), rgba(0, 119, 255, 0.14));
             color: var(--accent);
             font-weight: 800;
-            font-size: 1.8rem;
+            font-size: 1rem;
             text-transform: uppercase;
         }
 
         .radio-card-overlay {
             position: absolute;
             inset: 0;
-            background: rgba(0, 0, 0, 0.35);
+            background: rgba(0, 0, 0, 0.48);
             opacity: 0;
             display: flex;
             align-items: center;
             justify-content: center;
-            transition: opacity 0.2s ease;
+            color: #fff;
+            transition: opacity 0.15s ease;
         }
 
         .radio-card:hover .radio-card-overlay,
@@ -2907,38 +2922,54 @@
             opacity: 1;
         }
 
-        .radio-card.playing .radio-card-cover {
-            border-color: var(--accent);
-            box-shadow: 0 0 0 2px var(--accent);
-        }
-
-        .radio-card-play-btn {
-            width: 44px;
-            height: 44px;
-            border-radius: 50%;
-            background: var(--accent);
-            color: #fff;
-            border: none;
-            display: flex;
+        .radio-card-icon-play,
+        .radio-card-icon-pause,
+        .radio-card-eq {
+            display: none;
             align-items: center;
             justify-content: center;
-            cursor: pointer;
-            box-shadow: 0 4px 12px rgba(252, 60, 68, 0.4);
-            transition: transform 0.15s ease, background-color 0.15s ease;
         }
 
-        .radio-card-play-btn:hover {
-            transform: scale(1.08);
-            background: var(--accent-hover);
+        .radio-card:not(.playing):hover .radio-card-icon-play {
+            display: flex;
         }
+
+        .radio-card.playing:not(:hover) .radio-card-eq {
+            display: flex;
+            align-items: flex-end;
+            gap: 2.5px;
+            height: 16px;
+        }
+
+        .radio-card.playing:hover .radio-card-icon-pause {
+            display: flex;
+        }
+
+        .radio-card-eq-bar {
+            width: 2.5px;
+            background: #fff;
+            border-radius: 2px;
+            animation: radio-eq 0.75s ease-in-out infinite alternate;
+        }
+
+        .radio-card-eq-bar:nth-child(1) { height: 60%; animation-delay: 0s; }
+        .radio-card-eq-bar:nth-child(2) { height: 100%; animation-delay: 0.2s; }
+        .radio-card-eq-bar:nth-child(3) { height: 75%; animation-delay: 0.4s; }
+        .radio-card-eq-bar:nth-child(4) { height: 45%; animation-delay: 0.15s; }
 
         .radio-card-info {
-            margin-top: 10px;
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 2px;
         }
 
         .radio-card-title {
-            font-weight: 700;
-            font-size: 0.9rem;
+            font-weight: 500;
+            font-size: 0.94rem;
+            line-height: 1.25;
             color: var(--text);
             white-space: nowrap;
             overflow: hidden;
@@ -2946,25 +2977,36 @@
         }
 
         .radio-card-tags {
-            font-size: 0.75rem;
+            font-size: 0.82rem;
+            line-height: 1.25;
             color: var(--text-secondary);
-            margin-top: 3px;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            display: flex;
-            align-items: center;
-            gap: 6px;
         }
 
-        .radio-bitrate-badge {
-            font-size: 9px;
-            font-weight: 700;
-            padding: 1px 5px;
-            border-radius: 4px;
-            background: var(--hover-bg);
-            border: 1px solid var(--border);
+        .radio-card > .radio-favorite-btn {
+            position: static;
+            width: 32px;
+            height: 32px;
+            background: transparent;
             color: var(--text-secondary);
+            opacity: 0;
+            transition: opacity 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .radio-card:hover > .radio-favorite-btn,
+        .radio-card:focus-within > .radio-favorite-btn,
+        .radio-card > .radio-favorite-btn[aria-pressed="true"] {
+            opacity: 1;
+        }
+
+        .radio-card > .radio-favorite-btn:hover {
+            background: rgba(0, 20, 51, 0.06);
+        }
+
+        body.dark .radio-card > .radio-favorite-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
         }
 
         .radio-live-eq {
@@ -2972,10 +3014,6 @@
             align-items: flex-end;
             gap: 2px;
             height: 14px;
-        }
-
-        .radio-card.playing .radio-live-eq {
-            display: flex;
         }
 
         .radio-live-eq-bar {
@@ -6129,126 +6167,42 @@
                 title = 'Радио';
                 content = `
                     <div style="text-align: left;">
-                        <div class="vk-block-card">
-                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
-                                <h2 style="font-size: 2rem; font-weight: 800; color: var(--text); margin: 0; letter-spacing: -0.03em;">Радио</h2>
-                                
+                        <section id="radio-favorites-section" class="vk-block-card">
+                            <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text); margin: 0 0 16px; letter-spacing: -0.02em;">Мои радиостанции</h3>
+                            <p id="radio-favorites-status" role="status" style="color: var(--text-secondary); font-size: 0.85rem;"></p>
+                            <div id="radio-favorites-grid" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px;"></div>
+                        </section>
+
+                        <!-- Список радиостанций (Динамическая сетка) -->
+                        <section class="vk-block-card">
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+                                <div style="display: flex; align-items: baseline; gap: 10px;">
+                                    <h3 id="radio-grid-title" style="font-size: 1.25rem; font-weight: 700; color: var(--text); margin: 0; letter-spacing: -0.02em;">Рекомендуемые</h3>
+                                    <span id="radio-grid-count" style="font-size: 0.8rem; color: var(--text-secondary); font-weight: 500;"></span>
+                                </div>
                                 <!-- Radio Search Box -->
-                                <div class="radio-search-container" style="margin-bottom: 0;">
+                                <div class="radio-search-container" style="margin-bottom: 0; width: 280px; min-width: 180px; max-width: 100%; flex-shrink: 1;">
                                     <span class="radio-search-icon">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 16px; height: 16px;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                                     </span>
-                                    <input type="text" id="radio-search-input" class="radio-search-input" placeholder="Поиск среди 45 000+ радиостанций..." oninput="handleRadioSearchInput(this.value)" autocomplete="off">
+                                    <input type="text" id="radio-search-input" class="radio-search-input" placeholder="Поиск радиостанций..." oninput="handleRadioSearchInput(this.value)" autocomplete="off">
                                     <button id="radio-search-clear-btn" class="radio-search-clear" onclick="clearRadioSearch()" title="Очистить">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width: 12px; height: 12px;"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                                     </button>
                                 </div>
                             </div>
-
-                            <!-- Radio Filter Tabs -->
-                            <div class="radio-tabs-bar" id="radio-category-tabs">
-                                <button class="radio-tab-pill active" onclick="switchRadioTab('featured', this)">
-                                    <span>⭐ Популярное</span>
-                                </button>
-                                <button class="radio-tab-pill" onclick="switchRadioTab('hits', this)">
-                                    <span>🔥 Хиты & Поп</span>
-                                </button>
-                                <button class="radio-tab-pill" onclick="switchRadioTab('dance', this)">
-                                    <span>⚡ Electronic & Dance</span>
-                                </button>
-                                <button class="radio-tab-pill" onclick="switchRadioTab('chill', this)">
-                                    <span>☕ Chill & Lo-Fi</span>
-                                </button>
-                                <button class="radio-tab-pill" onclick="switchRadioTab('rock', this)">
-                                    <span>🎸 Рок & Альтернатива</span>
-                                </button>
-                                <button class="radio-tab-pill" onclick="switchRadioTab('jazz', this)">
-                                    <span>🎷 Jazz & Classical</span>
-                                </button>
-                                <button class="radio-tab-pill" onclick="switchRadioTab('global', this)">
-                                    <span>🌍 Мировое радио</span>
-                                </button>
-                            </div>
-                        </div>
-                        
-                        <!-- Прямой эфир (Featured Banners) -->
-                        <section id="radio-featured-section" class="vk-block-card">
-                            <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text); margin-bottom: 16px; letter-spacing: -0.02em;">Прямой эфир</h3>
-                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;" id="radio-hero-banners-grid">
-                                <!-- Banner 1: Record -->
-                                <div class="radio-hero-banner" onclick="playPresetRadioStation('record')">
-                                    ${radioFavoriteButton(Object.values(PRESET_RADIO_STATIONS).flat().find(s => s.id === 'record'))}
-                                    <img src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=800&q=80">
-                                    <div class="radio-hero-overlay"></div>
-                                    <div style="position: absolute; inset: 0; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; z-index: 10;">
-                                        <span class="radio-badge">
-                                            <span class="radio-badge-dot"></span>
-                                            В эфире
-                                        </span>
-                                        <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px;">
-                                            <div style="color: #fff;">
-                                                <span style="font-size: 10px; color: rgba(255,255,255,0.7); text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em;">Танцевальная станция №1</span>
-                                                <h4 style="font-size: 1.3rem; font-weight: 800; margin: 4px 0 0 0; letter-spacing: -0.01em;">Радио Рекорд</h4>
-                                                <p style="font-size: 0.78rem; color: rgba(255,255,255,0.75); margin: 6px 0 0 0; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical;">Главная танцевальная радиостанция страны. Лучшая электронная музыка.</p>
-                                            </div>
-                                            <button class="editorial-card-play" style="opacity: 1; transform: scale(1); flex-shrink: 0;" title="Слушать Радио Рекорд">
-                                                <svg viewBox="0 0 24 24" fill="currentColor" style="width:18px; height:18px; margin-left: 2px;"><path d="M8 5v14l11-7z"></path></svg>
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                                <!-- Banner 2: Europa Plus -->
-                                <div class="radio-hero-banner" onclick="playPresetRadioStation('europaplus')">
-                                    ${radioFavoriteButton(Object.values(PRESET_RADIO_STATIONS).flat().find(s => s.id === 'europaplus'))}
-                                    <img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=800&q=80">
-                                    <div class="radio-hero-overlay"></div>
-                                    <div style="position: absolute; inset: 0; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; z-index: 10;">
-                                        <span class="radio-badge">
-                                            <span class="radio-badge-dot"></span>
-                                            В эфире
-                                        </span>
-                                        <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px;">
-                                            <div style="color: #fff;">
-                                                <span style="font-size: 10px; color: rgba(255,255,255,0.7); text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em;">Европа Плюс</span>
-                                                <h4 style="font-size: 1.3rem; font-weight: 800; margin: 4px 0 0 0; letter-spacing: -0.01em;">Европа Плюс Live</h4>
-                                                <p style="font-size: 0.78rem; color: rgba(255,255,255,0.75); margin: 6px 0 0 0; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical;">Больше хитов! Больше музыки! Главные мировые и российские чарты.</p>
-                                            </div>
-                                            <button class="editorial-card-play" style="opacity: 1; transform: scale(1); flex-shrink: 0;" title="Слушать Европа Плюс">
-                                                <svg viewBox="0 0 24 24" fill="currentColor" style="width:18px; height:18px; margin-left: 2px;"><path d="M8 5v14l11-7z"></path></svg>
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </section>
-
-                        <!-- Список радиостанций (Динамическая сетка) -->
-                        <section class="vk-block-card">
-                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
-                                <h3 id="radio-grid-title" style="font-size: 1.25rem; font-weight: 700; color: var(--text); margin: 0; letter-spacing: -0.02em;">Радиостанции</h3>
-                                <span id="radio-grid-count" style="font-size: 0.8rem; color: var(--text-secondary); font-weight: 500;"></span>
-                            </div>
-                            <div id="radio-stations-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 20px;">
+                            <div id="radio-stations-grid" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px;">
                                 <!-- Заполняется динамически -->
                             </div>
                         </section>
 
-                        <section id="radio-favorites-section" class="vk-block-card">
-                            <h3 style="font-size: 1.25rem; margin: 0 0 16px;">Избранные радиостанции</h3>
-                            <p id="radio-favorites-status" role="status" style="color: var(--text-secondary); font-size: 0.85rem;"></p>
-                            <div id="radio-favorites-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 20px;"></div>
-                        </section>
-
-                        <!-- Недавно прослушанные радиостанции (Последние 10 станций) -->
+                        <!-- Недавние радиостанции (Последние 10 станций) -->
                         <section id="radio-recent-section" class="vk-block-card" style="display: none;">
                             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
-                                <div>
-                                    <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text); margin: 0; letter-spacing: -0.02em;">Недавно прослушанные</h3>
-                                    <p style="font-size: 0.8rem; color: var(--text-secondary); margin: 4px 0 0 0;">Станции, которые вы недавно включали</p>
-                                </div>
+                                <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text); margin: 0; letter-spacing: -0.02em;">Недавние</h3>
                                 <button onclick="clearRecentRadioStations()" style="background: none; border: none; font-size: 0.8rem; color: var(--text-secondary); cursor: pointer; padding: 4px 8px; border-radius: 6px; transition: color 0.2s;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-secondary)'">Очистить историю</button>
                             </div>
-                            <div id="radio-recent-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 20px;">
+                            <div id="radio-recent-grid" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px;">
                                 <!-- Заполняется динамически -->
                             </div>
                         </section>
@@ -16080,7 +16034,7 @@
 
             const gridTitle = document.getElementById('radio-grid-title');
             const titlesMap = {
-                featured: 'Рекомендуемые радиостанции',
+                featured: 'Рекомендуемые',
                 hits: 'Хиты и Поп-музыка',
                 dance: 'Electronic, Club & Dance',
                 chill: 'Chill, Lo-Fi & Downtempo',
@@ -16099,7 +16053,14 @@
             const countEl = document.getElementById('radio-grid-count');
             if (!grid) return;
 
-            let stations = [...(PRESET_RADIO_STATIONS[category] || [])];
+            const seenUrls = new Set();
+            let stations = [];
+            Object.values(PRESET_RADIO_STATIONS).flat().forEach(s => {
+                if (s && s.streamUrl && !seenUrls.has(s.streamUrl)) {
+                    seenUrls.add(s.streamUrl);
+                    stations.push(s);
+                }
+            });
 
             // 1. Мгновенно рендерим встроенные быстрые станции без ожидания сети
             const renderCards = (list) => {
@@ -16209,7 +16170,7 @@
                     homeFavContainer.innerHTML = '<div style="color: var(--text-secondary); font-size: 0.9rem; padding: 10px 0;">У вас пока нет сохраненных радиостанций. Добавьте радиостанции в избранное в разделе <a href="#radio" style="color: var(--accent); text-decoration: none; font-weight: 500;">«Радио»</a>.</div>';
                 } else {
                     homeFavContainer.innerHTML = favorites.map(station => `
-                        <div style="width: 160px; flex-shrink: 0;">
+                        <div style="width: 280px; flex-shrink: 0;">
                             ${renderRadioStationCard(station)}
                         </div>
                     `).join('');
@@ -16315,6 +16276,11 @@
             const isCurrentPlaying = window.currentRadioStation && window.currentRadioStation.streamUrl === station.streamUrl && window.isRadioPlaying;
             const displayName = escapeRadioHTML(formatRadioStationName(station.name));
             const encodedStation = encodeURIComponent(JSON.stringify(station)).replace(/'/g, '%27');
+            const subtitleParts = [];
+            if (station.genre) subtitleParts.push(station.genre);
+            const metaBit = [station.country, station.bitrate || '128k'].filter(Boolean).join(' • ');
+            if (metaBit) subtitleParts.push(metaBit);
+            const subtitle = escapeRadioHTML(subtitleParts.join(' · ') || 'Радио');
             return `
                     <div class="radio-card ${isCurrentPlaying ? 'playing' : ''}" data-stream="${escapeRadioHTML(station.streamUrl)}" onclick="handleRadioCardClick('${encodedStation}')">
                         <div class="radio-card-cover">
@@ -16322,28 +16288,26 @@
                             <div class="radio-card-logo-fallback" style="${station.logo ? 'display:none;' : 'display:flex;'}">
                                 ${displayName.substring(0, 2)}
                             </div>
-                            ${radioFavoriteButton(station)}
-                            <div class="radio-antenna-badge">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 14px; height: 14px;"><circle cx="12" cy="12" r="2"></circle><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"></path></svg>
-                            </div>
                             <div class="radio-card-overlay">
-                                <button class="radio-card-play-btn" title="Воспроизвести">
-                                    <svg viewBox="0 0 24 24" fill="currentColor" style="width:18px; height:18px; margin-left: 2px;"><path d="M8 5v14l11-7z"></path></svg>
-                                </button>
+                                <span class="radio-card-icon-play" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="currentColor" style="width:20px; height:20px; margin-left: 2px;"><path d="M8 5v14l11-7z"></path></svg>
+                                </span>
+                                <span class="radio-card-icon-pause" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="currentColor" style="width:20px; height:20px;"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>
+                                </span>
+                                <div class="radio-card-eq" aria-hidden="true">
+                                    <div class="radio-card-eq-bar"></div>
+                                    <div class="radio-card-eq-bar"></div>
+                                    <div class="radio-card-eq-bar"></div>
+                                    <div class="radio-card-eq-bar"></div>
+                                </div>
                             </div>
                         </div>
                         <div class="radio-card-info">
                             <div class="radio-card-title" title="${displayName}">${displayName}</div>
-                            <div class="radio-card-tags">
-                                <span class="radio-bitrate-badge">${station.country ? escapeRadioHTML(station.country) + ' • ' : ''}${escapeRadioHTML(station.bitrate || '128k')}</span>
-                                <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeRadioHTML(station.genre || 'Радио')}</span>
-                                <div class="radio-live-eq" style="margin-left: auto;">
-                                    <div class="radio-live-eq-bar"></div>
-                                    <div class="radio-live-eq-bar"></div>
-                                    <div class="radio-live-eq-bar"></div>
-                                </div>
-                            </div>
+                            <div class="radio-card-tags" title="${subtitle}">${subtitle}</div>
                         </div>
+                        ${radioFavoriteButton(station)}
                     </div>
                 `;
         }

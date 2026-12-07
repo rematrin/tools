@@ -21131,12 +21131,17 @@ async function fetchCalendarGCalEvents(start, end) {
                     end.toISOString(),
                     false
                 );
-                const mappedEvents = events.map(e => ({
-                    ...e,
-                    calendarId: cal.id,
-                    calendarColor: cal.backgroundColor || '#4285F4',
-                    calendarName: cal.summary
-                }));
+                const mappedEvents = events.map(e => {
+                    const customColor = e.colorId && typeof GCAL_EVENT_COLOR_MAP !== 'undefined' && GCAL_EVENT_COLOR_MAP[e.colorId]
+                        ? GCAL_EVENT_COLOR_MAP[e.colorId].hex
+                        : null;
+                    return {
+                        ...e,
+                        calendarId: cal.id,
+                        calendarColor: customColor || cal.backgroundColor || '#4285F4',
+                        calendarName: cal.summary
+                    };
+                });
                 gcalEventsPerCalendarCache.set(calCacheKey, mappedEvents);
                 return mappedEvents;
             } catch (err) {
@@ -21885,16 +21890,26 @@ async function renderTodayCalendarView() {
     renderSurface(gcalEvents);
 }
 
+function getCalendarTaskColor(task) {
+    const gcalColorId = typeof getEffectiveTaskGCalColorId === 'function'
+        ? getEffectiveTaskGCalColorId(task)
+        : (task.gcal_color_id ? String(task.gcal_color_id) : null);
+    if (gcalColorId && typeof GCAL_EVENT_COLOR_MAP !== 'undefined' && GCAL_EVENT_COLOR_MAP[gcalColorId]) {
+        return GCAL_EVENT_COLOR_MAP[gcalColorId].hex;
+    }
+    const project = task.projectId ? projectsList.find(p => p.id === task.projectId) : null;
+    return (project && project.color) ? project.color : '#4285f4';
+}
+
 function createCalMonthItem(itemObj) {
     if (itemObj.type === 'task') {
         const task = itemObj.data;
-        const project = task.projectId ? projectsList.find(p => p.id === task.projectId) : null;
-        const projColor = project ? project.color : '#4285f4';
+        const projColor = getCalendarTaskColor(task);
 
         const isNote = task.title && (task.title.startsWith('* ') || task.title.startsWith('*'));
         const item = document.createElement('div');
         item.className = `cal-item${task.completed ? ' completed' : ''}${isNote ? ' cal-item-note' : ''}`;
-        item.style.borderLeftColor = projColor;
+        item.style.backgroundColor = projColor;
         const cleanTitle = getCalendarTaskTitle(task.title);
         item.title = cleanTitle;
 
@@ -21919,7 +21934,7 @@ function createCalMonthItem(itemObj) {
         const event = itemObj.data;
         const item = document.createElement('div');
         item.className = 'cal-item gcal-item';
-        if (event.calendarColor) item.style.borderLeftColor = event.calendarColor;
+        item.style.backgroundColor = event.calendarColor || '#4285f4';
         item.title = event.summary || 'Событие';
 
         if (event.start.dateTime) {
@@ -22451,7 +22466,13 @@ function renderMonthView(container, tasks, gcalEvents, range) {
     weekdays.forEach((day, idx) => {
         const header = document.createElement('div');
         header.className = `cal-weekday-header${idx >= 5 ? ' weekend' : ''}`;
-        header.textContent = day;
+        header.innerHTML = `
+            <div class="cal-weekday-name">${day}</div>
+            <div class="cal-weekday-subheaders">
+                <div class="cal-col-header events">События</div>
+                <div class="cal-col-header tasks">Задачи</div>
+            </div>
+        `;
         weekdaysRow.appendChild(header);
     });
     wrapper.appendChild(weekdaysRow);
@@ -22467,9 +22488,10 @@ function renderMonthView(container, tasks, gcalEvents, range) {
         const dayDateObj = new Date(currDate);
         const isCurrentMonth = currDate.getMonth() === currentCalendarDate.getMonth();
         const isToday = dayIso === todayIso;
+        const isWeekend = currDate.getDay() === 0 || currDate.getDay() === 6;
 
         const cell = document.createElement('div');
-        cell.className = `cal-day-cell${!isCurrentMonth ? ' other-month' : ''}${isToday ? ' today' : ''}`;
+        cell.className = `cal-day-cell${!isCurrentMonth ? ' other-month' : ''}${isToday ? ' today' : ''}${isWeekend ? ' is-weekend' : ''}`;
 
         const headerDiv = document.createElement('div');
         headerDiv.className = 'cal-day-header';
@@ -22533,10 +22555,6 @@ function renderMonthView(container, tasks, gcalEvents, range) {
         // Левая колонка: СОБЫТИЯ
         const eventsCol = document.createElement('div');
         eventsCol.className = 'cal-cell-col cal-cell-events';
-        const eventsHeader = document.createElement('div');
-        eventsHeader.className = 'cal-col-header events';
-        eventsHeader.textContent = 'События';
-        eventsCol.appendChild(eventsHeader);
 
         const eventsItemsCont = document.createElement('div');
         eventsItemsCont.className = 'cal-col-items';
@@ -22572,10 +22590,6 @@ function renderMonthView(container, tasks, gcalEvents, range) {
         // Правая колонка: ЗАДАЧИ
         const tasksCol = document.createElement('div');
         tasksCol.className = 'cal-cell-col cal-cell-tasks';
-        const tasksHeader = document.createElement('div');
-        tasksHeader.className = 'cal-col-header tasks';
-        tasksHeader.textContent = 'Задачи';
-        tasksCol.appendChild(tasksHeader);
 
         const tasksItemsCont = document.createElement('div');
         tasksItemsCont.className = 'cal-col-items';
@@ -22622,13 +22636,12 @@ function renderMonthView(container, tasks, gcalEvents, range) {
 function createCalWeekAllDayItem(itemObj) {
     if (itemObj.type === 'task') {
         const task = itemObj.data;
-        const project = task.projectId ? projectsList.find(p => p.id === task.projectId) : null;
-        const projColor = project ? project.color : '#4285f4';
+        const projColor = getCalendarTaskColor(task);
 
         const isNote = task.title && (task.title.startsWith('* ') || task.title.startsWith('*'));
         const item = document.createElement('div');
         item.className = `cal-item${task.completed ? ' completed' : ''}${isNote ? ' cal-item-note' : ''}`;
-        item.style.borderLeftColor = projColor;
+        item.style.backgroundColor = projColor;
         item.draggable = true;
         item.dataset.calendarTaskId = task.id;
         item.title = 'Перетащите на нужное время';
@@ -22682,7 +22695,7 @@ function createCalWeekAllDayItem(itemObj) {
         const event = itemObj.data;
         const item = document.createElement('div');
         item.className = 'cal-item gcal-item';
-        if (event.calendarColor) item.style.borderLeftColor = event.calendarColor;
+        item.style.backgroundColor = event.calendarColor || '#4285f4';
         const title = document.createElement('span');
         title.className = 'cal-item-title';
         title.textContent = event.summary || 'Событие';
@@ -22767,8 +22780,9 @@ function renderWeekView(container, tasks, gcalEvents, range) {
 
     daysList.forEach(dayObj => {
         const dayIso = formatIsoDate(dayObj);
+        const isWeekend = dayObj.getDay() === 0 || dayObj.getDay() === 6;
         const cell = document.createElement('div');
-        cell.className = 'cal-all-day-cell cal-split-all-day-cell';
+        cell.className = `cal-all-day-cell cal-split-all-day-cell${isWeekend ? ' is-weekend' : ''}`;
         allDayCellsMap.set(dayIso, cell);
 
         // Filter timeless tasks (no dueTime)
@@ -22847,8 +22861,9 @@ function renderWeekView(container, tasks, gcalEvents, range) {
     daysList.forEach(dayObj => {
         const dayIso = formatIsoDate(dayObj);
         const isToday = dayIso === todayIso;
+        const isWeekend = dayObj.getDay() === 0 || dayObj.getDay() === 6;
         const dayCol = document.createElement('div');
-        dayCol.className = `cal-day-column-view${isToday ? ' today' : ''}`;
+        dayCol.className = `cal-day-column-view${isToday ? ' today' : ''}${isWeekend ? ' is-weekend' : ''}`;
 
         for (let h = 0; h < 24; h++) {
             const slot = document.createElement('div');
@@ -22893,8 +22908,7 @@ function renderWeekView(container, tasks, gcalEvents, range) {
         // Render Timed Tasks for this day (tasks with dueTime)
         const timedTasks = tasks.filter(t => t.dueDate === dayIso && !!t.dueTime);
         timedTasks.forEach(task => {
-            const project = task.projectId ? projectsList.find(p => p.id === task.projectId) : null;
-            const projColor = project ? project.color : '#4285f4';
+            const projColor = getCalendarTaskColor(task);
 
             const parts = task.dueTime.split(':');
             const hour = parseInt(parts[0], 10) || 0;
@@ -23632,8 +23646,7 @@ function renderDayView(container, tasks, gcalEvents, dateObj, options = {}) {
     // Render Timed Tasks for this day (tasks with dueTime)
     const timedTasks = tasks.filter(t => t.dueDate === dayIso && !!t.dueTime);
     timedTasks.forEach(task => {
-        const project = task.projectId ? projectsList.find(p => p.id === task.projectId) : null;
-        const projColor = project ? project.color : '#4285f4';
+        const projColor = getCalendarTaskColor(task);
 
         const parts = task.dueTime.split(':');
         const hour = parseInt(parts[0], 10) || 0;

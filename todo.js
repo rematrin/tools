@@ -22505,20 +22505,7 @@ function renderMonthView(container, tasks, gcalEvents, range) {
             openCalendarDayModal(dayDateObj);
         };
 
-        const addBtn = document.createElement('button');
-        addBtn.className = 'cal-add-btn';
-        addBtn.title = 'Добавить задачу';
-        addBtn.innerHTML = '+';
-        const targetDateIso = dayIso;
-        addBtn.onclick = (e) => {
-            e.stopPropagation();
-            setDueDate(targetDateIso);
-            const taskInput = document.getElementById('taskTitleInput');
-            if (taskInput) taskInput.focus();
-        };
-
         headerDiv.appendChild(numberSpan);
-        headerDiv.appendChild(addBtn);
         cell.appendChild(headerDiv);
 
         // Filter tasks for this day (normalize ISO string format)

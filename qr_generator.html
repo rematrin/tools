@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Генератор QR-кодов</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b8af0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='7' height='7'/%3E%3Crect x='14' y='3' width='7' height='7'/%3E%3Crect x='3' y='14' width='7' height='7'/%3E%3Crect x='14' y='14' width='3' height='3'/%3E%3Cline x1='21' y1='14' x2='21' y2='14.01'/%3E%3Cline x1='21' y1='21' x2='21' y2='21.01'/%3E%3Cline x1='17' y1='21' x2='17' y2='21.01'/%3E%3C/svg%3E">
+
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="sidebar.css">
+
+<style>
+/* === ЛОКАЛЬНЫЕ СТИЛИ И ЦВЕТА === */
+:root {
+    --accent: #7aa2ff;
+    --accent-hover: #6690ea;
+    --input-bg: #ffffff;
+    --icon-hover: #f0f2f7;
+}
+
+body.dark {
+    --accent: #5b8af0;
+    --accent-hover: #4a79df;
+    --input-bg: #1e2127;
+    --icon-hover: #2c2e36;
+}
+
+.wrap { width: 860px; max-width: 100%; margin: 0 auto; padding: 22px 14px 28px; }
+
+/* Шапка страницы */
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+}
+.topbar h1 { font-size: 1.25rem; margin: 0; color: var(--text); }
+
+/* Основная сетка */
+.qr-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+    align-items: start;
+}
+@media (min-width: 720px) {
+    .qr-layout {
+        grid-template-columns: 1.15fr 0.85fr;
+    }
+}
+
+.card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+}
+
+.section-label {
+    display: block;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text);
+    opacity: 0.85;
+    margin-bottom: 8px;
+}
+
+/* Поле ввода ссылки */
+.input-wrapper {
+    position: relative;
+    margin-bottom: 18px;
+}
+.url-input {
+    width: 100%;
+    box-sizing: border-box;
+    font-size: 15px;
+    font-family: inherit;
+    padding: 12px 38px 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--input-bg);
+    color: var(--text);
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.url-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(122, 162, 255, 0.16);
+}
+.clear-btn {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: var(--text);
+    opacity: 0.45;
+    cursor: pointer;
+    padding: 5px;
+    border-radius: 6px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Пресеты */
+.presets-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+.preset-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--input-bg);
+    color: var(--text);
+    font-size: 0.83rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+.preset-btn.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(122, 162, 255, 0.2);
+}
+.preset-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1px solid rgba(0,0,0,0.15);
+    flex-shrink: 0;
+}
+
+/* Стиль точек */
+.style-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 18px;
+}
+.style-btn {
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--input-bg);
+    color: var(--text);
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: center;
+}
+.style-btn.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+}
+
+/* Цвета */
+.colors-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+.color-control {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--input-bg);
+    cursor: pointer;
+}
+.color-control input[type="color"] {
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 6px;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+}
+.color-control span {
+    font-size: 0.85rem;
+    color: var(--text);
+}
+
+.checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.86rem;
+    color: var(--text);
+    opacity: 0.88;
+    cursor: pointer;
+    user-select: none;
+}
+.checkbox-row input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+/* Правая колонка: превью */
+.preview-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+}
+.qr-preview-box {
+    width: 260px;
+    height: 260px;
+    max-width: 100%;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 12px;
+    box-sizing: border-box;
+}
+.qr-preview-box.transparent-bg {
+    background-image:
+        linear-gradient(45deg, #e5e7eb 25%, transparent 25%),
+        linear-gradient(-45deg, #e5e7eb 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e5e7eb 75%),
+        linear-gradient(-45deg, transparent 75%, #e5e7eb 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+    background-color: #ffffff;
+}
+body.dark .qr-preview-box.transparent-bg {
+    background-image:
+        linear-gradient(45deg, #2b2f38 25%, transparent 25%),
+        linear-gradient(-45deg, #2b2f38 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #2b2f38 75%),
+        linear-gradient(-45deg, transparent 75%, #2b2f38 75%);
+    background-color: #1e2127;
+}
+#qrCanvasContainer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+}
+#qrCanvasContainer canvas,
+#qrCanvasContainer svg {
+    max-width: 100%;
+    max-height: 100%;
+    height: auto !important;
+    width: auto !important;
+}
+
+.qr-placeholder {
+    text-align: center;
+    color: var(--text);
+    opacity: 0.45;
+    font-size: 0.9rem;
+    padding: 16px;
+    line-height: 1.4;
+}
+
+/* Кнопки скачивания */
+.actions-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+}
+.btn-primary,
+.btn-secondary {
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+.btn-primary {
+    grid-column: 1 / -1;
+    background: var(--accent);
+    color: #fff;
+    border: 1px solid var(--accent);
+}
+.btn-secondary {
+    background: var(--input-bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+}
+.btn-primary:disabled,
+.btn-secondary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(12px);
+    background: var(--tooltip-bg, #222);
+    color: var(--tooltip-text, #fff);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 1000;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+}
+.toast.visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+</style>
+
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-384FKZ1NQP"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-384FKZ1NQP');
+</script>
+</head>
+<body>
+
+<script src="theme-loader.js"></script>
+
+<div id="header-container"><script>(function(){var h=localStorage.getItem('cached_header_html');if(h)document.getElementById('header-container').innerHTML=h;})();</script></div>
+
+<div class="app-layout">
+  <div id="sidebar-container" class="vk-sidebar-container"><script>(function(){var s=localStorage.getItem('cached_sidebar_html');if(s){var c=document.getElementById('sidebar-container');c.innerHTML=s;var p=location.pathname.split('/').pop()||'index.html';c.querySelectorAll('.vk-sidebar-item').forEach(function(l){if(l.getAttribute('href')===p)l.classList.add('active');});}})();</script></div>
+
+  <main class="main-content">
+    <div class="wrap">
+      <div class="qr-layout">
+        <!-- Левая колонка: ввод и настройки -->
+        <div class="card">
+          <label class="section-label" for="qrInput">Генератор QR-кодов</label>
+          <div class="input-wrapper">
+            <input
+              type="text"
+              id="qrInput"
+              class="url-input"
+              placeholder="Введите ссылку или текст..."
+              autocomplete="off"
+            >
+            <button type="button" id="clearBtn" class="clear-btn" title="Очистить" aria-label="Очистить">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+
+          <span class="section-label">Быстрый дизайн</span>
+          <div class="presets-row" id="presetsRow">
+            <button type="button" class="preset-btn active" data-preset="classic">
+              <span class="preset-dot" style="background:#000000;"></span>Классика
+            </button>
+            <button type="button" class="preset-btn" data-preset="blue">
+              <span class="preset-dot" style="background:#2563eb;"></span>Синий
+            </button>
+            <button type="button" class="preset-btn" data-preset="purple">
+              <span class="preset-dot" style="background:#7c3aed;"></span>Фиолетовый
+            </button>
+            <button type="button" class="preset-btn" data-preset="emerald">
+              <span class="preset-dot" style="background:#059669;"></span>Зелёный
+            </button>
+            <button type="button" class="preset-btn" data-preset="dark">
+              <span class="preset-dot" style="background:#111827;"></span>Тёмный
+            </button>
+          </div>
+
+          <span class="section-label">Стиль точек</span>
+          <div class="style-grid" id="styleGrid">
+            <button type="button" class="style-btn active" data-dots="square">Квадраты</button>
+            <button type="button" class="style-btn" data-dots="rounded">Скруглённые</button>
+            <button type="button" class="style-btn" data-dots="dots">Точки</button>
+            <button type="button" class="style-btn" data-dots="classy-rounded">Мягкие</button>
+          </div>
+
+          <span class="section-label">Цвета</span>
+          <div class="colors-row">
+            <label class="color-control">
+              <input type="color" id="fgColor" value="#000000">
+              <span>Цвет кода</span>
+            </label>
+            <label class="color-control">
+              <input type="color" id="bgColor" value="#ffffff">
+              <span>Цвет фона</span>
+            </label>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="transparentBg">
+            <span>Прозрачный фон</span>
+          </label>
+        </div>
+
+        <!-- Правая колонка: превью и экспорт -->
+        <div class="card preview-card">
+          <div class="qr-preview-box" id="qrPreviewBox">
+            <div id="qrCanvasContainer">
+              <div class="qr-placeholder">Вставьте ссылку слева, чтобы сразу получить QR-код</div>
+            </div>
+          </div>
+
+          <div class="actions-row">
+            <button type="button" id="downloadPngBtn" class="btn-primary" disabled>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              Скачать PNG
+            </button>
+            <button type="button" id="downloadSvgBtn" class="btn-secondary" disabled>
+              Скачать SVG
+            </button>
+            <button type="button" id="copyBtn" class="btn-secondary" disabled>
+              Копировать
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="https://unpkg.com/qr-code-styling@1.5.0/lib/qr-code-styling.js"></script>
+<script>
+const qrInput = document.getElementById('qrInput');
+const clearBtn = document.getElementById('clearBtn');
+const fgColorInput = document.getElementById('fgColor');
+const bgColorInput = document.getElementById('bgColor');
+const transparentBgInput = document.getElementById('transparentBg');
+const qrPreviewBox = document.getElementById('qrPreviewBox');
+const qrCanvasContainer = document.getElementById('qrCanvasContainer');
+const downloadPngBtn = document.getElementById('downloadPngBtn');
+const downloadSvgBtn = document.getElementById('downloadSvgBtn');
+const copyBtn = document.getElementById('copyBtn');
+const toastEl = document.getElementById('toast');
+
+const PRESETS = {
+    classic: { fg: '#000000', bg: '#ffffff', dots: 'square', transparent: false },
+    blue:    { fg: '#2563eb', bg: '#ffffff', dots: 'rounded', transparent: false },
+    purple:  { fg: '#7c3aed', bg: '#f5f3ff', dots: 'classy-rounded', transparent: false },
+    emerald: { fg: '#059669', bg: '#ecfdf5', dots: 'dots', transparent: false },
+    dark:    { fg: '#ffffff', bg: '#111827', dots: 'rounded', transparent: false }
+};
+
+let currentDotsStyle = 'square';
+let qrCode = null;
+let toastTimer = null;
+
+function showToast(text) {
+    toastEl.textContent = text;
+    toastEl.classList.add('visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('visible'), 1800);
+}
+
+function getCornerStyle(dotsStyle) {
+    if (dotsStyle === 'dots') return { square: 'dot', dot: 'dot' };
+    if (dotsStyle === 'rounded' || dotsStyle === 'classy-rounded') return { square: 'extra-rounded', dot: 'dot' };
+    return { square: 'square', dot: 'square' };
+}
+
+function updateQR() {
+    const value = qrInput.value.trim();
+    clearBtn.style.display = value ? 'flex' : 'none';
+
+    const hasValue = value.length > 0;
+    downloadPngBtn.disabled = !hasValue;
+    downloadSvgBtn.disabled = !hasValue;
+    copyBtn.disabled = !hasValue;
+
+    const isTransparent = transparentBgInput.checked;
+    qrPreviewBox.classList.toggle('transparent-bg', isTransparent);
+
+    if (!hasValue) {
+        qrCanvasContainer.innerHTML = '<div class="qr-placeholder">Вставьте ссылку слева, чтобы сразу получить QR-код</div>';
+        return;
+    }
+
+    if (typeof QRCodeStyling === 'undefined') {
+        qrCanvasContainer.innerHTML = '<div class="qr-placeholder">Не удалось загрузить библиотеку QR-кодов. Проверьте интернет-соединение.</div>';
+        return;
+    }
+
+    const corners = getCornerStyle(currentDotsStyle);
+    const options = {
+        width: 512,
+        height: 512,
+        margin: 12,
+        data: value,
+        dotsOptions: {
+            color: fgColorInput.value,
+            type: currentDotsStyle
+        },
+        cornersSquareOptions: {
+            color: fgColorInput.value,
+            type: corners.square
+        },
+        cornersDotOptions: {
+            color: fgColorInput.value,
+            type: corners.dot
+        },
+        backgroundOptions: {
+            color: isTransparent ? 'transparent' : bgColorInput.value
+        }
+    };
+
+    if (!qrCode) {
+        qrCode = new QRCodeStyling(options);
+        qrCanvasContainer.innerHTML = '';
+        qrCode.append(qrCanvasContainer);
+    } else {
+        if (!qrCanvasContainer.querySelector('canvas')) {
+            qrCanvasContainer.innerHTML = '';
+            qrCode.append(qrCanvasContainer);
+        }
+        qrCode.update(options);
+    }
+}
+
+// Ввод ссылки
+qrInput.addEventListener('input', updateQR);
+
+clearBtn.addEventListener('click', () => {
+    qrInput.value = '';
+    qrInput.focus();
+    updateQR();
+});
+
+// Пресеты
+document.querySelectorAll('#presetsRow .preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const preset = PRESETS[btn.dataset.preset];
+        if (!preset) return;
+
+        document.querySelectorAll('#presetsRow .preset-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        fgColorInput.value = preset.fg;
+        bgColorInput.value = preset.bg;
+        transparentBgInput.checked = preset.transparent;
+        currentDotsStyle = preset.dots;
+
+        document.querySelectorAll('#styleGrid .style-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.dots === currentDotsStyle);
+        });
+
+        updateQR();
+    });
+});
+
+// Стиль точек
+document.querySelectorAll('#styleGrid .style-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        currentDotsStyle = btn.dataset.dots;
+        document.querySelectorAll('#styleGrid .style-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('#presetsRow .preset-btn').forEach(b => b.classList.remove('active'));
+        updateQR();
+    });
+});
+
+// Цвета и прозрачность
+[fgColorInput, bgColorInput, transparentBgInput].forEach(el => {
+    el.addEventListener('input', () => {
+        document.querySelectorAll('#presetsRow .preset-btn').forEach(b => b.classList.remove('active'));
+        updateQR();
+    });
+});
+
+// Скачивание PNG / SVG
+downloadPngBtn.addEventListener('click', () => {
+    if (!qrCode || !qrInput.value.trim()) return;
+    qrCode.download({ name: 'qr-code', extension: 'png' });
+    showToast('PNG сохранён');
+});
+
+downloadSvgBtn.addEventListener('click', () => {
+    if (!qrCode || !qrInput.value.trim()) return;
+    qrCode.download({ name: 'qr-code', extension: 'svg' });
+    showToast('SVG сохранён');
+});
+
+// Копирование в буфер обмена
+copyBtn.addEventListener('click', async () => {
+    if (!qrCode || !qrInput.value.trim()) return;
+    try {
+        const blob = await qrCode.getRawData('png');
+        if (!blob) throw new Error('Empty blob');
+        await navigator.clipboard.write([
+            new ClipboardItem({ 'image/png': blob })
+        ]);
+        showToast('QR-код скопирован!');
+    } catch (err) {
+        showToast('Не удалось скопировать — используйте скачивание');
+    }
+});
+
+// Автофокус при открытии
+qrInput.focus();
+</script>
+
+<link rel="stylesheet" href="footer.css">
+<div id="footer"></div>
+<script>
+fetch('footer.html')
+.then(r => r.text())
+.then(html => { if(html) document.getElementById('footer').innerHTML = html; })
+.catch(() => {});
+</script>
+
+<link rel="stylesheet" href="auth-widget.css">
+<script type="module" src="nav-widget.js"></script>
+<script type="module" src="auth-widget.js"></script>
+<script type="module" src="header.js"></script>
+<script src="left-sidebar.js"></script>
+</body>
+</html>

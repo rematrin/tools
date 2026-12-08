@@ -2431,6 +2431,12 @@ body.dark .mobile-nav-item.active .mobile-nav-icon svg {
     }
 }
 
+@media (max-width: 768px) {
+    .mobile-bottom-nav {
+        display: flex;
+    }
+}
+
 /* --- ВЫБОР СРОКА (DUE DATE DROPDOWN & CALENDAR) --- */
 .due-date-wrapper {
     position: relative;

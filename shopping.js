@@ -41,7 +41,13 @@
 
     let currentMainTab = 'shoppingList'; // 'shoppingList', 'myProducts', 'settings', 'trash'
     let currentCategoryFilter = 'all';  // 'all', 'vegetables', 'fruits', 'dairy'
-    let currentViewMode = localStorage.getItem('shopping_view_mode') || 'list';
+    const _legacyViewMode = localStorage.getItem('shopping_view_mode') || 'list';
+    let shoppingListViewMode = localStorage.getItem('shopping_list_view_mode') || _legacyViewMode;
+    let myProductsViewMode = localStorage.getItem('shopping_products_view_mode') || _legacyViewMode;
+
+    function getViewModeForTab(tab) {
+        return tab === 'myProducts' ? myProductsViewMode : shoppingListViewMode;
+    }
 
     let _isTestModeActive = (window.location.hash || '').toLowerCase().includes('test') ||
                             (window.location.search || '').toLowerCase().includes('test');
@@ -278,6 +284,7 @@
                 els.catalogFilters.style.display = isTestMode() ? 'flex' : 'none';
             }
 
+            applyViewModeUI();
             renderCatalog();
         } else {
             els.tabShoppingList.classList.add('active');
@@ -290,6 +297,7 @@
             if (els.viewTogglePill) els.viewTogglePill.style.display = 'inline-flex';
             if (els.btnOpenAddModal) els.btnOpenAddModal.style.display = 'none';
 
+            applyViewModeUI();
             renderItems();
         }
     }
@@ -796,7 +804,7 @@
                 </button>
             `;
 
-            if (currentViewMode === 'grid') {
+            if (myProductsViewMode === 'grid') {
                 // Вид сетки (квадраты 1:1)
                 return `
                     <div class="product-catalog-card ${prod.imageUrl ? '' : 'no-image'}" data-id="${prod.id}" data-name="${escapeHtml(prod.name)}">
@@ -1008,53 +1016,53 @@
         });
     }
 
-    // === ПЕРЕКЛЮЧЕНИЕ РЕЖИМА СЕТКА / СПИСОК (ДЛЯ ОБОИХ ЭКРАНОВ) ===
-    function setViewMode(mode) {
-        currentViewMode = mode;
-        try {
-            localStorage.setItem('shopping_view_mode', mode);
-        } catch (e) { }
-
+    // === ПЕРЕКЛЮЧЕНИЕ РЕЖИМА СЕТКА / СПИСОК (НЕЗАВИСИМО ДЛЯ КАЖДОЙ ВКЛАДКИ) ===
+    function applyViewModeUI() {
         const els = getEls();
-        if (!els.btnViewList || !els.btnViewGrid) return;
+        const activeMode = getViewModeForTab(currentMainTab);
 
-        if (mode === 'grid') {
-            els.btnViewGrid.classList.add('active');
-            els.btnViewGrid.setAttribute('aria-selected', 'true');
-            els.btnViewList.classList.remove('active');
-            els.btnViewList.setAttribute('aria-selected', 'false');
-
-            if (els.activeItemsList) {
-                els.activeItemsList.classList.remove('view-list');
-                els.activeItemsList.classList.add('view-grid');
-            }
-            if (els.boughtItemsList) {
-                els.boughtItemsList.classList.remove('view-list');
-                els.boughtItemsList.classList.add('view-grid');
-            }
-            if (els.catalogProductsGrid) {
-                els.catalogProductsGrid.classList.remove('view-list');
-                els.catalogProductsGrid.classList.add('view-grid');
-            }
-        } else {
-            els.btnViewList.classList.add('active');
-            els.btnViewList.setAttribute('aria-selected', 'true');
-            els.btnViewGrid.classList.remove('active');
-            els.btnViewGrid.setAttribute('aria-selected', 'false');
-
-            if (els.activeItemsList) {
-                els.activeItemsList.classList.remove('view-grid');
-                els.activeItemsList.classList.add('view-list');
-            }
-            if (els.boughtItemsList) {
-                els.boughtItemsList.classList.remove('view-grid');
-                els.boughtItemsList.classList.add('view-list');
-            }
-            if (els.catalogProductsGrid) {
-                els.catalogProductsGrid.classList.remove('view-grid');
-                els.catalogProductsGrid.classList.add('view-list');
+        if (els.btnViewList && els.btnViewGrid) {
+            if (activeMode === 'grid') {
+                els.btnViewGrid.classList.add('active');
+                els.btnViewGrid.setAttribute('aria-selected', 'true');
+                els.btnViewList.classList.remove('active');
+                els.btnViewList.setAttribute('aria-selected', 'false');
+            } else {
+                els.btnViewList.classList.add('active');
+                els.btnViewList.setAttribute('aria-selected', 'true');
+                els.btnViewGrid.classList.remove('active');
+                els.btnViewGrid.setAttribute('aria-selected', 'false');
             }
         }
+
+        if (els.activeItemsList) {
+            els.activeItemsList.classList.toggle('view-grid', shoppingListViewMode === 'grid');
+            els.activeItemsList.classList.toggle('view-list', shoppingListViewMode !== 'grid');
+        }
+        if (els.boughtItemsList) {
+            els.boughtItemsList.classList.toggle('view-grid', shoppingListViewMode === 'grid');
+            els.boughtItemsList.classList.toggle('view-list', shoppingListViewMode !== 'grid');
+        }
+        if (els.catalogProductsGrid) {
+            els.catalogProductsGrid.classList.toggle('view-grid', myProductsViewMode === 'grid');
+            els.catalogProductsGrid.classList.toggle('view-list', myProductsViewMode !== 'grid');
+        }
+    }
+
+    function setViewMode(mode) {
+        if (currentMainTab === 'myProducts') {
+            myProductsViewMode = mode;
+            try {
+                localStorage.setItem('shopping_products_view_mode', mode);
+            } catch (e) { }
+        } else {
+            shoppingListViewMode = mode;
+            try {
+                localStorage.setItem('shopping_list_view_mode', mode);
+            } catch (e) { }
+        }
+
+        applyViewModeUI();
 
         if (currentMainTab === 'myProducts') {
             renderCatalog();
@@ -1143,7 +1151,7 @@
     function renderCard(item, isChecked) {
         const checkedClass = isChecked ? 'is-checked' : '';
 
-        if (currentViewMode === 'grid') {
+        if (shoppingListViewMode === 'grid') {
             // Режим сетки 1:1 (квадрат)
             return `
                 <div class="shopping-card ${checkedClass} ${item.imageUrl ? '' : 'no-image'}" data-id="${item.id}">
@@ -4051,7 +4059,7 @@
             });
         }
 
-        setViewMode(currentViewMode);
+        applyViewModeUI();
         handleRoute();
         initTabsDragGesture();
         initShoppingItemsSwipe();

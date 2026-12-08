@@ -13162,36 +13162,6 @@ if (mobileBottomNavEl) {
             }
         }
     });
-
-    // Фикс бага iOS PWA при холодном запуске: пересчёт позиции fixed-элементов внизу экрана
-    const syncIosFixedBottomElements = () => {
-        if (!window.matchMedia('(max-width: 768px)').matches) return;
-        if (typeof isMobileCreateTaskOpen === 'function' && isMobileCreateTaskOpen()) return;
-        if (window.scrollY !== 0) {
-            window.scrollTo(0, 0);
-        }
-        const fabEl = document.getElementById('mobileCreateTaskFab');
-        [mobileBottomNavEl, fabEl].forEach((el) => {
-            if (!el) return;
-            el.style.transform = 'translateZ(0)';
-            void el.offsetHeight;
-            el.style.transform = '';
-        });
-    };
-
-    window.addEventListener('load', () => {
-        requestAnimationFrame(syncIosFixedBottomElements);
-        setTimeout(syncIosFixedBottomElements, 120);
-        setTimeout(syncIosFixedBottomElements, 350);
-    });
-    window.addEventListener('pageshow', () => {
-        requestAnimationFrame(syncIosFixedBottomElements);
-    });
-    document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) {
-            requestAnimationFrame(syncIosFixedBottomElements);
-        }
-    });
 }
 
 // --- ЛОГИКА ДЛЯ МОБИЛЬНОГО БОТОМ-ШИТа И FAB ---

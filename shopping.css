@@ -1,7 +1,7 @@
 /* shopping.css - Игровой низкополигональный дизайн списка покупок (iOS / ПК) */
 
 :root {
-    --app-bg: #f4f3f9;
+    --app-bg: #f3f4f6;
     --card-bg: #ffffff;
     --card-shadow: 0 4px 14px rgba(0, 0, 0, 0.035);
     --card-radius-list: 20px;
@@ -11,9 +11,11 @@
     --text-secondary: #4b5563;
     --text-muted: #9ca3af;
     
-    --purple-primary: #6254ea;
-    --purple-active: #5345dd;
-    --purple-shadow: 0 8px 24px rgba(98, 84, 234, 0.32);
+    --purple-primary: #d75929;
+    --purple-active: #ea6f2e;
+    --purple-hover: #ea6f2e;
+    --accent-soft: #fbeacc;
+    --purple-shadow: 0 8px 24px rgba(215, 89, 41, 0.32);
     
     --green-checked: #65a30d;
     --checkbox-border: #8e8e93;
@@ -26,13 +28,14 @@
 
 body.dark,
 html.dark {
-    --app-bg: #111022;
-    --card-bg: #1c1a32;
+    --app-bg: #141210;
+    --card-bg: #201d1a;
     --card-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
     --text-primary: #f9fafb;
     --text-secondary: #d1d5db;
     --text-muted: #6b7280;
     --checkbox-border: #6b7280;
+    --accent-soft: rgba(234, 111, 46, 0.2);
 }
 
 * {
@@ -69,13 +72,13 @@ html, body {
     padding: 0 !important;
     display: flex;
     justify-content: center;
-    background-color: #0d0c18;
+    background-color: #0e0c0b;
     overflow-x: hidden;
 }
 
 @media (min-width: 460px) {
     body:not(.dark) .game-viewport {
-        background-color: #e5e3f0;
+        background-color: #e5e7eb;
     }
 }
 
@@ -183,7 +186,7 @@ body.dark .btn-settings-tab {
 .btn-settings-tab.active {
     background: var(--purple-primary);
     color: #ffffff;
-    box-shadow: 0 4px 12px rgba(98, 84, 234, 0.35);
+    box-shadow: 0 4px 12px rgba(215, 89, 41, 0.35);
 }
 
 /* Переезжающий пальцем / кликом ползунок */
@@ -195,7 +198,7 @@ body.dark .btn-settings-tab {
     width: calc(50% - 3px);
     border-radius: 9999px;
     background: var(--purple-primary);
-    box-shadow: 0 4px 12px rgba(98, 84, 234, 0.3);
+    box-shadow: 0 4px 12px rgba(215, 89, 41, 0.3);
     transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
     z-index: 1;
     pointer-events: none;
@@ -250,7 +253,7 @@ body.dark .btn-settings-tab {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    background: rgba(98, 84, 234, 0.12);
+    background: rgba(215, 89, 41, 0.12);
     color: var(--purple-primary);
     padding: 5px 12px;
     border-radius: 9999px;
@@ -310,7 +313,7 @@ body.dark .view-toggle-pill {
 .toggle-btn.active {
     background: var(--purple-primary);
     color: #ffffff;
-    box-shadow: 0 2px 8px rgba(98, 84, 234, 0.35);
+    box-shadow: 0 2px 8px rgba(215, 89, 41, 0.35);
 }
 
 /* === КОНТЕНТ СО СПИСКАМИ ТОВАРОВ === */
@@ -659,7 +662,7 @@ body.is-reordering * {
 .filter-pill.active {
     background: var(--purple-primary);
     color: #ffffff;
-    box-shadow: 0 4px 12px rgba(98, 84, 234, 0.3);
+    box-shadow: 0 4px 12px rgba(215, 89, 41, 0.3);
 }
 
 /* === ТОВАРЫ В КАТАЛОГЕ «МОИ ТОВАРЫ» (РЕЖИМ СЕТКИ И РЕЖИМ СПИСКА) === */
@@ -828,7 +831,7 @@ body.is-reordering * {
     width: 28px;
     height: 28px;
     border-radius: 50%;
-    background: rgba(98, 84, 234, 0.12);
+    background: var(--accent-soft);
     color: var(--purple-primary);
     border: none;
     display: inline-flex;
@@ -1171,14 +1174,14 @@ body.dark .product-modal-tabs {
 
 /* Дропзона */
 .icon-dropzone.product-dropzone {
-    border: 2px dashed rgba(98, 84, 234, 0.35);
+    border: 2px dashed rgba(215, 89, 41, 0.35);
     border-radius: 14px;
     padding: 16px 12px;
     text-align: center;
     cursor: pointer;
     margin-bottom: 10px;
     transition: all 0.2s ease;
-    background: rgba(98, 84, 234, 0.03);
+    background: rgba(215, 89, 41, 0.03);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1194,7 +1197,7 @@ body.dark .icon-dropzone.product-dropzone {
 .icon-dropzone.product-dropzone:hover,
 .icon-dropzone.product-dropzone.dragover {
     border-color: var(--purple-primary);
-    background: rgba(98, 84, 234, 0.08);
+    background: rgba(215, 89, 41, 0.08);
 }
 
 .dropzone-preview {
@@ -1223,7 +1226,7 @@ body.dark .icon-dropzone.product-dropzone {
     width: 100%;
     height: 38px;
     border-radius: 10px;
-    background: rgba(98, 84, 234, 0.1);
+    background: rgba(215, 89, 41, 0.1);
     color: var(--purple-primary);
     font-size: 0.9rem;
     font-weight: 700;
@@ -1234,7 +1237,7 @@ body.dark .icon-dropzone.product-dropzone {
 }
 
 .btn-choose-file:hover {
-    background: rgba(98, 84, 234, 0.18);
+    background: rgba(215, 89, 41, 0.18);
 }
 
 /* Поле ссылки */
@@ -1493,12 +1496,12 @@ body.dark .settings-profile-avatar {
 }
 
 .settings-logout-btn.login-mode {
-    background: rgba(98, 84, 234, 0.12);
+    background: rgba(215, 89, 41, 0.12);
     color: var(--purple-primary);
 }
 
 .settings-logout-btn.login-mode:hover {
-    background: rgba(98, 84, 234, 0.2);
+    background: rgba(215, 89, 41, 0.2);
 }
 
 .settings-card-header {
@@ -1570,7 +1573,7 @@ body.dark .settings-theme-selector {
 .theme-choice-btn.active {
     background: var(--purple-primary);
     color: #ffffff;
-    box-shadow: 0 2px 8px rgba(98, 84, 234, 0.35);
+    box-shadow: 0 2px 8px rgba(215, 89, 41, 0.35);
 }
 
 /* Тумблер в настройках */
@@ -2211,7 +2214,7 @@ body.dark .confirm-btn-cancel:hover {
     font-size: 0.86rem;
     font-weight: 700;
     cursor: pointer;
-    box-shadow: 0 2px 8px rgba(98, 84, 234, 0.25);
+    box-shadow: 0 2px 8px rgba(215, 89, 41, 0.25);
     transition: transform 0.15s ease, opacity 0.15s ease;
 }
 
@@ -2333,7 +2336,7 @@ body.dark .category-inline-name-input:hover {
 .category-inline-name-input:focus {
     background: var(--card-bg);
     border-color: var(--purple-primary);
-    box-shadow: 0 0 0 2px rgba(98, 84, 234, 0.2);
+    box-shadow: 0 0 0 2px rgba(215, 89, 41, 0.2);
 }
 
 .category-row-actions {
@@ -2429,7 +2432,7 @@ body.dark .modal-header-circle-btn:active {
 }
 
 .modal-header-circle-btn-save:hover {
-    background-color: rgba(98, 84, 234, 0.08);
+    background-color: rgba(215, 89, 41, 0.08);
 }
 
 body.dark .modal-header-circle-btn-save:hover {
@@ -2454,8 +2457,8 @@ body.dark .modal-header-circle-btn-save:hover {
     width: 52px;
     height: 52px;
     border-radius: 14px;
-    background: rgba(98, 84, 234, 0.08);
-    border: 2px solid rgba(98, 84, 234, 0.2);
+    background: rgba(215, 89, 41, 0.08);
+    border: 2px solid rgba(215, 89, 41, 0.2);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2496,7 +2499,7 @@ body.dark .category-emoji-input {
 
 .category-emoji-input:focus {
     border-color: var(--purple-primary);
-    box-shadow: 0 0 0 2px rgba(98, 84, 234, 0.15);
+    box-shadow: 0 0 0 2px rgba(215, 89, 41, 0.15);
 }
 
 /* === ПУНКТ КОРЗИНЫ В НАСТРОЙКАХ === */

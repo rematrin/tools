@@ -379,6 +379,37 @@
             height: 14px;
         }
 
+        /* Home Section Filter Chips */
+        .home-filter-chips {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+
+        .home-filter-chip {
+            border: none;
+            border-radius: 10px;
+            padding: 6px 14px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            cursor: pointer;
+            background: var(--hover-bg);
+            color: var(--text);
+            transition: background-color 0.15s ease, color 0.15s ease;
+            line-height: 1.2;
+        }
+
+        .home-filter-chip:hover {
+            background: var(--active-bg, rgba(128, 128, 128, 0.2));
+        }
+
+        .home-filter-chip.active {
+            background: var(--text);
+            color: var(--card-bg);
+        }
+
         .playlists-subsection-header {
             display: flex;
             align-items: center;
@@ -6360,6 +6391,11 @@
                                     </button>
                                 </div>
                             </div>
+                            <div class="home-filter-chips" id="home-played-filter-chips">
+                                <button type="button" class="home-filter-chip ${window.homePlayedFilter === 'song' ? 'active' : ''}" data-filter="song" onclick="setHomeSectionFilter('played', 'song')">Песни</button>
+                                <button type="button" class="home-filter-chip ${window.homePlayedFilter === 'album' ? 'active' : ''}" data-filter="album" onclick="setHomeSectionFilter('played', 'album')">Альбомы</button>
+                                <button type="button" class="home-filter-chip ${window.homePlayedFilter === 'playlist' ? 'active' : ''}" data-filter="playlist" onclick="setHomeSectionFilter('played', 'playlist')">Плейлисты</button>
+                            </div>
                             <div id="home-recently-played-container" style="display: flex; gap: 20px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 0; scrollbar-width: none; -ms-overflow-style: none; scroll-behavior: smooth;">
                                 <div style="color: var(--text-secondary); font-size: 0.9rem; padding: 10px 0;">Загрузка...</div>
                             </div>
@@ -6377,6 +6413,11 @@
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:14px; height:14px;"><polyline points="9 18 15 12 9 6"></polyline></svg>
                                     </button>
                                 </div>
+                            </div>
+                            <div class="home-filter-chips" id="home-added-filter-chips">
+                                <button type="button" class="home-filter-chip ${window.homeAddedFilter === 'song' ? 'active' : ''}" data-filter="song" onclick="setHomeSectionFilter('added', 'song')">Песни</button>
+                                <button type="button" class="home-filter-chip ${window.homeAddedFilter === 'album' ? 'active' : ''}" data-filter="album" onclick="setHomeSectionFilter('added', 'album')">Альбомы</button>
+                                <button type="button" class="home-filter-chip ${window.homeAddedFilter === 'playlist' ? 'active' : ''}" data-filter="playlist" onclick="setHomeSectionFilter('added', 'playlist')">Плейлисты</button>
                             </div>
                             <div id="home-recently-added-container" style="display: flex; gap: 20px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 0; scrollbar-width: none; -ms-overflow-style: none; scroll-behavior: smooth;">
                                 <div style="color: var(--text-secondary); font-size: 0.9rem; padding: 10px 0;">Загрузка...</div>
@@ -6846,7 +6887,10 @@
         window.scrollSection = function (btn, direction) {
             const headerDiv = btn.closest('div');
             const headerContainer = headerDiv.parentElement;
-            const row = headerContainer.nextElementSibling;
+            let row = headerContainer.nextElementSibling;
+            while (row && row.classList && row.classList.contains("home-filter-chips")) {
+                row = row.nextElementSibling;
+            }
             if (row) {
                 const scrollAmount = row.clientWidth * 0.75;
                 row.scrollBy({
@@ -12228,6 +12272,29 @@
             syncYouTubeAccountPlaylists({ silent: true, force: true });
         });
 
+        window.homePlayedFilter = ["song", "album", "playlist"].includes(localStorage.getItem("home_played_filter"))
+            ? localStorage.getItem("home_played_filter")
+            : "song";
+        window.homeAddedFilter = ["song", "album", "playlist"].includes(localStorage.getItem("home_added_filter"))
+            ? localStorage.getItem("home_added_filter")
+            : "song";
+
+        function setHomeSectionFilter(section, type) {
+            if (!["song", "album", "playlist"].includes(type)) return;
+            if (section === "played") {
+                window.homePlayedFilter = type;
+                try { localStorage.setItem("home_played_filter", type); } catch (e) { }
+                const chips = document.querySelectorAll("#home-played-filter-chips .home-filter-chip");
+                chips.forEach(btn => btn.classList.toggle("active", btn.dataset.filter === type));
+            } else if (section === "added") {
+                window.homeAddedFilter = type;
+                try { localStorage.setItem("home_added_filter", type); } catch (e) { }
+                const chips = document.querySelectorAll("#home-added-filter-chips .home-filter-chip");
+                chips.forEach(btn => btn.classList.toggle("active", btn.dataset.filter === type));
+            }
+            renderHomePlaylists();
+        }
+
         function renderHomePlaylists() {
             try {
                 refreshRadioFavorites();
@@ -12298,9 +12365,17 @@
                     return;
                 }
 
-                // 1. Recently Added (15 last added items - media library only)
+                const emptyLabels = {
+                    song: "песен",
+                    album: "альбомов",
+                    playlist: "плейлистов"
+                };
+
+                // 1. Recently Added (15 last added items - filtered by active chip)
                 if (addedContainer) {
+                    const activeAddedType = window.homeAddedFilter || "song";
                     const sortedAdded = [...unifiedItems].filter(item => {
+                        if (item.type !== activeAddedType) return false;
                         if (!item.createdAt) return false;
                         const time = item.createdAt.getTime();
                         return !isNaN(time) && time > 0;
@@ -12311,17 +12386,18 @@
                     }).slice(0, 15);
 
                     if (sortedAdded.length === 0) {
-                        addedContainer.innerHTML = `<div style="color: var(--text-secondary); font-size: 0.9rem; padding: 10px 0;">У вас пока нет добавленных треков, плейлистов и альбомов</div>`;
+                        addedContainer.innerHTML = `<div style="color: var(--text-secondary); font-size: 0.9rem; padding: 10px 0;">У вас пока нет добавленных ${emptyLabels[activeAddedType] || "элементов"}</div>`;
                     } else {
                         addedContainer.innerHTML = sortedAdded.map(item => generateHomeCardHtml(item)).filter(Boolean).join('');
                     }
                 }
 
-                // 2. Recently Played (up to 15, including tracks played from "Новое")
+                // 2. Recently Played (up to 15, filtered by active chip)
                 if (playedContainer) {
-                    const playedList = unifiedItems.filter(item => item.lastPlayedAt && !isNaN(item.lastPlayedAt.getTime()));
+                    const activePlayedType = window.homePlayedFilter || "song";
+                    const playedList = unifiedItems.filter(item => item.type === activePlayedType && item.lastPlayedAt && !isNaN(item.lastPlayedAt.getTime()));
                     if (playedList.length === 0) {
-                        playedContainer.innerHTML = `<div style="color: var(--text-secondary); font-size: 0.9rem; padding: 10px 0;">Вы еще ничего не слушали</div>`;
+                        playedContainer.innerHTML = `<div style="color: var(--text-secondary); font-size: 0.9rem; padding: 10px 0;">Нет недавно прослушанных ${emptyLabels[activePlayedType] || "элементов"}</div>`;
                     } else {
                         const sortedPlayed = playedList.sort((a, b) => {
                             const timeA = a.lastPlayedAt.getTime();

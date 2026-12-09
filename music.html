@@ -11871,7 +11871,7 @@
                 const mapped = (items || []).map(item => {
                     const snippet = item.snippet || {};
                     const thumbs = snippet.thumbnails || {};
-                    const coverUrl = thumbs.high?.url || thumbs.medium?.url || thumbs.standard?.url || thumbs.default?.url || '';
+                    const coverUrl = thumbs.maxres?.url || thumbs.medium?.url || thumbs.high?.url || thumbs.standard?.url || thumbs.default?.url || '';
                     return {
                         id: item.id,
                         name: snippet.title || 'Без названия',
@@ -11980,8 +11980,9 @@
             }
 
             sorted.forEach(p => {
-                const coverHtml = p.cover_url
-                    ? `<img src="${p.cover_url}" loading="lazy" alt="Cover">`
+                const cleanCoverUrl = p.cover_url ? p.cover_url.replace('/hqdefault.jpg', '/mqdefault.jpg').replace('/sddefault.jpg', '/mqdefault.jpg') : '';
+                const coverHtml = cleanCoverUrl
+                    ? `<img src="${cleanCoverUrl}" loading="lazy" alt="Cover">`
                     : `🎧`;
                 const metaText = (typeof p.tracks_count === 'number')
                     ? `${p.tracks_count} видео`

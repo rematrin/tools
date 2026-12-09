@@ -6643,6 +6643,22 @@
                         </div>
                     </div>
                 `;
+            } else if (hash === '#hidden-playlists') {
+                title = 'Скрытые плейлисты';
+                content = `
+                    <div class="vk-block-card" style="text-align: left;">
+                        <div class="view-header" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; gap: 12px;">
+                            <div style="display: flex; align-items: center; gap: 12px;">
+                                <button class="btn-modal btn-modal-cancel" onclick="window.location.hash='#playlists'" style="padding: 6px 16px;">Назад</button>
+                                <h2 style="font-size: 1.6rem; font-weight: 800; color: var(--text); margin: 0; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px;">
+                                    <span>Скрытые плейлисты</span>
+                                    <span class="playlists-subsection-count" id="hidden-yt-playlists-page-count" style="display: none;">0</span>
+                                </h2>
+                            </div>
+                        </div>
+                        <div class="saved-playlists-list" id="hidden-yt-playlists-grid"></div>
+                    </div>
+                `;
             } else if (hash.startsWith('#album-details')) {
                 title = 'Детали альбома';
                 content = `
@@ -11914,15 +11930,217 @@
             }
         }
 
+        function getHiddenYtPlaylistIds() {
+            try {
+                const raw = JSON.parse(localStorage.getItem('hidden_yt_playlist_ids') || '[]');
+                return Array.isArray(raw) ? raw : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveHiddenYtPlaylistIds(ids) {
+            try {
+                localStorage.setItem('hidden_yt_playlist_ids', JSON.stringify(ids));
+            } catch (e) { }
+            const uid = window.currentUser ? window.currentUser.uid : null;
+            if (uid && window.db && window.doc && window.setDoc) {
+                try {
+                    const userRef = window.doc(window.db, "users", uid);
+                    window.setDoc(userRef, { hidden_yt_playlist_ids: ids }, { merge: true })
+                        .catch(err => console.error("Error updating user hidden_yt_playlist_ids:", err));
+                } catch (err) {
+                    console.error("Firestore sync error for hidden_yt_playlist_ids:", err);
+                }
+            }
+        }
+
+        function hideYtPlaylist(playlistId) {
+            if (!playlistId) return;
+            const ids = getHiddenYtPlaylistIds();
+            if (!ids.includes(playlistId)) {
+                ids.push(playlistId);
+                saveHiddenYtPlaylistIds(ids);
+            }
+            renderYouTubeSyncedPlaylists();
+            if (typeof showToast === 'function') {
+                showToast('Плейлист скрыт', 'info');
+            }
+        }
+
+        function unhideYtPlaylist(playlistId) {
+            if (!playlistId) return;
+            const ids = getHiddenYtPlaylistIds().filter(id => id !== playlistId);
+            saveHiddenYtPlaylistIds(ids);
+            renderYouTubeSyncedPlaylists();
+            renderHiddenYtPlaylistsPage();
+            if (typeof showToast === 'function') {
+                showToast('Плейлист возвращён в список', 'success');
+            }
+        }
+
+        function openYtPlaylistContextMenu(event, playlistId, isHiddenView = false) {
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            const existing = document.getElementById('yt-playlist-context-menu');
+            if (existing) existing.remove();
+
+            const menu = document.createElement('div');
+            menu.id = 'yt-playlist-context-menu';
+            menu.className = 'song-context-menu';
+            menu.style.position = 'fixed';
+
+            if (isHiddenView) {
+                menu.innerHTML = `
+                    <div class="dropdown-item" id="yt-ctx-unhide-btn">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                            <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                        <span>Вернуть</span>
+                    </div>
+                `;
+            } else {
+                menu.innerHTML = `
+                    <div class="dropdown-item" id="yt-ctx-hide-btn">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                            <line x1="1" y1="1" x2="23" y2="23"></line>
+                        </svg>
+                        <span>Скрыть</span>
+                    </div>
+                `;
+            }
+
+            document.body.appendChild(menu);
+
+            const menuRect = menu.getBoundingClientRect();
+            let left = event.clientX;
+            let top = event.clientY;
+            if (left + menuRect.width > window.innerWidth - 8) {
+                left = window.innerWidth - menuRect.width - 8;
+            }
+            if (top + menuRect.height > window.innerHeight - 8) {
+                top = window.innerHeight - menuRect.height - 8;
+            }
+            menu.style.left = `${Math.max(8, left)}px`;
+            menu.style.top = `${Math.max(8, top)}px`;
+
+            const closeMenu = () => {
+                menu.remove();
+                document.removeEventListener('click', closeMenu);
+                document.removeEventListener('contextmenu', closeMenu);
+                window.removeEventListener('scroll', closeMenu, true);
+            };
+
+            const actionBtn = menu.querySelector('.dropdown-item');
+            if (actionBtn) {
+                actionBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    closeMenu();
+                    if (isHiddenView) {
+                        unhideYtPlaylist(playlistId);
+                    } else {
+                        hideYtPlaylist(playlistId);
+                    }
+                };
+            }
+
+            setTimeout(() => {
+                document.addEventListener('click', closeMenu);
+                document.addEventListener('contextmenu', closeMenu);
+                window.addEventListener('scroll', closeMenu, true);
+            }, 0);
+        }
+
+        function createYtSyncedPlaylistCard(p, isHiddenView = false) {
+            const cleanCoverUrl = p.cover_url ? p.cover_url.replace('/hqdefault.jpg', '/mqdefault.jpg').replace('/sddefault.jpg', '/mqdefault.jpg') : '';
+            const coverHtml = cleanCoverUrl
+                ? `<img src="${cleanCoverUrl}" loading="lazy" alt="Cover">`
+                : `🎧`;
+            const metaText = (typeof p.tracks_count === 'number')
+                ? `${p.tracks_count} видео`
+                : 'YouTube Плейлист';
+
+            const isCurrent = !!((window.loadedPlaylistUrl && (p.url === window.loadedPlaylistUrl || window.loadedPlaylistUrl.includes(p.id))) || (p.id && window.currentListId === p.id));
+            const isPlayingCurrent = isCurrent && isPlaying && !window.currentRadioStation;
+
+            const div = document.createElement('div');
+            div.className = `saved-playlist-card ${isPlayingCurrent ? 'playing' : ''} ${isCurrent ? 'active' : ''}`;
+            div.setAttribute('data-playlist-url', p.url);
+            div.setAttribute('data-playlist-id', p.id);
+            div.onclick = () => {
+                recordYtPlaylistLastPlayed(p.url);
+                loadSavedPlaylist(p.url, p.name);
+            };
+            div.oncontextmenu = (e) => openYtPlaylistContextMenu(e, p.id, isHiddenView);
+
+            div.innerHTML = `
+                <div class="playlist-card-cover">
+                    ${coverHtml}
+                    <div class="album-hover-play">
+                        <div class="play-btn-circle" onclick="event.stopPropagation(); recordYtPlaylistLastPlayed('${escapeHtml(p.url)}'); playPlaylistDirectlyByUrl('${escapeHtml(p.url)}', '${escapeHtml(p.name)}')" aria-label="${isPlayingCurrent ? 'Пауза' : 'Воспроизвести плейлист'}">
+                            <svg class="album-play-icon" viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
+                                <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                            </svg>
+                            <svg class="album-pause-icon" viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
+                                <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+                <div class="playlist-card-content">
+                    <div class="playlist-card-title" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
+                    <div class="playlist-card-meta">${metaText}</div>
+                </div>
+            `;
+            return div;
+        }
+
+        function renderHiddenYtPlaylistsPage() {
+            const grid = document.getElementById('hidden-yt-playlists-grid');
+            const countEl = document.getElementById('hidden-yt-playlists-page-count');
+            if (!grid) return;
+
+            const hiddenIds = new Set(getHiddenYtPlaylistIds());
+            const rawList = Array.isArray(window.ytAccountPlaylists) ? window.ytAccountPlaylists : [];
+            const hiddenList = rawList.filter(p => hiddenIds.has(p.id));
+
+            if (countEl) {
+                countEl.textContent = hiddenList.length;
+                countEl.style.display = hiddenList.length > 0 ? 'inline-block' : 'none';
+            }
+
+            grid.innerHTML = '';
+            if (hiddenList.length === 0) {
+                grid.innerHTML = `
+                    <div style="grid-column: 1 / -1; padding: 24px 4px; color: var(--text-secondary); font-size: 0.92rem;">
+                        Скрытых плейлистов нет.
+                    </div>
+                `;
+                return;
+            }
+
+            hiddenList.forEach(p => {
+                grid.appendChild(createYtSyncedPlaylistCard(p, true));
+            });
+        }
+
         function renderYouTubeSyncedPlaylists() {
             const listContainer = document.getElementById('yt-synced-playlists-list');
             const countEl = document.getElementById('yt-synced-playlists-count');
             if (!listContainer) return;
 
             const rawList = Array.isArray(window.ytAccountPlaylists) ? window.ytAccountPlaylists : [];
+            const hiddenIds = new Set(getHiddenYtPlaylistIds());
+            const visibleRaw = rawList.filter(p => !hiddenIds.has(p.id));
+            const hiddenRaw = rawList.filter(p => hiddenIds.has(p.id));
+
             if (countEl) {
-                countEl.textContent = rawList.length;
-                countEl.style.display = rawList.length > 0 ? 'inline-block' : 'none';
+                countEl.textContent = visibleRaw.length;
+                countEl.style.display = visibleRaw.length > 0 ? 'inline-block' : 'none';
             }
 
             listContainer.innerHTML = '';
@@ -11948,7 +12166,7 @@
             }
 
             const lastPlayedMap = getYtPlaylistsLastPlayedMap();
-            let sorted = [...rawList];
+            let sorted = [...visibleRaw];
             if (playlistsSortOrder === 'added-desc') {
                 sorted.sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
             } else if (playlistsSortOrder === 'added-asc') {
@@ -11970,7 +12188,7 @@
                 sorted = sorted.filter(p => (p.name || '').toLowerCase().includes(q));
             }
 
-            if (sorted.length === 0) {
+            if (sorted.length === 0 && (hiddenRaw.length === 0 || playlistsSearchQuery)) {
                 listContainer.innerHTML = `
                     <div style="grid-column: 1 / -1; padding: 12px 4px; color: var(--text-secondary); font-size: 0.9rem;">
                         Синхронизированные плейлисты не найдены.
@@ -11980,47 +12198,30 @@
             }
 
             sorted.forEach(p => {
-                const cleanCoverUrl = p.cover_url ? p.cover_url.replace('/hqdefault.jpg', '/mqdefault.jpg').replace('/sddefault.jpg', '/mqdefault.jpg') : '';
-                const coverHtml = cleanCoverUrl
-                    ? `<img src="${cleanCoverUrl}" loading="lazy" alt="Cover">`
-                    : `🎧`;
-                const metaText = (typeof p.tracks_count === 'number')
-                    ? `${p.tracks_count} видео`
-                    : 'YouTube Плейлист';
+                listContainer.appendChild(createYtSyncedPlaylistCard(p, false));
+            });
 
-                const isCurrent = !!((window.loadedPlaylistUrl && (p.url === window.loadedPlaylistUrl || window.loadedPlaylistUrl.includes(p.id))) || (p.id && window.currentListId === p.id));
-                const isPlayingCurrent = isCurrent && isPlaying && !window.currentRadioStation;
-
-                const div = document.createElement('div');
-                div.className = `saved-playlist-card ${isPlayingCurrent ? 'playing' : ''} ${isCurrent ? 'active' : ''}`;
-                div.setAttribute('data-playlist-url', p.url);
-                div.setAttribute('data-playlist-id', p.id);
-                div.onclick = () => {
-                    recordYtPlaylistLastPlayed(p.url);
-                    loadSavedPlaylist(p.url, p.name);
+            if (hiddenRaw.length > 0 && !playlistsSearchQuery) {
+                const hiddenCard = document.createElement('div');
+                hiddenCard.className = 'saved-playlist-card';
+                hiddenCard.onclick = () => {
+                    window.location.hash = '#hidden-playlists';
                 };
-
-                div.innerHTML = `
-                    <div class="playlist-card-cover">
-                        ${coverHtml}
-                        <div class="album-hover-play">
-                            <div class="play-btn-circle" onclick="event.stopPropagation(); recordYtPlaylistLastPlayed('${escapeHtml(p.url)}'); playPlaylistDirectlyByUrl('${escapeHtml(p.url)}', '${escapeHtml(p.name)}')" aria-label="${isPlayingCurrent ? 'Пауза' : 'Воспроизвести плейлист'}">
-                                <svg class="album-play-icon" viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
-                                    <polygon points="6 4 20 12 6 20 6 4"></polygon>
-                                </svg>
-                                <svg class="album-pause-icon" viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
-                                    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path>
-                                </svg>
-                            </div>
-                        </div>
+                const hiddenWord = getPlural(hiddenRaw.length, 'плейлист', 'плейлиста', 'плейлистов');
+                hiddenCard.innerHTML = `
+                    <div class="playlist-card-cover" style="background: var(--hover-bg); border: 1px dashed var(--border); display: flex; align-items: center; justify-content: center;">
+                        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.75;">
+                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                            <line x1="1" y1="1" x2="23" y2="23"></line>
+                        </svg>
                     </div>
                     <div class="playlist-card-content">
-                        <div class="playlist-card-title" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
-                        <div class="playlist-card-meta">${metaText}</div>
+                        <div class="playlist-card-title">Скрытые</div>
+                        <div class="playlist-card-meta">${hiddenRaw.length} ${hiddenWord}</div>
                     </div>
                 `;
-                listContainer.appendChild(div);
-            });
+                listContainer.appendChild(hiddenCard);
+            }
         }
 
         window.addEventListener('googleYouTubeTokenChanged', () => {
@@ -14012,6 +14213,13 @@
                     if (userSnap.exists() && userSnap.data() && Array.isArray(userSnap.data().favorite_artist_ids)) {
                         userFavArtistIds = userSnap.data().favorite_artist_ids;
                     }
+                    if (userSnap.exists() && userSnap.data() && Array.isArray(userSnap.data().hidden_yt_playlist_ids)) {
+                        try {
+                            localStorage.setItem('hidden_yt_playlist_ids', JSON.stringify(userSnap.data().hidden_yt_playlist_ids));
+                        } catch (e) { }
+                        if (typeof renderYouTubeSyncedPlaylists === 'function') renderYouTubeSyncedPlaylists();
+                        if (typeof renderHiddenYtPlaylistsPage === 'function') renderHiddenYtPlaylistsPage();
+                    }
                 } catch (err) {
                     console.error("Error fetching user favorite_artist_ids:", err);
                 }
@@ -14239,12 +14447,30 @@
 
             if (hash === '#albums') {
                 renderAlbumsGrid();
+            } else if (hash === '#hidden-playlists') {
+                renderHiddenYtPlaylistsPage();
             } else if (hash === '#artists') {
                 renderArtistsLayout();
             } else if (hash === '#songs') {
                 renderSongsTable();
             } else if (hash === '#new') {
                 renderNewSongsTable();
+            } else if (hash === '#hidden-playlists') {
+                title = 'Скрытые плейлисты';
+                content = `
+                    <div class="vk-block-card" style="text-align: left;">
+                        <div class="view-header" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; gap: 12px;">
+                            <div style="display: flex; align-items: center; gap: 12px;">
+                                <button class="btn-modal btn-modal-cancel" onclick="window.location.hash='#playlists'" style="padding: 6px 16px;">Назад</button>
+                                <h2 style="font-size: 1.6rem; font-weight: 800; color: var(--text); margin: 0; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px;">
+                                    <span>Скрытые плейлисты</span>
+                                    <span class="playlists-subsection-count" id="hidden-yt-playlists-page-count" style="display: none;">0</span>
+                                </h2>
+                            </div>
+                        </div>
+                        <div class="saved-playlists-list" id="hidden-yt-playlists-grid"></div>
+                    </div>
+                `;
             } else if (hash.startsWith('#album-details')) {
                 const albumId = hash.split('?id=')[1] || '';
                 renderAlbumDetails(albumId);

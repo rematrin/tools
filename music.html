@@ -379,6 +379,51 @@
             height: 14px;
         }
 
+        .playlists-subsection-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin: 20px 0 12px 0;
+        }
+
+        .playlists-subsection-header:first-of-type {
+            margin-top: 4px;
+        }
+
+        .playlists-subsection-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .playlists-subsection-count {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: var(--hover-bg);
+            padding: 2px 8px;
+            border-radius: 999px;
+        }
+
+        .playlists-yt-connect-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            padding: 16px 20px;
+            border-radius: 12px;
+            background: var(--hover-bg);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
         .saved-playlists-list {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
@@ -3065,7 +3110,8 @@
         /* Playlist Track Row & Hover Play Icon */
         .playlist-track-row {
             display: grid;
-            grid-template-columns: 50px 1fr 1fr 120px;
+            grid-template-columns: 50px minmax(0, 2.4fr) minmax(140px, 0.9fr) 110px;
+            column-gap: 16px;
             align-items: center;
             padding: 10px 16px;
             border-radius: 8px;
@@ -5669,7 +5715,7 @@
                     <div id="playlist-details-tracks-container"
                         style="border-top: 1px solid var(--border); padding-top: 16px;">
                         <div
-                            style="display: grid; grid-template-columns: 50px 1fr 1fr 120px; font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--text-secondary); padding: 8px 16px; border-bottom: 1px solid var(--border); margin-bottom: 8px; letter-spacing: 0.05em;">
+                            style="display: grid; grid-template-columns: 50px minmax(0, 2.4fr) minmax(140px, 0.9fr) 110px; column-gap: 16px; font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--text-secondary); padding: 8px 16px; border-bottom: 1px solid var(--border); margin-bottom: 8px; letter-spacing: 0.05em;">
                             <div>#</div>
                             <div>Песня</div>
                             <div>Артист</div>
@@ -5929,8 +5975,18 @@
                                 </div>
                             </div>
                         </div>
-                        <div style="display: flex; gap: 12px; align-items: center;">
+                        <div style="display: flex; gap: 10px; align-items: center;">
                             <div id="playlists-sort-dropdown" class="music-sort-dropdown"></div>
+                            <button class="icon-action-btn" id="btn-sync-yt-playlists"
+                                onclick="syncYouTubeAccountPlaylists({ silent: false, force: true })"
+                                data-tooltip="Синхронизировать с YouTube"
+                                style="height: 32px; width: 32px; display: flex; align-items: center; justify-content: center;">
+                                <svg id="sync-yt-playlists-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                    style="width: 15px; height: 15px;">
+                                    <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+                                </svg>
+                            </button>
                             <button class="icon-action-btn" onclick="openAddPlaylistModal()"
                                 data-tooltip="Добавить плейлист"
                                 style="height: 32px; width: 32px; display: flex; align-items: center; justify-content: center;">
@@ -5943,7 +5999,26 @@
                             </button>
                         </div>
                     </div>
+                    <div class="playlists-subsection-header">
+                        <h3 class="playlists-subsection-title">
+                            Добавленные
+                            <span class="playlists-subsection-count" id="manual-playlists-count" style="display: none;">0</span>
+                        </h3>
+                    </div>
                     <div class="saved-playlists-list" id="saved-playlists-list"></div>
+
+                    <div id="yt-synced-playlists-section" style="margin-top: 28px; width: 100%;">
+                        <div class="playlists-subsection-header">
+                            <h3 class="playlists-subsection-title">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="#fa243c" style="flex-shrink: 0;">
+                                    <path d="M23.498 6.163a3.003 3.003 0 0 0-2.11-2.11C19.518 3.545 12 3.545 12 3.545s-7.518 0-9.388.508a3.003 3.003 0 0 0-2.11 2.11C0 8.033 0 12 0 12s0 3.967.502 5.837a3.003 3.003 0 0 0 2.11 2.11c1.87.508 9.388.508 9.388.508s7.518 0 9.388-.508a3.003 3.003 0 0 0 2.11-2.11C24 15.967 24 12 24 12s0-3.967-.502-5.837zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                                </svg>
+                                Синхронизированные с YouTube
+                                <span class="playlists-subsection-count" id="yt-synced-playlists-count" style="display: none;">0</span>
+                            </h3>
+                        </div>
+                        <div class="saved-playlists-list" id="yt-synced-playlists-list"></div>
+                    </div>
                 </div>
                 <div id="stub-view" style="display: none; padding: 0; color: var(--text);"></div>
             </div>
@@ -6243,6 +6318,9 @@
                     savedSection.style.display = 'block';
                 }
                 renderSavedPlaylists(window.currentSavedPlaylists);
+                if (typeof syncYouTubeAccountPlaylists === 'function') {
+                    syncYouTubeAccountPlaylists({ silent: true });
+                }
             } else {
                 const menuId = 'menu-' + hash.replace('#', '');
                 const activeBtn = document.getElementById(menuId);
@@ -10454,6 +10532,17 @@
 
                         const thumbnail = `https://img.youtube.com/vi/${track.id}/mqdefault.jpg`;
                         const displayChannel = (track.channel || "YouTube Video").replace(/\s*-\s*Topic$/, '');
+                        const normalizedChannel = displayChannel.trim().toLowerCase();
+                        let matchedArtist = (window.musicArtists || []).find(a => (a.name || '').trim().toLowerCase() === normalizedChannel);
+                        if (!matchedArtist && track.id) {
+                            const libSong = (window.musicSongs || []).find(s => s.id === track.id && s.artistId);
+                            if (libSong) {
+                                matchedArtist = (window.musicArtists || []).find(a => a.id === libSong.artistId);
+                            }
+                        }
+                        const artistCellHTML = matchedArtist
+                            ? `<span class="song-artist-link" onclick="event.stopPropagation(); window.location.hash='#artist-details?id=${matchedArtist.id}'">${displayChannel}</span>`
+                            : `<span>${displayChannel}</span>`;
 
                         // Check if active playing track is this one
                         const currentTrack = (playlist.length > 0 && trackIndex >= 0) ? playlist[trackIndex] : null;
@@ -10476,7 +10565,7 @@
                                 </div>
                                 <span style="${titleStyle}">${track.title || "Загрузка..."}</span>
                             </div>
-                            <div style="color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${displayChannel}</div>
+                            <div style="color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${artistCellHTML}</div>
                             <div style="text-align: right; color: var(--text-secondary); font-variant-numeric: tabular-nums;">${track.duration || "--:--"}</div>
                         `;
                         row.querySelector('.queue-cover-control').onclick = event => {
@@ -11621,6 +11710,17 @@
                 displayList = sortedList.filter(p => (p.name || '').toLowerCase().includes(q));
             }
 
+            const manualCountEl = document.getElementById('manual-playlists-count');
+            if (manualCountEl) {
+                const cnt = (window.currentUser && sortedList) ? sortedList.length : 0;
+                manualCountEl.textContent = cnt;
+                manualCountEl.style.display = cnt > 0 ? 'inline-block' : 'none';
+            }
+
+            if (typeof renderYouTubeSyncedPlaylists === 'function') {
+                renderYouTubeSyncedPlaylists();
+            }
+
             if (!window.currentUser || !sortedList || sortedList.length === 0) {
                 listContainer.innerHTML = `
                     <div class="playlists-empty-state">
@@ -11722,6 +11822,209 @@
                 listContainer.appendChild(div);
             });
         }
+
+        // --- СИНХРОНИЗИРОВАННЫЕ ПЛЕЙЛИСТЫ С YOUTUBE АККАУНТА ---
+        try {
+            window.ytAccountPlaylists = JSON.parse(localStorage.getItem('cached_yt_account_playlists') || '[]');
+        } catch (e) {
+            window.ytAccountPlaylists = [];
+        }
+        window.ytAccountPlaylistsLastSync = 0;
+        window.ytAccountPlaylistsSyncing = false;
+        window.ytAccountPlaylistsAuthError = false;
+
+        function getYtPlaylistsLastPlayedMap() {
+            try {
+                return JSON.parse(localStorage.getItem('yt_playlists_last_played') || '{}');
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function recordYtPlaylistLastPlayed(urlStr) {
+            if (!urlStr) return;
+            try {
+                const u = new URL(urlStr, window.location.origin);
+                const listId = u.searchParams.get('list');
+                if (!listId) return;
+                const map = getYtPlaylistsLastPlayedMap();
+                map[listId] = new Date().toISOString();
+                localStorage.setItem('yt_playlists_last_played', JSON.stringify(map));
+            } catch (e) { }
+        }
+
+        async function syncYouTubeAccountPlaylists(options = {}) {
+            const { silent = true, force = false } = options;
+            if (window.ytAccountPlaylistsSyncing) return;
+            if (!force && window.ytAccountPlaylistsLastSync && (Date.now() - window.ytAccountPlaylistsLastSync < 2 * 60 * 1000)) {
+                renderYouTubeSyncedPlaylists();
+                return;
+            }
+            if (!window.GYoutubeService) return;
+
+            const iconEl = document.getElementById('sync-yt-playlists-icon');
+            window.ytAccountPlaylistsSyncing = true;
+            if (iconEl) iconEl.classList.add('spinning');
+
+            try {
+                const items = await window.GYoutubeService.fetchMyPlaylists();
+                const mapped = (items || []).map(item => {
+                    const snippet = item.snippet || {};
+                    const thumbs = snippet.thumbnails || {};
+                    const coverUrl = thumbs.high?.url || thumbs.medium?.url || thumbs.standard?.url || thumbs.default?.url || '';
+                    return {
+                        id: item.id,
+                        name: snippet.title || 'Без названия',
+                        url: `https://www.youtube.com/playlist?list=${item.id}`,
+                        cover_url: coverUrl,
+                        tracks_count: item.contentDetails?.itemCount ?? 0,
+                        created_at: snippet.publishedAt || null,
+                        privacy: item.status?.privacyStatus || ''
+                    };
+                });
+
+                window.ytAccountPlaylists = mapped;
+                window.ytAccountPlaylistsLastSync = Date.now();
+                window.ytAccountPlaylistsAuthError = false;
+                try {
+                    localStorage.setItem('cached_yt_account_playlists', JSON.stringify(mapped));
+                } catch (e) { }
+
+                renderYouTubeSyncedPlaylists();
+                if (!silent && typeof showToast === 'function') {
+                    showToast(`Синхронизировано плейлистов YouTube: ${mapped.length}`, 'success');
+                }
+            } catch (err) {
+                console.log('YouTube playlists sync error:', err);
+                const msg = (err && err.message) ? err.message : '';
+                if (msg === 'YOUTUBE_TOKEN_EXPIRED' || msg.includes('авторизован') || msg.includes('401') || msg.includes('403')) {
+                    window.ytAccountPlaylistsAuthError = true;
+                }
+                renderYouTubeSyncedPlaylists();
+                if (!silent && typeof showToast === 'function') {
+                    if (window.ytAccountPlaylistsAuthError) {
+                        showToast('Подключите Google аккаунт для синхронизации плейлистов YouTube', 'error');
+                    } else {
+                        showToast('Ошибка синхронизации плейлистов YouTube', 'error');
+                    }
+                }
+            } finally {
+                window.ytAccountPlaylistsSyncing = false;
+                if (iconEl) iconEl.classList.remove('spinning');
+            }
+        }
+
+        function renderYouTubeSyncedPlaylists() {
+            const listContainer = document.getElementById('yt-synced-playlists-list');
+            const countEl = document.getElementById('yt-synced-playlists-count');
+            if (!listContainer) return;
+
+            const rawList = Array.isArray(window.ytAccountPlaylists) ? window.ytAccountPlaylists : [];
+            if (countEl) {
+                countEl.textContent = rawList.length;
+                countEl.style.display = rawList.length > 0 ? 'inline-block' : 'none';
+            }
+
+            listContainer.innerHTML = '';
+
+            if (rawList.length === 0) {
+                if (window.ytAccountPlaylistsAuthError || !window.GYoutubeService || !window.GYoutubeService.getStoredAccessToken()) {
+                    listContainer.innerHTML = `
+                        <div class="playlists-yt-connect-box" style="grid-column: 1 / -1; width: 100%; box-sizing: border-box;">
+                            <span>Подключите Google аккаунт, чтобы ваши плейлисты с YouTube автоматически отображались здесь.</span>
+                            <button type="button" class="btn-modal btn-modal-submit" onclick="if(window.GYoutubeService) window.GYoutubeService.connectYouTube()" style="padding: 7px 14px; font-size: 0.85rem; white-space: nowrap;">
+                                Подключить YouTube
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    listContainer.innerHTML = `
+                        <div style="grid-column: 1 / -1; padding: 12px 4px; color: var(--text-secondary); font-size: 0.9rem;">
+                            На вашем YouTube-аккаунте пока нет плейлистов.
+                        </div>
+                    `;
+                }
+                return;
+            }
+
+            const lastPlayedMap = getYtPlaylistsLastPlayedMap();
+            let sorted = [...rawList];
+            if (playlistsSortOrder === 'added-desc') {
+                sorted.sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
+            } else if (playlistsSortOrder === 'added-asc') {
+                sorted.sort((a, b) => new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime());
+            } else if (playlistsSortOrder === 'alphabet-asc') {
+                sorted.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+            } else if (playlistsSortOrder === 'alphabet-desc') {
+                sorted.sort((a, b) => (b.name || '').localeCompare(a.name || ''));
+            } else if (playlistsSortOrder === 'played-desc') {
+                sorted.sort((a, b) => {
+                    const tA = lastPlayedMap[a.id] ? new Date(lastPlayedMap[a.id]).getTime() : 0;
+                    const tB = lastPlayedMap[b.id] ? new Date(lastPlayedMap[b.id]).getTime() : 0;
+                    return tB !== tA ? (tB - tA) : (a.name || '').localeCompare(b.name || '');
+                });
+            }
+
+            if (playlistsSearchQuery) {
+                const q = playlistsSearchQuery.toLowerCase();
+                sorted = sorted.filter(p => (p.name || '').toLowerCase().includes(q));
+            }
+
+            if (sorted.length === 0) {
+                listContainer.innerHTML = `
+                    <div style="grid-column: 1 / -1; padding: 12px 4px; color: var(--text-secondary); font-size: 0.9rem;">
+                        Синхронизированные плейлисты не найдены.
+                    </div>
+                `;
+                return;
+            }
+
+            sorted.forEach(p => {
+                const coverHtml = p.cover_url
+                    ? `<img src="${p.cover_url}" loading="lazy" alt="Cover">`
+                    : `🎧`;
+                const metaText = (typeof p.tracks_count === 'number')
+                    ? `${p.tracks_count} видео`
+                    : 'YouTube Плейлист';
+
+                const isCurrent = !!((window.loadedPlaylistUrl && (p.url === window.loadedPlaylistUrl || window.loadedPlaylistUrl.includes(p.id))) || (p.id && window.currentListId === p.id));
+                const isPlayingCurrent = isCurrent && isPlaying && !window.currentRadioStation;
+
+                const div = document.createElement('div');
+                div.className = `saved-playlist-card ${isPlayingCurrent ? 'playing' : ''} ${isCurrent ? 'active' : ''}`;
+                div.setAttribute('data-playlist-url', p.url);
+                div.setAttribute('data-playlist-id', p.id);
+                div.onclick = () => {
+                    recordYtPlaylistLastPlayed(p.url);
+                    loadSavedPlaylist(p.url, p.name);
+                };
+
+                div.innerHTML = `
+                    <div class="playlist-card-cover">
+                        ${coverHtml}
+                        <div class="album-hover-play">
+                            <div class="play-btn-circle" onclick="event.stopPropagation(); recordYtPlaylistLastPlayed('${escapeHtml(p.url)}'); playPlaylistDirectlyByUrl('${escapeHtml(p.url)}', '${escapeHtml(p.name)}')" aria-label="${isPlayingCurrent ? 'Пауза' : 'Воспроизвести плейлист'}">
+                                <svg class="album-play-icon" viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
+                                    <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                                </svg>
+                                <svg class="album-pause-icon" viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
+                                    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="playlist-card-content">
+                        <div class="playlist-card-title" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
+                        <div class="playlist-card-meta">${metaText}</div>
+                    </div>
+                `;
+                listContainer.appendChild(div);
+            });
+        }
+
+        window.addEventListener('googleYouTubeTokenChanged', () => {
+            syncYouTubeAccountPlaylists({ silent: true, force: true });
+        });
 
         function renderHomePlaylists() {
             try {

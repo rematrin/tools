@@ -379,6 +379,634 @@
             height: 14px;
         }
 
+        /* User Profile Dropdown Menu (same style as todo.html) */
+        .user-profile-menu {
+            position: fixed;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+            padding: 6px;
+            width: 190px;
+            z-index: 99999;
+            display: none;
+            flex-direction: column;
+            gap: 2px;
+            box-sizing: border-box;
+        }
+
+        body.dark .user-profile-menu,
+        [data-theme="dark"] .user-profile-menu {
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+        }
+
+        .user-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 12px;
+            background: transparent;
+            border: none;
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            text-align: left;
+            width: 100%;
+            transition: background-color 0.15s ease, color 0.15s ease;
+            box-sizing: border-box;
+        }
+
+        .user-menu-item:hover {
+            background-color: var(--hover-bg);
+        }
+
+        .user-menu-item svg {
+            color: var(--text-secondary);
+            flex-shrink: 0;
+        }
+
+        .user-menu-item.item-danger {
+            color: #ef4444;
+        }
+
+        .user-menu-item.item-danger svg {
+            color: #ef4444;
+        }
+
+        .user-menu-item.item-danger:hover {
+            background-color: rgba(239, 68, 68, 0.08);
+        }
+
+        /* Settings Modal (same style as todo.html) */
+        .settings-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.45);
+            z-index: 100000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .settings-modal-card {
+            background: #ffffff;
+            width: 760px;
+            height: 520px;
+            max-width: 92%;
+            max-height: 90%;
+            border-radius: 16px;
+            display: flex;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body.dark .settings-modal-card,
+        [data-theme="dark"] .settings-modal-card {
+            background: #1e1e1e;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
+        }
+
+        .settings-modal-sidebar {
+            width: 230px;
+            background: #f4f5f7;
+            border-right: 1px solid var(--border);
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+        }
+
+        body.dark .settings-modal-sidebar,
+        [data-theme="dark"] .settings-modal-sidebar {
+            background: #181818;
+        }
+
+        .settings-sidebar-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text);
+            margin: 0 0 20px 8px;
+        }
+
+        .settings-sidebar-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .settings-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            background: transparent;
+            border: none;
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            text-align: left;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .settings-menu-item:hover {
+            background-color: var(--hover-bg);
+        }
+
+        .settings-menu-item.active {
+            background-color: var(--active-bg);
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .settings-menu-item svg {
+            color: var(--text-secondary);
+        }
+
+        .settings-menu-item.active svg {
+            color: var(--accent);
+        }
+
+        .settings-modal-content {
+            flex: 1;
+            padding: 36px 42px;
+            position: relative;
+            overflow-y: auto;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            text-align: left;
+            box-sizing: border-box;
+        }
+
+        body.dark .settings-modal-content,
+        [data-theme="dark"] .settings-modal-content {
+            background: #1e1e1e;
+        }
+
+        .settings-close-btn {
+            position: absolute;
+            top: 18px;
+            right: 22px;
+            background: transparent;
+            border: none;
+            font-size: 1.7rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            line-height: 1;
+            padding: 4px;
+            transition: color 0.2s;
+        }
+
+        .settings-close-btn:hover {
+            color: var(--text);
+        }
+
+        .settings-tab-pane {
+            display: none;
+        }
+
+        .settings-tab-pane.active {
+            display: block;
+        }
+
+        /* Music Custom Wallpaper Layer */
+        #music-custom-wallpaper-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+            display: none;
+        }
+
+        body.has-music-wallpaper {
+            background: transparent !important;
+        }
+
+        body.has-music-wallpaper #music-custom-wallpaper-layer {
+            display: block;
+        }
+
+        #music-custom-wallpaper-img {
+            position: absolute;
+            inset: -24px;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            transition: filter 0.15s ease, background-image 0.25s ease;
+        }
+
+        #music-custom-wallpaper-dim {
+            position: absolute;
+            inset: 0;
+            background: #000;
+            opacity: 0;
+            transition: opacity 0.15s ease;
+        }
+
+        body.has-music-wallpaper .app-layout {
+            background: transparent !important;
+        }
+
+        /* Experimental Floating Design Mode (TooDo-style) */
+        body.music-floating-design .vk-header-wrap,
+        body.music-floating-design .vk-header {
+            position: fixed !important;
+            top: 12px !important;
+            left: 50% !important;
+            transform: translateX(-50%) !important;
+            width: calc(100% - 24px) !important;
+            max-width: 1080px !important;
+            border-radius: 16px !important;
+            border: 1px solid rgba(0, 0, 0, 0.08) !important;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.08) !important;
+            box-sizing: border-box !important;
+        }
+
+        body.music-floating-design.dark .vk-header-wrap,
+        body.music-floating-design.dark .vk-header,
+        [data-theme="dark"] body.music-floating-design .vk-header-wrap {
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+            box-shadow: 0 10px 32px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35) !important;
+        }
+
+        body.music-floating-design .vk-header-content {
+            padding: 0 18px !important;
+            box-sizing: border-box !important;
+        }
+
+        body.music-floating-design .vk-header-wrap > header {
+            border-radius: 16px !important;
+            border-bottom: none !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            position: static !important;
+            transform: none !important;
+            box-shadow: none !important;
+            border: none !important;
+            padding-left: 14px !important;
+            padding-right: 14px !important;
+            box-sizing: border-box !important;
+        }
+
+        body.music-floating-design .app-layout {
+            margin-top: 84px !important;
+            gap: 16px !important;
+            padding: 0 0 72px 0 !important;
+        }
+
+        body.music-floating-design,
+        html:has(body.music-floating-design) {
+            overflow-x: clip !important;
+        }
+
+        body.music-floating-design .vk-header-wrap,
+        body.music-floating-design .vk-header {
+            z-index: 1000 !important;
+        }
+
+        @media (min-width: 769px) {
+            body.music-floating-design .vk-sidebar-container {
+                position: fixed !important;
+                top: 84px !important;
+                left: max(12px, calc(50% - 540px)) !important;
+                width: 196px !important;
+                z-index: 50 !important;
+                background: var(--card-bg) !important;
+                border: 1px solid var(--border) !important;
+                border-radius: 16px !important;
+                padding: 14px 10px !important;
+                box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04) !important;
+                box-sizing: border-box !important;
+            }
+
+            body.music-floating-design .main-content {
+                margin-left: 212px !important;
+                padding-top: 0 !important;
+            }
+        }
+
+        body.music-floating-design .vk-sidebar-item.active {
+            background: transparent !important;
+            color: #4a76a8 !important;
+            font-weight: 600 !important;
+        }
+
+        body.music-floating-design .vk-sidebar-item.active:hover {
+            background: var(--hover-bg) !important;
+        }
+
+        body.music-floating-design.dark .vk-sidebar-item.active {
+            color: #6b9cff !important;
+        }
+
+        body.music-floating-design.dark .vk-sidebar-container {
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35) !important;
+        }
+
+        body.music-floating-design .vk-block-card,
+        body.music-floating-design .saved-playlists-section {
+            border-radius: 16px !important;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04) !important;
+        }
+
+        body.music-floating-design.dark .vk-block-card,
+        body.music-floating-design.dark .saved-playlists-section {
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35) !important;
+        }
+
+        body.has-music-wallpaper .app-layout,
+        body.has-music-wallpaper .vk-header-wrap {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Wallpaper Settings UI (same style as todo.html) */
+        .music-wp-toggle-card {
+            background: var(--hover-bg);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 4px 16px;
+            margin-bottom: 22px;
+        }
+
+        .music-switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+
+        .music-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .music-switch-slider {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background-color: rgba(128, 128, 138, 0.35);
+            transition: 0.25s;
+            border-radius: 24px;
+        }
+
+        .music-switch-slider::before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: #ffffff;
+            transition: 0.25s;
+            border-radius: 50%;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+        }
+
+        .music-switch input:checked + .music-switch-slider {
+            background-color: #6b8afd;
+        }
+
+        .music-switch input:checked + .music-switch-slider::before {
+            transform: translateX(20px);
+        }
+
+        .music-wp-preview-container {
+            position: relative;
+            width: 100%;
+            height: 155px;
+            border-radius: 14px;
+            overflow: hidden;
+            background: #1a1a1f;
+            border: 1px solid var(--border);
+            margin-bottom: 18px;
+        }
+
+        .music-wp-preview-bg {
+            position: absolute;
+            inset: -12px;
+            background-size: cover;
+            background-position: center;
+            transition: filter 0.15s ease;
+        }
+
+        .music-wp-preview-dim {
+            position: absolute;
+            inset: 0;
+            background: #000;
+            opacity: 0;
+        }
+
+        .music-wp-change-btn {
+            position: absolute;
+            right: 12px;
+            bottom: 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            background: rgba(20, 20, 24, 0.78);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            backdrop-filter: blur(8px);
+            transition: background-color 0.15s ease, transform 0.15s ease;
+            z-index: 2;
+        }
+
+        .music-wp-change-btn:hover {
+            background: rgba(20, 20, 24, 0.92);
+            transform: translateY(-1px);
+        }
+
+        .music-wp-slider-group {
+            margin-bottom: 16px;
+        }
+
+        .music-wp-slider-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 6px;
+        }
+
+        .music-wp-slider-header span:last-child {
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .music-wp-range {
+            width: 100%;
+            accent-color: #6b8afd;
+            cursor: pointer;
+        }
+
+        .music-wp-controls.disabled {
+            opacity: 0.45;
+            pointer-events: none;
+        }
+
+        /* Wallpaper Picker Modal (matching todo.html) */
+        .music-wp-picker-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 100050;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+        }
+
+        .music-wp-picker-card {
+            width: 370px;
+            max-width: 92%;
+            background: #ffffff;
+            color: var(--text);
+            border-radius: 20px;
+            padding: 22px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+            box-sizing: border-box;
+            text-align: left;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body.dark .music-wp-picker-card,
+        [data-theme="dark"] .music-wp-picker-card {
+            background: #1e1e22;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .music-wp-picker-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.08rem;
+            font-weight: 700;
+            margin: 0 0 14px 0;
+            color: var(--text);
+        }
+
+        .music-wp-picker-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 14px;
+        }
+
+        .music-wp-picker-tab {
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid transparent;
+            padding: 8px 4px 10px 4px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .music-wp-picker-tab.active {
+            color: #4f7df3;
+            border-bottom-color: #4f7df3;
+        }
+
+        .music-wp-dropzone {
+            border: 2px dashed var(--border);
+            border-radius: 14px;
+            padding: 26px 16px;
+            text-align: center;
+            cursor: pointer;
+            background: var(--hover-bg);
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+            margin-bottom: 16px;
+        }
+
+        .music-wp-dropzone.dragover,
+        .music-wp-dropzone:hover {
+            border-color: #4f7df3;
+        }
+
+        .music-wp-picker-btn {
+            width: 100%;
+            padding: 11px 14px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            margin-bottom: 8px;
+            box-sizing: border-box;
+            transition: opacity 0.15s ease, background-color 0.15s ease;
+        }
+
+        .music-wp-picker-btn:last-child {
+            margin-bottom: 0;
+        }
+
+        .music-wp-picker-btn-primary {
+            background: #4270e8;
+            color: #ffffff;
+        }
+
+        .music-wp-picker-btn-primary:hover {
+            background: #3562d6;
+        }
+
+        .music-wp-picker-btn-danger {
+            background: rgba(239, 68, 68, 0.08);
+            color: #e5484d;
+            border: 1px solid rgba(239, 68, 68, 0.22);
+        }
+
+        .music-wp-picker-btn-danger:hover {
+            background: rgba(239, 68, 68, 0.15);
+        }
+
+        .music-wp-picker-btn-cancel {
+            background: transparent;
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .music-wp-picker-btn-cancel:hover {
+            background: var(--hover-bg);
+        }
+
+        .music-wp-url-input {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--hover-bg);
+            color: var(--text);
+            font-size: 0.88rem;
+            outline: none;
+            box-sizing: border-box;
+            margin-bottom: 14px;
+        }
+
+        .music-wp-url-input:focus {
+            border-color: #4f7df3;
+        }
+
         /* Home Section Filter Chips */
         .home-filter-chips {
             display: flex;
@@ -14500,6 +15128,28 @@
                     if (userSnap.exists() && userSnap.data() && Array.isArray(userSnap.data().favorite_artist_ids)) {
                         userFavArtistIds = userSnap.data().favorite_artist_ids;
                     }
+                    if (userSnap.exists() && userSnap.data() && typeof userSnap.data().music_floating_design === "boolean") {
+                        const fd = userSnap.data().music_floating_design;
+                        try { localStorage.setItem("music_floating_design", fd ? "1" : "0"); } catch (e) { }
+                        if (typeof window.applyMusicFloatingDesign === "function") window.applyMusicFloatingDesign(fd);
+                    }
+                    if (userSnap.exists() && userSnap.data() && userSnap.data().todoWallpaper) {
+                        window.todoWallpaperCloud = userSnap.data().todoWallpaper;
+                    }
+                    if (userSnap.exists() && userSnap.data() && userSnap.data().music_wallpaper_settings) {
+                        const wpCloud = userSnap.data().music_wallpaper_settings;
+                        window.musicWallpaperState = {
+                            enabled: !!wpCloud.enabled,
+                            useTodoWallpaper: !!wpCloud.useTodoWallpaper,
+                            url: wpCloud.url || "https://i.ibb.co/qFV3RdfY/29e2c667e908.png",
+                            dim: typeof wpCloud.dim === "number" ? wpCloud.dim : 0,
+                            blur: typeof wpCloud.blur === "number" ? wpCloud.blur : 0
+                        };
+                        try { localStorage.setItem("music_wallpaper_settings", JSON.stringify(window.musicWallpaperState)); } catch (e) { }
+                        if (typeof window.applyMusicWallpaper === "function") window.applyMusicWallpaper();
+                    } else if (window.musicWallpaperState && window.musicWallpaperState.useTodoWallpaper && typeof window.applyMusicWallpaper === "function") {
+                        window.applyMusicWallpaper();
+                    }
                     if (userSnap.exists() && userSnap.data() && Array.isArray(userSnap.data().hidden_yt_playlist_ids)) {
                         try {
                             localStorage.setItem('hidden_yt_playlist_ids', JSON.stringify(userSnap.data().hidden_yt_playlist_ids));
@@ -18393,6 +19043,577 @@
 
             // Initial check
             checkScroll();
+        })();
+    </script>
+    <!-- Фоновый слой пользовательских обоев -->
+    <div id="music-custom-wallpaper-layer" aria-hidden="true">
+        <div id="music-custom-wallpaper-img"></div>
+        <div id="music-custom-wallpaper-dim"></div>
+    </div>
+
+    <!-- Меню профиля (как в todo.html) -->
+    <div class="user-profile-menu" id="musicUserProfileMenu" style="display: none;">
+        <button class="user-menu-item" id="btnMusicUserSettings" type="button" onclick="openMusicSettingsModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" width="16" height="16">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path
+                    d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z">
+                </path>
+            </svg>
+            <span>Настройки</span>
+        </button>
+        <button class="user-menu-item item-danger" id="btnMusicUserLogout" type="button" onclick="handleMusicUserLogout()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" width="16" height="16">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            <span>Выйти</span>
+        </button>
+    </div>
+
+    <!-- Модальное окно настроек (как в todo.html) -->
+    <div class="settings-modal-overlay" id="musicSettingsModal" style="display: none;" onclick="if(event.target === this) closeMusicSettingsModal()">
+        <div class="settings-modal-card">
+            <div class="settings-modal-sidebar">
+                <h2 class="settings-sidebar-title">Настройки</h2>
+                <nav class="settings-sidebar-menu">
+                    <button type="button" class="settings-menu-item active" data-tab="general" onclick="switchMusicSettingsTab('general')">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path
+                                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z">
+                            </path>
+                        </svg>
+                        <span>Основное</span>
+                    </button>
+                    <button type="button" class="settings-menu-item" data-tab="wallpaper" onclick="switchMusicSettingsTab('wallpaper')">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                            <polyline points="21 15 16 10 5 21"></polyline>
+                        </svg>
+                        <span>Обои</span>
+                    </button>
+                </nav>
+            </div>
+            <div class="settings-modal-content">
+                <button type="button" class="settings-close-btn" onclick="closeMusicSettingsModal()" aria-label="Закрыть настройки">&times;</button>
+                <div class="settings-tab-pane active" id="music-tab-general">
+                    <h3 style="margin-top: 0; font-size: 1.1rem; font-weight: 600; color: var(--text);">Общие настройки</h3>
+                    <div class="settings-section">
+                        <div class="settings-field" style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0;">
+                            <div class="settings-field-info">
+                                <label style="display: block; font-weight: 600; font-size: 0.95rem; color: var(--text); margin-bottom: 3px;">Тема оформления</label>
+                                <span style="font-size: 0.82rem; color: var(--text-secondary);">Выберите светлую, темную или системную тему</span>
+                            </div>
+                            <select id="musicPrefThemeMode" onchange="changeMusicThemeMode(this.value)"
+                                style="background: var(--hover-bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; font-weight: 600; font-size: 0.88rem; outline: none; cursor: pointer;">
+                                <option value="system">Системная</option>
+                                <option value="light">Светлая</option>
+                                <option value="dark">Темная</option>
+                            </select>
+                        </div>
+                        <div class="settings-field" style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid var(--border);">
+                            <div class="settings-field-info">
+                                <label style="display: block; font-weight: 600; font-size: 0.95rem; color: var(--text); margin-bottom: 3px;">
+                                    Новый дизайн
+                                    <span style="font-size: 0.72rem; font-weight: 600; color: #4b84d1; background: rgba(75, 132, 209, 0.12); padding: 1px 6px; border-radius: 8px; margin-left: 6px;">Эксперимент</span>
+                                </label>
+                                <span style="font-size: 0.82rem; color: var(--text-secondary);">Отдельная скруглённая шапка и карточка для левого меню в стиле TooDo</span>
+                            </div>
+                            <label class="music-switch">
+                                <input type="checkbox" id="musicPrefFloatingDesign" onchange="toggleMusicFloatingDesign(this.checked)">
+                                <span class="music-switch-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Вкладка: Обои -->
+                <div class="settings-tab-pane" id="music-tab-wallpaper">
+                    <h3 style="margin-top: 0; font-size: 1.1rem; font-weight: 600; color: var(--text); margin-bottom: 16px;">Обои</h3>
+                    <div class="music-wp-toggle-card">
+                        <div class="settings-field" style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0;">
+                            <div class="settings-field-info">
+                                <label style="display: block; font-weight: 600; font-size: 0.95rem; color: var(--text); margin-bottom: 2px;">Собственный фон</label>
+                                <span style="font-size: 0.82rem; color: var(--text-secondary);">Использовать персональный фон вместо стандартного серого</span>
+                            </div>
+                            <label class="music-switch">
+                                <input type="checkbox" id="musicPrefCustomBackground" onchange="onMusicWallpaperToggle(this.checked)">
+                                <span class="music-switch-slider"></span>
+                            </label>
+                        </div>
+                        <div class="settings-field" style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--border);">
+                            <div class="settings-field-info">
+                                <label style="display: block; font-weight: 600; font-size: 0.95rem; color: var(--text); margin-bottom: 2px;">Как в TooDo</label>
+                                <span style="font-size: 0.82rem; color: var(--text-secondary);">Использовать те же обои, затемнение и размытие, что настроены в TooDo</span>
+                            </div>
+                            <label class="music-switch">
+                                <input type="checkbox" id="musicPrefUseTodoWallpaper" onchange="onMusicUseTodoWallpaperToggle(this.checked)">
+                                <span class="music-switch-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="music-wp-controls" id="musicWallpaperControls">
+                        <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary); margin-bottom: 8px;">
+                            Фон рабочего стола
+                        </div>
+                        <div class="music-wp-preview-container">
+                            <div class="music-wp-preview-bg" id="musicWallpaperPreviewBg"></div>
+                            <div class="music-wp-preview-dim" id="musicWallpaperPreviewDim"></div>
+                            <input type="file" id="musicWallpaperFileInput" accept="image/*" style="display: none;" onchange="handleMusicWallpaperFileSelect(event)">
+                            <button type="button" class="music-wp-change-btn" id="btnChangeMusicWallpaper" onclick="openMusicWpPickerModal()">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+                                </svg>
+                                <span id="btnChangeMusicWallpaperText">Сменить обои стола</span>
+                            </button>
+                        </div>
+
+                        <div class="music-wp-slider-group">
+                            <div class="music-wp-slider-header">
+                                <span>Затемнение</span>
+                                <span id="musicDimValueLabel">0%</span>
+                            </div>
+                            <input type="range" min="0" max="100" value="0" class="music-wp-range" id="sliderMusicDim" oninput="onMusicWallpaperDimInput(this.value)" onchange="saveMusicWallpaperToCloud()">
+                        </div>
+
+                        <div class="music-wp-slider-group">
+                            <div class="music-wp-slider-header">
+                                <span>Размытие</span>
+                                <span id="musicBlurValueLabel">0%</span>
+                            </div>
+                            <input type="range" min="0" max="100" value="0" class="music-wp-range" id="sliderMusicBlur" oninput="onMusicWallpaperBlurInput(this.value)" onchange="saveMusicWallpaperToCloud()">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно выбора картинки обоев -->
+    <div class="music-wp-picker-overlay" id="musicWpPickerModal" onclick="if(event.target === this) closeMusicWpPickerModal()">
+        <div class="music-wp-picker-card">
+            <h3 class="music-wp-picker-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                    <polyline points="21 15 16 10 5 21"></polyline>
+                </svg>
+                <span>Картинка обоев</span>
+            </h3>
+            <div class="music-wp-picker-tabs">
+                <button type="button" class="music-wp-picker-tab active" data-wptab="file" onclick="switchMusicWpPickerTab('file')">Из файла</button>
+                <button type="button" class="music-wp-picker-tab" data-wptab="url" onclick="switchMusicWpPickerTab('url')">По ссылке</button>
+            </div>
+
+            <div id="musicWpPickerTabFile">
+                <p style="font-size: 0.84rem; color: var(--text-secondary); margin: 0 0 14px 0; line-height: 1.45;">
+                    Загрузите изображение, вставьте из буфера обмена (Ctrl + V) или перетащите файл в область ниже.
+                </p>
+                <div class="music-wp-dropzone" id="musicWpDropzone" onclick="document.getElementById('musicWallpaperFileInput').click()">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 8px; opacity: 0.8;">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <div id="musicWpDropzoneText" style="font-size: 0.86rem; font-weight: 600; color: var(--text); line-height: 1.35;">
+                        Кликните для выбора файла или перетащите его сюда
+                    </div>
+                </div>
+                <button type="button" class="music-wp-picker-btn music-wp-picker-btn-primary" onclick="document.getElementById('musicWallpaperFileInput').click()">Выбрать файл...</button>
+                <button type="button" class="music-wp-picker-btn music-wp-picker-btn-danger" onclick="resetMusicWallpaperToDefault()">Сбросить к исходным</button>
+                <button type="button" class="music-wp-picker-btn music-wp-picker-btn-cancel" onclick="closeMusicWpPickerModal()">Отмена</button>
+            </div>
+
+            <div id="musicWpPickerTabUrl" style="display: none;">
+                <p style="font-size: 0.84rem; color: var(--text-secondary); margin: 0 0 12px 0; line-height: 1.45;">
+                    Вставьте прямую ссылку на изображение:
+                </p>
+                <input type="url" id="musicWpUrlInput" class="music-wp-url-input" placeholder="https://example.com/wallpaper.jpg" autocomplete="off">
+                <button type="button" class="music-wp-picker-btn music-wp-picker-btn-primary" onclick="applyMusicWallpaperFromUrl()">Применить</button>
+                <button type="button" class="music-wp-picker-btn music-wp-picker-btn-danger" onclick="resetMusicWallpaperToDefault()">Сбросить к исходным</button>
+                <button type="button" class="music-wp-picker-btn music-wp-picker-btn-cancel" onclick="closeMusicWpPickerModal()">Отмена</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function initMusicProfileAndSettings() {
+            const profileBtn = document.getElementById("profile-container");
+            const profileMenu = document.getElementById("musicUserProfileMenu");
+
+            function closeMusicProfileMenu() {
+                if (profileMenu) profileMenu.style.display = "none";
+            }
+
+            window.openMusicSettingsModal = function () {
+                closeMusicProfileMenu();
+                const modal = document.getElementById("musicSettingsModal");
+                const themeSelect = document.getElementById("musicPrefThemeMode");
+                const themeKey = (typeof window.getThemeStorageKey === "function") ? window.getThemeStorageKey() : "themeMode_music";
+                const currentTheme = localStorage.getItem(themeKey) || "system";
+                if (themeSelect) themeSelect.value = currentTheme;
+                const designToggle = document.getElementById("musicPrefFloatingDesign");
+                if (designToggle) designToggle.checked = localStorage.getItem("music_floating_design") === "1";
+                if (modal) modal.style.display = "flex";
+            };
+
+            const DEFAULT_MUSIC_WP_URL = "https://i.ibb.co/qFV3RdfY/29e2c667e908.png";
+
+            function getTodoWallpaperSettings() {
+                if (window.todoWallpaperCloud && typeof window.todoWallpaperCloud === "object") {
+                    return {
+                        url: window.todoWallpaperCloud.url || DEFAULT_MUSIC_WP_URL,
+                        dim: typeof window.todoWallpaperCloud.dim === "number" ? window.todoWallpaperCloud.dim : 30,
+                        blur: typeof window.todoWallpaperCloud.blur === "number" ? window.todoWallpaperCloud.blur : 0
+                    };
+                }
+                try {
+                    const raw = JSON.parse(localStorage.getItem("todo_custom_wallpaper_settings_v1") || "null");
+                    if (raw && typeof raw === "object") {
+                        return {
+                            url: raw.url || DEFAULT_MUSIC_WP_URL,
+                            dim: typeof raw.dim === "number" ? raw.dim : 30,
+                            blur: typeof raw.blur === "number" ? raw.blur : 0
+                        };
+                    }
+                } catch (e) { }
+                return { url: DEFAULT_MUSIC_WP_URL, dim: 30, blur: 0 };
+            }
+
+            function loadMusicWallpaperState() {
+                try {
+                    const saved = JSON.parse(localStorage.getItem("music_wallpaper_settings") || "null");
+                    if (saved && typeof saved === "object") {
+                        return {
+                            enabled: !!saved.enabled,
+                            useTodoWallpaper: !!saved.useTodoWallpaper,
+                            url: saved.url || DEFAULT_MUSIC_WP_URL,
+                            dim: typeof saved.dim === "number" ? saved.dim : 0,
+                            blur: typeof saved.blur === "number" ? saved.blur : 0
+                        };
+                    }
+                } catch (e) { }
+                return { enabled: false, useTodoWallpaper: false, url: DEFAULT_MUSIC_WP_URL, dim: 0, blur: 0 };
+            }
+
+            window.musicWallpaperState = loadMusicWallpaperState();
+
+            function persistMusicWallpaperLocal() {
+                try {
+                    localStorage.setItem("music_wallpaper_settings", JSON.stringify(window.musicWallpaperState));
+                } catch (e) { }
+            }
+
+            window.saveMusicWallpaperToCloud = function () {
+                const uid = window.currentUser ? window.currentUser.uid : null;
+                if (uid && window.db && window.doc && window.setDoc) {
+                    const userRef = window.doc(window.db, "users", uid);
+                    window.setDoc(userRef, { music_wallpaper_settings: window.musicWallpaperState }, { merge: true })
+                        .catch(err => console.error("Error saving music_wallpaper_settings:", err));
+                }
+            };
+
+            window.applyMusicWallpaper = function () {
+                const st = window.musicWallpaperState;
+                const useTodo = !!st.useTodoWallpaper;
+                const eff = useTodo ? getTodoWallpaperSettings() : st;
+                const imgEl = document.getElementById("music-custom-wallpaper-img");
+                const dimEl = document.getElementById("music-custom-wallpaper-dim");
+                const previewBg = document.getElementById("musicWallpaperPreviewBg");
+                const previewDim = document.getElementById("musicWallpaperPreviewDim");
+                const toggle = document.getElementById("musicPrefCustomBackground");
+                const todoToggle = document.getElementById("musicPrefUseTodoWallpaper");
+                const controls = document.getElementById("musicWallpaperControls");
+                const sliderDim = document.getElementById("sliderMusicDim");
+                const sliderBlur = document.getElementById("sliderMusicBlur");
+                const labelDim = document.getElementById("musicDimValueLabel");
+                const labelBlur = document.getElementById("musicBlurValueLabel");
+
+                const blurPx = Math.round((eff.blur / 100) * 24);
+                const dimOpacity = (eff.dim / 100) * 0.85;
+
+                document.body.classList.toggle("has-music-wallpaper", !!st.enabled);
+                if (imgEl) {
+                    imgEl.style.backgroundImage = `url("${eff.url}")`;
+                    imgEl.style.filter = blurPx > 0 ? `blur(${blurPx}px)` : "none";
+                }
+                if (dimEl) dimEl.style.opacity = String(dimOpacity);
+
+                if (previewBg) {
+                    previewBg.style.backgroundImage = `url("${eff.url}")`;
+                    previewBg.style.filter = blurPx > 0 ? `blur(${Math.round(blurPx * 0.5)}px)` : "none";
+                }
+                if (previewDim) previewDim.style.opacity = String(dimOpacity);
+                if (toggle) toggle.checked = !!st.enabled;
+                if (todoToggle) todoToggle.checked = useTodo;
+                if (controls) controls.classList.toggle("disabled", !st.enabled || useTodo);
+                if (sliderDim) sliderDim.value = eff.dim;
+                if (sliderBlur) sliderBlur.value = eff.blur;
+                if (labelDim) labelDim.textContent = eff.dim + "%";
+                if (labelBlur) labelBlur.textContent = eff.blur + "%";
+            };
+
+            window.onMusicUseTodoWallpaperToggle = function (checked) {
+                window.musicWallpaperState.useTodoWallpaper = !!checked;
+                if (checked) {
+                    window.musicWallpaperState.enabled = true;
+                }
+                persistMusicWallpaperLocal();
+                window.applyMusicWallpaper();
+                window.saveMusicWallpaperToCloud();
+            };
+
+            window.addEventListener("storage", function (e) {
+                if (e.key === "todo_custom_wallpaper_settings_v1" && window.musicWallpaperState && window.musicWallpaperState.useTodoWallpaper) {
+                    window.applyMusicWallpaper();
+                }
+            });
+
+            window.switchMusicSettingsTab = function (tabName) {
+                document.querySelectorAll("#musicSettingsModal .settings-menu-item").forEach(btn => {
+                    btn.classList.toggle("active", btn.dataset.tab === tabName);
+                });
+                document.querySelectorAll("#musicSettingsModal .settings-tab-pane").forEach(pane => {
+                    pane.classList.toggle("active", pane.id === "music-tab-" + tabName);
+                });
+                if (tabName === "wallpaper") {
+                    window.applyMusicWallpaper();
+                }
+            };
+
+            window.onMusicWallpaperToggle = function (checked) {
+                window.musicWallpaperState.enabled = !!checked;
+                persistMusicWallpaperLocal();
+                window.applyMusicWallpaper();
+                window.saveMusicWallpaperToCloud();
+            };
+
+            window.onMusicWallpaperDimInput = function (val) {
+                window.musicWallpaperState.dim = parseInt(val) || 0;
+                persistMusicWallpaperLocal();
+                window.applyMusicWallpaper();
+            };
+
+            window.onMusicWallpaperBlurInput = function (val) {
+                window.musicWallpaperState.blur = parseInt(val) || 0;
+                persistMusicWallpaperLocal();
+                window.applyMusicWallpaper();
+            };
+
+            async function processMusicWallpaperFile(file) {
+                if (!file || !file.type || !file.type.startsWith("image/")) return;
+                const btnText = document.getElementById("btnChangeMusicWallpaperText");
+                const dropText = document.getElementById("musicWpDropzoneText");
+                if (btnText) btnText.textContent = "Загрузка...";
+                if (dropText) dropText.textContent = "Загрузка изображения...";
+
+                const reader = new FileReader();
+                reader.onload = async function (e) {
+                    const dataUrl = e.target.result;
+                    let finalUrl = dataUrl;
+                    try {
+                        const cleanBase64 = dataUrl.split(",")[1];
+                        const formData = new FormData();
+                        formData.append("image", cleanBase64);
+                        const resp = await fetch("https://api.imgbb.com/1/upload?key=fbd88ce7045582e4c4176c67de93ceee", {
+                            method: "POST",
+                            body: formData
+                        });
+                        const json = await resp.json();
+                        if (json && json.success && json.data && json.data.url) {
+                            finalUrl = json.data.url;
+                        }
+                    } catch (err) {
+                        console.warn("ImgBB upload failed, using local image:", err);
+                    }
+                    window.musicWallpaperState.url = finalUrl;
+                    window.musicWallpaperState.enabled = true;
+                    persistMusicWallpaperLocal();
+                    window.applyMusicWallpaper();
+                    window.saveMusicWallpaperToCloud();
+                    if (btnText) btnText.textContent = "Сменить обои стола";
+                    if (dropText) dropText.textContent = "Кликните для выбора файла или перетащите его сюда";
+                    window.closeMusicWpPickerModal();
+                };
+                reader.readAsDataURL(file);
+            }
+
+            window.handleMusicWallpaperFileSelect = function (event) {
+                const file = event.target && event.target.files ? event.target.files[0] : null;
+                if (file) processMusicWallpaperFile(file);
+                if (event.target) event.target.value = "";
+            };
+
+            window.openMusicWpPickerModal = function () {
+                const modal = document.getElementById("musicWpPickerModal");
+                const urlInput = document.getElementById("musicWpUrlInput");
+                if (urlInput) urlInput.value = (window.musicWallpaperState && window.musicWallpaperState.url) ? window.musicWallpaperState.url : "";
+                window.switchMusicWpPickerTab("file");
+                if (modal) modal.style.display = "flex";
+            };
+
+            window.closeMusicWpPickerModal = function () {
+                const modal = document.getElementById("musicWpPickerModal");
+                if (modal) modal.style.display = "none";
+            };
+
+            window.switchMusicWpPickerTab = function (tab) {
+                document.querySelectorAll("#musicWpPickerModal .music-wp-picker-tab").forEach(btn => {
+                    btn.classList.toggle("active", btn.dataset.wptab === tab);
+                });
+                const filePane = document.getElementById("musicWpPickerTabFile");
+                const urlPane = document.getElementById("musicWpPickerTabUrl");
+                if (filePane) filePane.style.display = tab === "file" ? "block" : "none";
+                if (urlPane) urlPane.style.display = tab === "url" ? "block" : "none";
+            };
+
+            window.applyMusicWallpaperFromUrl = function () {
+                const urlInput = document.getElementById("musicWpUrlInput");
+                const val = urlInput ? urlInput.value.trim() : "";
+                if (!val) return;
+                window.musicWallpaperState.url = val;
+                window.musicWallpaperState.enabled = true;
+                persistMusicWallpaperLocal();
+                window.applyMusicWallpaper();
+                window.saveMusicWallpaperToCloud();
+                window.closeMusicWpPickerModal();
+            };
+
+            window.resetMusicWallpaperToDefault = function () {
+                window.musicWallpaperState.url = DEFAULT_MUSIC_WP_URL;
+                persistMusicWallpaperLocal();
+                window.applyMusicWallpaper();
+                window.saveMusicWallpaperToCloud();
+                window.closeMusicWpPickerModal();
+            };
+
+            const dropzone = document.getElementById("musicWpDropzone");
+            if (dropzone) {
+                ["dragenter", "dragover"].forEach(ev => {
+                    dropzone.addEventListener(ev, e => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        dropzone.classList.add("dragover");
+                    });
+                });
+                ["dragleave", "drop"].forEach(ev => {
+                    dropzone.addEventListener(ev, e => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        dropzone.classList.remove("dragover");
+                    });
+                });
+                dropzone.addEventListener("drop", e => {
+                    const file = e.dataTransfer && e.dataTransfer.files ? e.dataTransfer.files[0] : null;
+                    if (file) processMusicWallpaperFile(file);
+                });
+            }
+
+            document.addEventListener("paste", e => {
+                const modal = document.getElementById("musicWpPickerModal");
+                if (!modal || modal.style.display !== "flex") return;
+                const items = e.clipboardData && e.clipboardData.items ? e.clipboardData.items : [];
+                for (let i = 0; i < items.length; i++) {
+                    if (items[i].type && items[i].type.startsWith("image/")) {
+                        const file = items[i].getAsFile();
+                        if (file) {
+                            processMusicWallpaperFile(file);
+                            break;
+                        }
+                    }
+                }
+            });
+
+            window.applyMusicFloatingDesign = function (enabled) {
+                document.body.classList.toggle("music-floating-design", !!enabled);
+                const designToggle = document.getElementById("musicPrefFloatingDesign");
+                if (designToggle) designToggle.checked = !!enabled;
+            };
+
+            window.toggleMusicFloatingDesign = function (enabled) {
+                try { localStorage.setItem("music_floating_design", enabled ? "1" : "0"); } catch (e) { }
+                window.applyMusicFloatingDesign(enabled);
+                const uid = window.currentUser ? window.currentUser.uid : null;
+                if (uid && window.db && window.doc && window.setDoc) {
+                    const userRef = window.doc(window.db, "users", uid);
+                    window.setDoc(userRef, { music_floating_design: !!enabled }, { merge: true })
+                        .catch(err => console.error("Error saving music_floating_design:", err));
+                }
+            };
+
+            // Apply immediately on page load
+            window.applyMusicWallpaper();
+            window.applyMusicFloatingDesign(localStorage.getItem("music_floating_design") === "1");
+
+            window.closeMusicSettingsModal = function () {
+                const modal = document.getElementById("musicSettingsModal");
+                if (modal) modal.style.display = "none";
+            };
+
+            window.changeMusicThemeMode = function (mode) {
+                const themeKey = (typeof window.getThemeStorageKey === "function") ? window.getThemeStorageKey() : "themeMode_music";
+                try { localStorage.setItem(themeKey, mode); } catch (e) { }
+                if (typeof window.applyTheme === "function") {
+                    window.applyTheme(mode);
+                } else {
+                    const isDark = mode === "dark" || (mode === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+                    document.body.classList.toggle("dark", isDark);
+                    document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+                }
+            };
+
+            window.handleMusicUserLogout = async function () {
+                closeMusicProfileMenu();
+                try {
+                    if (window.signOut && window.firebaseAuth) {
+                        await window.signOut(window.firebaseAuth);
+                    } else if (window.firebaseAuth && typeof window.firebaseAuth.signOut === "function") {
+                        await window.firebaseAuth.signOut();
+                    } else if (typeof window.openAuthModal === "function") {
+                        window.openAuthModal(profileBtn || document.body, "profile");
+                    }
+                } catch (err) {
+                    console.error("Logout error:", err);
+                }
+            };
+
+            if (profileBtn && profileMenu) {
+                profileBtn.addEventListener("click", function (e) {
+                    if (!window.currentUser) return; // Если не авторизован — пусть работает стандартный вход
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    const isOpen = profileMenu.style.display === "flex";
+                    if (isOpen) {
+                        closeMusicProfileMenu();
+                        return;
+                    }
+                    const rect = profileBtn.getBoundingClientRect();
+                    profileMenu.style.display = "flex";
+                    const menuW = profileMenu.offsetWidth || 190;
+                    const left = Math.max(8, Math.min(window.innerWidth - menuW - 8, rect.right - menuW));
+                    profileMenu.style.left = left + "px";
+                    profileMenu.style.top = (rect.bottom + 8) + "px";
+                }, true);
+
+                document.addEventListener("click", function (e) {
+                    if (profileMenu.style.display === "flex" && !profileMenu.contains(e.target) && !profileBtn.contains(e.target)) {
+                        closeMusicProfileMenu();
+                    }
+                });
+
+                document.addEventListener("keydown", function (e) {
+                    if (e.key === "Escape") {
+                        closeMusicProfileMenu();
+                        window.closeMusicSettingsModal();
+                    }
+                });
+            }
         })();
     </script>
 </body>

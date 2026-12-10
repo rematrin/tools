@@ -624,17 +624,30 @@
             left: 50% !important;
             transform: translateX(-50%) !important;
             width: calc(100% - 24px) !important;
-            max-width: 1080px !important;
+            max-width: 1120px !important;
             border-radius: 16px !important;
-            border: 1px solid rgba(0, 0, 0, 0.08) !important;
-            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.08) !important;
+            border: 1px solid var(--border) !important;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04) !important;
+            transition: box-shadow 0.2s ease, border-color 0.2s ease !important;
             box-sizing: border-box !important;
+        }
+
+        body.music-floating-design.music-header-scrolled .vk-header-wrap,
+        body.music-floating-design.music-header-scrolled .vk-header {
+            border-color: rgba(0, 0, 0, 0.08) !important;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.08) !important;
         }
 
         body.music-floating-design.dark .vk-header-wrap,
         body.music-floating-design.dark .vk-header,
         [data-theme="dark"] body.music-floating-design .vk-header-wrap {
-            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+            border: 1px solid var(--border) !important;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35) !important;
+        }
+
+        body.music-floating-design.dark.music-header-scrolled .vk-header-wrap,
+        body.music-floating-design.dark.music-header-scrolled .vk-header {
+            border-color: rgba(255, 255, 255, 0.1) !important;
             box-shadow: 0 10px 32px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35) !important;
         }
 
@@ -706,6 +719,22 @@
 
         body.music-floating-design.dark .vk-sidebar-item.active {
             color: #6b9cff !important;
+        }
+
+        body.music-floating-design .vk-scroll-top {
+            top: 0 !important;
+        }
+
+        html:has(#main-player-card.active),
+        body:has(#main-player-card.active) {
+            overflow: hidden !important;
+            height: 100vh !important;
+        }
+
+        body.music-floating-design #main-player-card.active {
+            top: 0 !important;
+            padding-top: 76px !important;
+            box-sizing: border-box !important;
         }
 
         body.music-floating-design.dark .vk-sidebar-container {
@@ -13152,7 +13181,7 @@
                 }
 
                 const playlists = (window.currentSavedPlaylists || []).filter(p => p && p.name && p.url);
-                const albums = (window.musicAlbums || []).filter(a => a && (a.title || a.name));
+                const albums = (window.musicAlbums || []).filter(a => a && (a.title || a.name) && a.id !== "album_library" && (a.title || a.name) !== "Медиатека YT Music");
                 const songs = (window.musicSongs || []).filter(s => s && s.id && s.title);
                 const existingSongIds = new Set(songs.map(s => s.id));
                 const newSongs = (window.musicNewSongs || []).filter(s => s && s.id && s.title && !existingSongIds.has(s.id));
@@ -15481,7 +15510,7 @@
                 return;
             }
 
-            let sorted = [...window.musicAlbums];
+            let sorted = window.musicAlbums.filter(a => a && a.id !== "album_library" && (a.title || a.name) !== "Медиатека YT Music");
             if (albumsSortOrder === 'alphabet-asc') {
                 sorted.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
             } else if (albumsSortOrder === 'alphabet-desc') {
@@ -15950,7 +15979,7 @@
             const artistName = artist?.name || window.musicSongs.find(s => s.artistId === artistId)?.artistName || "";
 
             const artistAlbums = window.musicAlbums
-                .filter(a => a.artistId === artistId)
+                .filter(a => a.artistId === artistId && a.id !== "album_library" && (a.title || a.name) !== "Медиатека YT Music")
                 .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
             const artistSongs = window.musicSongs
@@ -19550,6 +19579,12 @@
             // Apply immediately on page load
             window.applyMusicWallpaper();
             window.applyMusicFloatingDesign(localStorage.getItem("music_floating_design") === "1");
+
+            function updateMusicHeaderScrollShadow() {
+                document.body.classList.toggle("music-header-scrolled", window.scrollY > 12);
+            }
+            window.addEventListener("scroll", updateMusicHeaderScrollShadow, { passive: true });
+            updateMusicHeaderScrollShadow();
 
             window.closeMusicSettingsModal = function () {
                 const modal = document.getElementById("musicSettingsModal");

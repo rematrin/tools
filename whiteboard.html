@@ -364,6 +364,15 @@
                 </svg>
             </button>
 
+            <button class="tool-btn" id="toolTodoEvents" title="Виджет событий (Календарь)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+            </button>
+
             <button class="tool-btn" id="toolDraw" title="Карандаш">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M12 20h9"></path>
@@ -448,6 +457,29 @@
                 <div class="confirm-modal-actions">
                     <button type="button" class="confirm-btn-cancel" id="btnTodoHabitsModalCancel">Отмена</button>
                     <button type="button" class="confirm-btn-primary" id="btnTodoHabitsModalSave">Сохранить</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Модальное окно настройки виджета событий (Календарь) -->
+        <div class="confirm-modal-overlay" id="todoEventsWidgetModal" style="display: none;">
+            <div class="confirm-modal-card todo-widget-modal-card">
+                <h3 class="confirm-modal-title" id="todoEventsWidgetModalTitle">Настройка виджета событий</h3>
+                <p class="confirm-modal-desc" style="margin-bottom: 12px;">Отображаются источники, включённые как «Событие» в настройках календаря.</p>
+
+                <div class="todo-widget-form-group">
+                    <label class="todo-widget-label">День</label>
+                    <div class="todo-widget-segmented todo-widget-segmented-3" id="todoEventsDateModeGroup">
+                        <button type="button" class="todo-widget-seg-btn active" data-datemode="today">Сегодня</button>
+                        <button type="button" class="todo-widget-seg-btn" data-datemode="tomorrow">Завтра</button>
+                        <button type="button" class="todo-widget-seg-btn" data-datemode="custom">Выбрать</button>
+                    </div>
+                    <input type="date" id="todoEventsCustomDateInput" class="confirm-modal-input" style="display: none; margin-top: 10px;">
+                </div>
+
+                <div class="confirm-modal-actions">
+                    <button type="button" class="confirm-btn-cancel" id="btnTodoEventsModalCancel">Отмена</button>
+                    <button type="button" class="confirm-btn-primary" id="btnTodoEventsModalSave">Сохранить</button>
                 </div>
             </div>
         </div>
@@ -787,6 +819,7 @@
         </div> <!-- Скрипты -->
         <script type="module" src="nav-widget.js"></script>
         <script type="module" src="auth-widget.js"></script>
+        <script src="gcalendar-service.js"></script>
         <script type="module" src="whiteboard.js?v=1.0.4"></script>
 </body>
 

@@ -2909,6 +2909,9 @@ function createNewElement(type, x, y, extra = {}) {
     } else if (type === 'todo-habits') {
         width = 320;
         height = 280;
+    } else if (type === 'todo-events') {
+        width = 320;
+        height = 300;
     }
 
     const maxZ = Object.values(elements).reduce((max, el) => Math.max(max, el.zIndex || 0), 0);
@@ -2924,7 +2927,7 @@ function createNewElement(type, x, y, extra = {}) {
         width: finalWidth,
         height: finalHeight,
         zIndex: maxZ + 1,
-        color: (type === 'board') ? null : ((type === 'text' || type === 'column' || type === 'frame' || type === 'link' || type === 'todo-tasks' || type === 'todo-habits') ? '#ffffff' : activeColor), // Текстовый блок, столбец, группа, ссылка и виджеты изначально белые
+        color: (type === 'board') ? null : ((type === 'text' || type === 'column' || type === 'frame' || type === 'link' || type === 'todo-tasks' || type === 'todo-habits' || type === 'todo-events') ? '#ffffff' : activeColor), // Текстовый блок, столбец, группа, ссылка и виджеты изначально белые
         ...extra
     };
 
@@ -4036,6 +4039,11 @@ function renderElements() {
             elDiv.appendChild(delBtn);
             renderTodoHabitsWidgetContent(elDiv, el);
         }
+        else if (el.type === 'todo-events') {
+            elDiv.innerHTML = '';
+            elDiv.appendChild(delBtn);
+            renderTodoEventsWidgetContent(elDiv, el);
+        }
 
         elementsLayer.appendChild(elDiv);
     });
@@ -4627,6 +4635,17 @@ boardViewport.addEventListener('mousemove', (e) => {
                     newY = dragStartInfo.startYPos + deltaY;
                 }
             }
+        }
+
+        if (!e.altKey) {
+            const resizeSnap = computeSmartResizeSnap(el, handle, newX, newY, newWidth, newHeight, minW, minH, lockAspectRatio, ratio);
+            newX = resizeSnap.x;
+            newY = resizeSnap.y;
+            newWidth = resizeSnap.width;
+            newHeight = resizeSnap.height;
+            renderSmartGuides(resizeSnap.guides);
+        } else {
+            clearSmartGuides();
         }
 
         el.width = newWidth;
@@ -6269,7 +6288,7 @@ function calcTodoHabitStreak(historyArr) {
 
 function refreshTodoWidgetsOnBoard() {
     const hasTodoWidgets = Object.values(elements).some(
-        el => el && (el.type === 'todo-tasks' || el.type === 'todo-habits')
+        el => el && (el.type === 'todo-tasks' || el.type === 'todo-habits' || el.type === 'todo-events')
     );
     if (hasTodoWidgets) {
         renderElements();
@@ -6327,6 +6346,8 @@ function initTodoSync(uid) {
         todoHabitsList = list;
         refreshTodoWidgetsOnBoard();
     }, (err) => console.error("Todo habits sync error:", err));
+
+    initTodoUserSettingsSync(uid);
 }
 
 async function toggleTodoWidgetTask(task) {
@@ -6980,4 +7001,467 @@ function computeSmartSnap(deltaX, deltaY, initialPositions) {
     }
 
     return { snapDeltaX, snapDeltaY, guides };
+}
+
+
+// =========================================================================
+// === ВИДЖЕТ СОБЫТИЙ (ИЗ КАЛЕНДАРЯ TO DO + GOOGLE CALENDAR) ===
+// =========================================================================
+
+let todoCalendarEventSources = new Set();
+let unsubTodoUserSettings = null;
+let editingTodoEventsWidgetId = null;
+
+// Кэш событий Google Календаря по дате YYYY-MM-DD
+const gcalEventsByDateCache = new Map();
+const gcalEventsFetchingDates = new Set();
+
+try {
+    const storedSources = JSON.parse(localStorage.getItem('todo_calendar_event_sources') || '[]');
+    if (Array.isArray(storedSources)) {
+        todoCalendarEventSources = new Set(storedSources.map(String));
+    }
+} catch (e) { }
+
+function initTodoUserSettingsSync(uid) {
+    if (unsubTodoUserSettings) {
+        unsubTodoUserSettings();
+        unsubTodoUserSettings = null;
+    }
+    if (!uid || !db) return;
+
+    unsubTodoUserSettings = onSnapshot(doc(db, "users", uid), (docSnap) => {
+        if (docSnap.exists()) {
+            const data = docSnap.data();
+            if (Array.isArray(data.calendar_event_sources)) {
+                todoCalendarEventSources = new Set(data.calendar_event_sources.map(String));
+                try {
+                    localStorage.setItem('todo_calendar_event_sources', JSON.stringify(data.calendar_event_sources));
+                } catch (e) { }
+            }
+            if (data.google_calendar_access_token) {
+                try { localStorage.setItem('google_calendar_access_token', data.google_calendar_access_token); } catch (e) { }
+            }
+            if (data.google_calendar_token_expiry) {
+                try { localStorage.setItem('google_calendar_token_expiry', data.google_calendar_token_expiry); } catch (e) { }
+            }
+            if (data.google_calendar_refresh_token) {
+                try { localStorage.setItem('google_calendar_refresh_token', data.google_calendar_refresh_token); } catch (e) { }
+            }
+            gcalEventsByDateCache.clear();
+            refreshTodoWidgetsOnBoard();
+        }
+    }, (err) => console.error("Todo user settings sync error:", err));
+}
+
+function getCachedGCalCalendars() {
+    try {
+        return JSON.parse(localStorage.getItem('gcal_user_calendars_cache') || '[]');
+    } catch (e) {
+        return [];
+    }
+}
+
+async function fetchGCalEventsForDate(dateStr) {
+    if (!dateStr || gcalEventsFetchingDates.has(dateStr)) return;
+    if (!window.GCalendarService || typeof window.GCalendarService.fetchEventsForRange !== 'function') return;
+
+    const projectIdSet = new Set(todoProjectsList.map(p => String(p.id)));
+    const gcalSourceIds = Array.from(todoCalendarEventSources).filter(id => id !== 'inbox' && !projectIdSet.has(id));
+    if (gcalSourceIds.length === 0) {
+        gcalEventsByDateCache.set(dateStr, []);
+        return;
+    }
+
+    const token = localStorage.getItem('google_calendar_access_token') || localStorage.getItem('google_calendar_refresh_token');
+    if (!token) {
+        gcalEventsByDateCache.set(dateStr, []);
+        return;
+    }
+
+    gcalEventsFetchingDates.add(dateStr);
+    try {
+        const startLocal = new Date(`${dateStr}T00:00:00`);
+        const endLocal = new Date(`${dateStr}T23:59:59`);
+        const timeMin = startLocal.toISOString();
+        const timeMax = endLocal.toISOString();
+
+        const cachedCals = getCachedGCalCalendars();
+        const calColorMap = new Map();
+        const calNameMap = new Map();
+        cachedCals.forEach(c => {
+            if (c && c.id) {
+                calColorMap.set(String(c.id), c.backgroundColor || '#10b981');
+                calNameMap.set(String(c.id), c.summary || '');
+            }
+        });
+
+        const results = [];
+        await Promise.all(gcalSourceIds.map(async (calId) => {
+            try {
+                const items = await window.GCalendarService.fetchEventsForRange(calId, timeMin, timeMax, false);
+                if (Array.isArray(items)) {
+                    items.forEach(ev => {
+                        if (!ev || ev.status === 'cancelled') return;
+                        // Фильтруем по точной дате (для all-day событий Google end.date исключительный)
+                        const isAllDay = Boolean(ev.start && ev.start.date && !ev.start.dateTime);
+                        if (isAllDay) {
+                            const sDate = ev.start.date;
+                            const eDate = (ev.end && ev.end.date) ? ev.end.date : sDate;
+                            if (dateStr < sDate || dateStr >= eDate) return;
+                        }
+                        let timeLabel = 'Весь день';
+                        let sortKey = '00:00';
+                        if (!isAllDay && ev.start && ev.start.dateTime) {
+                            const dt = new Date(ev.start.dateTime);
+                            const hh = String(dt.getHours()).padStart(2, '0');
+                            const mm = String(dt.getMinutes()).padStart(2, '0');
+                            timeLabel = `${hh}:${mm}`;
+                            sortKey = timeLabel;
+                            if (ev.end && ev.end.dateTime) {
+                                const edt = new Date(ev.end.dateTime);
+                                const ehh = String(edt.getHours()).padStart(2, '0');
+                                const emm = String(edt.getMinutes()).padStart(2, '0');
+                                timeLabel += ` – ${ehh}:${emm}`;
+                            }
+                        }
+                        results.push({
+                            id: ev.id,
+                            title: ev.summary || '(Без названия)',
+                            timeLabel,
+                            sortKey,
+                            color: calColorMap.get(String(calId)) || '#10b981',
+                            sourceName: calNameMap.get(String(calId)) || 'Google Календарь',
+                            isGCal: true
+                        });
+                    });
+                }
+            } catch (e) { }
+        }));
+
+        gcalEventsByDateCache.set(dateStr, results);
+        refreshTodoWidgetsOnBoard();
+    } finally {
+        gcalEventsFetchingDates.delete(dateStr);
+    }
+}
+
+function renderTodoEventsWidgetContent(elDiv, el) {
+    const dateMode = el.dateMode || 'today';
+    let targetDateStr;
+    let headerTitle;
+
+    if (dateMode === 'today') {
+        targetDateStr = getTodoLocalDateStr(0);
+        headerTitle = 'События · Сегодня';
+    } else if (dateMode === 'tomorrow') {
+        targetDateStr = getTodoLocalDateStr(1);
+        headerTitle = 'События · Завтра';
+    } else {
+        targetDateStr = el.customDate || getTodoLocalDateStr(0);
+        headerTitle = `События · ${formatTodoShortDate(targetDateStr)}`;
+    }
+
+    // 1. Задачи To Do, чей проект/inbox отмечен как «Событие» в календаре
+    const todoEvents = todoTasksList.filter(t => {
+        if (!t || t.deleted || t.parentId) return false;
+        if (t.dueDate !== targetDateStr) return false;
+        const sourceId = t.projectId ? String(t.projectId) : 'inbox';
+        return todoCalendarEventSources.has(sourceId);
+    }).map(t => {
+        const proj = t.projectId ? todoProjectsList.find(p => String(p.id) === String(t.projectId)) : null;
+        return {
+            id: t.id,
+            title: t.title || '(Без названия)',
+            timeLabel: t.dueTime || 'Весь день',
+            sortKey: t.dueTime || '00:00',
+            color: (proj && proj.color) ? proj.color : '#3b82f6',
+            sourceName: proj ? (proj.name || proj.title || '') : 'Входящие',
+            isGCal: false,
+            task: t
+        };
+    });
+
+    // 2. События Google Календаря (если календарь отмечен как «Событие»)
+    if (currentUid && !gcalEventsByDateCache.has(targetDateStr) && !gcalEventsFetchingDates.has(targetDateStr)) {
+        fetchGCalEventsForDate(targetDateStr);
+    }
+    const gcalEvents = gcalEventsByDateCache.get(targetDateStr) || [];
+
+    const allEvents = [...todoEvents, ...gcalEvents];
+    allEvents.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+
+    const header = document.createElement('div');
+    header.className = 'todo-widget-header';
+    header.innerHTML = `
+        <div class="todo-widget-title-wrap">
+            <span class="todo-widget-dot" style="background:#10b981;"></span>
+            <span class="todo-widget-title"></span>
+            <span class="todo-widget-count">${allEvents.length}</span>
+        </div>
+        <button type="button" class="todo-widget-settings-btn" title="Выбрать день">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+        </button>
+    `;
+    header.querySelector('.todo-widget-title').textContent = headerTitle;
+
+    const settingsBtn = header.querySelector('.todo-widget-settings-btn');
+    stopWidgetInteractionPropagation(settingsBtn);
+    settingsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openTodoEventsWidgetModal(el);
+    });
+
+    const body = document.createElement('div');
+    body.className = 'todo-widget-body';
+    body.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
+
+    if (!currentUid) {
+        body.innerHTML = `<div class="todo-widget-empty">Войдите в аккаунт, чтобы видеть события</div>`;
+    } else if (todoCalendarEventSources.size === 0) {
+        body.innerHTML = `<div class="todo-widget-empty">В календаре не включено ни одного источника «Событие»</div>`;
+    } else if (allEvents.length === 0) {
+        body.innerHTML = `<div class="todo-widget-empty">На этот день событий нет</div>`;
+    } else {
+        allEvents.forEach(ev => {
+            const row = document.createElement('div');
+            row.className = `todo-widget-event-row${(ev.task && ev.task.completed) ? ' is-completed' : ''}`;
+
+            const bar = document.createElement('div');
+            bar.className = 'todo-widget-event-bar';
+            bar.style.backgroundColor = ev.color;
+            row.appendChild(bar);
+
+            const content = document.createElement('div');
+            content.className = 'todo-widget-event-content';
+
+            const titleEl = document.createElement('div');
+            titleEl.className = 'todo-widget-event-title';
+            titleEl.textContent = ev.title;
+            content.appendChild(titleEl);
+
+            const metaParts = [ev.timeLabel];
+            if (ev.sourceName) metaParts.push(ev.sourceName);
+            const metaEl = document.createElement('div');
+            metaEl.className = 'todo-widget-event-meta';
+            metaEl.textContent = metaParts.join(' · ');
+            content.appendChild(metaEl);
+
+            row.appendChild(content);
+
+            if (ev.task) {
+                const checkBtn = document.createElement('button');
+                checkBtn.type = 'button';
+                checkBtn.className = `todo-widget-task-check${ev.task.completed ? ' checked' : ''}`;
+                checkBtn.title = ev.task.completed ? 'Снять отметку' : 'Отметить выполненным';
+                if (ev.task.completed) {
+                    checkBtn.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+                }
+                stopWidgetInteractionPropagation(checkBtn);
+                checkBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleTodoWidgetTask(ev.task);
+                });
+                row.appendChild(checkBtn);
+            }
+
+            body.appendChild(row);
+        });
+    }
+
+    elDiv.appendChild(header);
+    elDiv.appendChild(body);
+}
+
+// Модалка виджета событий
+const todoEventsWidgetModal = document.getElementById('todoEventsWidgetModal');
+const todoEventsWidgetModalTitle = document.getElementById('todoEventsWidgetModalTitle');
+const todoEventsDateModeGroup = document.getElementById('todoEventsDateModeGroup');
+const todoEventsCustomDateInput = document.getElementById('todoEventsCustomDateInput');
+const btnTodoEventsModalCancel = document.getElementById('btnTodoEventsModalCancel');
+const btnTodoEventsModalSave = document.getElementById('btnTodoEventsModalSave');
+
+let modalEventsDateMode = 'today';
+
+function updateTodoEventsModalUI() {
+    if (todoEventsDateModeGroup) {
+        todoEventsDateModeGroup.querySelectorAll('.todo-widget-seg-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.datemode === modalEventsDateMode);
+        });
+    }
+    if (todoEventsCustomDateInput) {
+        todoEventsCustomDateInput.style.display = modalEventsDateMode === 'custom' ? 'block' : 'none';
+    }
+}
+
+function openTodoEventsWidgetModal(editingEl = null) {
+    if (!todoEventsWidgetModal) return;
+    editingTodoEventsWidgetId = editingEl ? editingEl.id : null;
+
+    if (todoEventsWidgetModalTitle) {
+        todoEventsWidgetModalTitle.textContent = editingEl ? 'Настройка виджета событий' : 'Добавить виджет событий';
+    }
+
+    modalEventsDateMode = (editingEl && editingEl.dateMode) ? editingEl.dateMode : 'today';
+    if (todoEventsCustomDateInput) {
+        todoEventsCustomDateInput.value = (editingEl && editingEl.customDate) ? editingEl.customDate : getTodoLocalDateStr(0);
+    }
+
+    updateTodoEventsModalUI();
+    todoEventsWidgetModal.style.display = 'flex';
+}
+
+if (todoEventsDateModeGroup) {
+    todoEventsDateModeGroup.addEventListener('click', (e) => {
+        const btn = e.target.closest('.todo-widget-seg-btn');
+        if (!btn) return;
+        modalEventsDateMode = btn.dataset.datemode;
+        updateTodoEventsModalUI();
+    });
+}
+
+if (btnTodoEventsModalCancel) {
+    btnTodoEventsModalCancel.addEventListener('click', () => {
+        if (todoEventsWidgetModal) todoEventsWidgetModal.style.display = 'none';
+        editingTodoEventsWidgetId = null;
+    });
+}
+
+if (btnTodoEventsModalSave) {
+    btnTodoEventsModalSave.addEventListener('click', () => {
+        const config = {
+            dateMode: modalEventsDateMode,
+            customDate: todoEventsCustomDateInput ? todoEventsCustomDateInput.value : getTodoLocalDateStr(0)
+        };
+
+        if (editingTodoEventsWidgetId && elements[editingTodoEventsWidgetId]) {
+            saveUndoState();
+            Object.assign(elements[editingTodoEventsWidgetId], config);
+            saveElement(elements[editingTodoEventsWidgetId]);
+        } else {
+            createNewElement('todo-events', undefined, undefined, config);
+        }
+
+        if (todoEventsWidgetModal) todoEventsWidgetModal.style.display = 'none';
+        editingTodoEventsWidgetId = null;
+    });
+}
+
+const toolTodoEventsBtn = document.getElementById('toolTodoEvents');
+if (toolTodoEventsBtn) {
+    toolTodoEventsBtn.addEventListener('click', () => openTodoEventsWidgetModal(null));
+}
+
+function computeSmartResizeSnap(el, handle, x, y, width, height, minW, minH, lockAspectRatio, ratio) {
+    const threshold = Math.max(4, 7 / (zoom || 1));
+    const overhang = 24;
+
+    const movingRight = (handle === 'br' || handle === 'tr');
+    const movingLeft = (handle === 'bl' || handle === 'tl');
+    const movingBottom = (handle === 'br' || handle === 'bl');
+    const movingTop = (handle === 'tr' || handle === 'tl');
+
+    const edgeX = movingRight ? (x + width) : x;
+    const edgeY = movingBottom ? (y + height) : y;
+
+    let bestDx = null;
+    let bestAbsDx = threshold + 1;
+    let bestVGuide = null;
+
+    let bestDy = null;
+    let bestAbsDy = threshold + 1;
+    let bestHGuide = null;
+
+    Object.values(elements).forEach(other => {
+        if (!other || other.id === el.id) return;
+        if (other.parentId === el.id) return;
+
+        const oXs = [other.x, other.x + other.width / 2, other.x + other.width];
+        const oYs = [other.y, other.y + other.height / 2, other.y + other.height];
+
+        if (movingRight || movingLeft) {
+            for (let j = 0; j < 3; j++) {
+                const diffX = oXs[j] - edgeX;
+                const absX = Math.abs(diffX);
+                if (absX <= threshold && absX < bestAbsDx) {
+                    bestAbsDx = absX;
+                    bestDx = diffX;
+                    bestVGuide = {
+                        orientation: 'v',
+                        pos: oXs[j],
+                        start: Math.min(y, other.y) - overhang,
+                        end: Math.max(y + height, other.y + other.height) + overhang
+                    };
+                }
+            }
+        }
+
+        if (!lockAspectRatio && (movingBottom || movingTop)) {
+            for (let j = 0; j < 3; j++) {
+                const diffY = oYs[j] - edgeY;
+                const absY = Math.abs(diffY);
+                if (absY <= threshold && absY < bestAbsDy) {
+                    bestAbsDy = absY;
+                    bestDy = diffY;
+                    bestHGuide = {
+                        orientation: 'h',
+                        pos: oYs[j],
+                        start: Math.min(x, other.x) - overhang,
+                        end: Math.max(x + width, other.x + other.width) + overhang
+                    };
+                }
+            }
+        }
+    });
+
+    const guides = [];
+
+    if (bestDx !== null) {
+        if (movingRight) {
+            const snappedW = width + bestDx;
+            if (snappedW >= minW) {
+                width = snappedW;
+                if (lockAspectRatio && ratio) {
+                    const prevH = height;
+                    height = (el.type === 'image' && el.hasCaption) ? (width / ratio) + 48 : (width / ratio);
+                    if (movingTop) y += (prevH - height);
+                }
+                guides.push(bestVGuide);
+            }
+        } else if (movingLeft) {
+            const snappedW = width - bestDx;
+            if (snappedW >= minW) {
+                x += bestDx;
+                width = snappedW;
+                if (lockAspectRatio && ratio) {
+                    const prevH = height;
+                    height = (el.type === 'image' && el.hasCaption) ? (width / ratio) + 48 : (width / ratio);
+                    if (movingTop) y += (prevH - height);
+                }
+                guides.push(bestVGuide);
+            }
+        }
+    }
+
+    if (!lockAspectRatio && bestDy !== null) {
+        if (movingBottom) {
+            const snappedH = height + bestDy;
+            if (snappedH >= minH) {
+                height = snappedH;
+                guides.push(bestHGuide);
+            }
+        } else if (movingTop) {
+            const snappedH = height - bestDy;
+            if (snappedH >= minH) {
+                y += bestDy;
+                height = snappedH;
+                guides.push(bestHGuide);
+            }
+        }
+    }
+
+    return { x, y, width, height, guides };
 }

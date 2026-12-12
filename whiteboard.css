@@ -2890,7 +2890,8 @@ body.dark .btn-trash-action {
 
 /* === ВИДЖЕТЫ TO DO НА ДОСКЕ === */
 .el-todo-tasks,
-.el-todo-habits {
+.el-todo-habits,
+.el-todo-events {
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -2903,7 +2904,8 @@ body.dark .btn-trash-action {
 }
 
 body.dark-theme .el-todo-tasks,
-body.dark-theme .el-todo-habits {
+body.dark-theme .el-todo-habits,
+body.dark-theme .el-todo-events {
     background: #1e2028;
     color: #f1f5f9;
     border-color: rgba(255, 255, 255, 0.08);
@@ -3302,4 +3304,56 @@ body.dark-theme .todo-habit-picker-item {
 .smart-guide-v {
     width: 0;
     border-left: 1.5px dashed #3b82f6;
+}
+
+/* Строка события */
+.todo-widget-event-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 8px;
+    border-radius: 9px;
+    transition: background 0.12s ease;
+}
+
+.todo-widget-event-row:hover {
+    background: rgba(0, 0, 0, 0.035);
+}
+
+body.dark-theme .todo-widget-event-row:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.todo-widget-event-bar {
+    width: 4px;
+    align-self: stretch;
+    min-height: 24px;
+    border-radius: 4px;
+    background: #10b981;
+    flex-shrink: 0;
+}
+
+.todo-widget-event-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.todo-widget-event-title {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.3;
+    word-break: break-word;
+}
+
+.todo-widget-event-row.is-completed .todo-widget-event-title {
+    text-decoration: line-through;
+    opacity: 0.55;
+}
+
+.todo-widget-event-meta {
+    font-size: 11px;
+    color: var(--text-sec, #94a3b8);
 }

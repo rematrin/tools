@@ -348,6 +348,22 @@
                 </svg>
             </button>
 
+            <div class="toolbar-divider"></div>
+
+            <button class="tool-btn" id="toolTodoTasks" title="Виджет задач (To Do)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 11l3 3L22 4"></path>
+                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                </svg>
+            </button>
+
+            <button class="tool-btn" id="toolTodoHabits" title="Виджет отслеживаний (To Do)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <polyline points="12 7 12 12 15 15"></polyline>
+                </svg>
+            </button>
+
             <button class="tool-btn" id="toolDraw" title="Карандаш">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M12 20h9"></path>
@@ -380,6 +396,61 @@
         </aside>
 
 
+
+        <!-- Модальное окно настройки виджета задач To Do -->
+        <div class="confirm-modal-overlay" id="todoTasksWidgetModal" style="display: none;">
+            <div class="confirm-modal-card todo-widget-modal-card">
+                <h3 class="confirm-modal-title" id="todoTasksWidgetModalTitle">Настройка виджета задач</h3>
+
+                <div class="todo-widget-form-group">
+                    <label class="todo-widget-label">Источник задач</label>
+                    <div class="todo-widget-segmented" id="todoTasksFilterTypeGroup">
+                        <button type="button" class="todo-widget-seg-btn active" data-filter="date">По дате</button>
+                        <button type="button" class="todo-widget-seg-btn" data-filter="project">По проекту</button>
+                    </div>
+                </div>
+
+                <div class="todo-widget-form-group" id="todoTasksDateSection">
+                    <label class="todo-widget-label">Дата</label>
+                    <div class="todo-widget-segmented todo-widget-segmented-3" id="todoTasksDateModeGroup">
+                        <button type="button" class="todo-widget-seg-btn active" data-datemode="today">Сегодня</button>
+                        <button type="button" class="todo-widget-seg-btn" data-datemode="tomorrow">Завтра</button>
+                        <button type="button" class="todo-widget-seg-btn" data-datemode="custom">Выбрать</button>
+                    </div>
+                    <input type="date" id="todoTasksCustomDateInput" class="confirm-modal-input" style="display: none; margin-top: 10px;">
+                </div>
+
+                <div class="todo-widget-form-group" id="todoTasksProjectSection" style="display: none;">
+                    <label class="todo-widget-label">Проект</label>
+                    <select id="todoTasksProjectSelect" class="confirm-modal-input todo-widget-select"></select>
+                </div>
+
+                <label class="todo-widget-checkbox-row">
+                    <input type="checkbox" id="todoTasksShowCompleted">
+                    <span>Показывать выполненные задачи</span>
+                </label>
+
+                <div class="confirm-modal-actions">
+                    <button type="button" class="confirm-btn-cancel" id="btnTodoTasksModalCancel">Отмена</button>
+                    <button type="button" class="confirm-btn-primary" id="btnTodoTasksModalSave">Сохранить</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Модальное окно настройки виджета отслеживаний To Do -->
+        <div class="confirm-modal-overlay" id="todoHabitsWidgetModal" style="display: none;">
+            <div class="confirm-modal-card todo-widget-modal-card">
+                <h3 class="confirm-modal-title" id="todoHabitsWidgetModalTitle">Выбор отслеживаний</h3>
+                <p class="confirm-modal-desc" style="margin-bottom: 12px;">Отметьте отслеживания, которые хотите вывести на доску:</p>
+
+                <div class="todo-habits-picker-list" id="todoHabitsPickerList"></div>
+
+                <div class="confirm-modal-actions">
+                    <button type="button" class="confirm-btn-cancel" id="btnTodoHabitsModalCancel">Отмена</button>
+                    <button type="button" class="confirm-btn-primary" id="btnTodoHabitsModalSave">Сохранить</button>
+                </div>
+            </div>
+        </div>
 
         <!-- Инпут для добавления ссылок -->
         <div class="url-input-modal" id="urlInputModal">

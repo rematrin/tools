@@ -195,6 +195,7 @@ window.addEventListener('authChanged', (e) => {
     const user = e.detail.user;
     currentUid = user ? user.uid : null;
     db = window.db || getFirestore();
+    initTodoSync(currentUid);
     initRouting();
 });
 
@@ -203,6 +204,7 @@ setTimeout(() => {
     if (window.auth && window.auth.currentUser) {
         currentUid = window.auth.currentUser.uid;
         db = window.db || getFirestore();
+        initTodoSync(currentUid);
     }
     initRouting();
 }, 400);
@@ -2901,6 +2903,12 @@ function createNewElement(type, x, y, extra = {}) {
     } else if (type === 'column') {
         width = 240;
         height = 300;
+    } else if (type === 'todo-tasks') {
+        width = 320;
+        height = 360;
+    } else if (type === 'todo-habits') {
+        width = 320;
+        height = 280;
     }
 
     const maxZ = Object.values(elements).reduce((max, el) => Math.max(max, el.zIndex || 0), 0);
@@ -2916,7 +2924,7 @@ function createNewElement(type, x, y, extra = {}) {
         width: finalWidth,
         height: finalHeight,
         zIndex: maxZ + 1,
-        color: (type === 'board') ? null : ((type === 'text' || type === 'column' || type === 'frame' || type === 'link') ? '#ffffff' : activeColor), // Текстовый блок, столбец, группа и ссылка изначально белые
+        color: (type === 'board') ? null : ((type === 'text' || type === 'column' || type === 'frame' || type === 'link' || type === 'todo-tasks' || type === 'todo-habits') ? '#ffffff' : activeColor), // Текстовый блок, столбец, группа, ссылка и виджеты изначально белые
         ...extra
     };
 
@@ -4018,6 +4026,16 @@ function renderElements() {
                 window.location.search = `?id=${el.targetBoardId}`;
             });
         }
+        else if (el.type === 'todo-tasks') {
+            elDiv.innerHTML = '';
+            elDiv.appendChild(delBtn);
+            renderTodoTasksWidgetContent(elDiv, el);
+        }
+        else if (el.type === 'todo-habits') {
+            elDiv.innerHTML = '';
+            elDiv.appendChild(delBtn);
+            renderTodoHabitsWidgetContent(elDiv, el);
+        }
 
         elementsLayer.appendChild(elDiv);
     });
@@ -4071,7 +4089,8 @@ boardViewport.addEventListener('mousedown', (e) => {
                 };
             } else {
                 selectedLocalStrokeIndex = -1;
-                dragStartInfo = null;
+                clearSmartGuides();
+    dragStartInfo = null;
             }
             redrawLocalStrokes();
             e.preventDefault();
@@ -4468,6 +4487,13 @@ boardViewport.addEventListener('mousemove', (e) => {
 
     // Групповое перемещение элементов
     else if (dragStartInfo.type === 'element') {
+        const snapResult = (!e.altKey)
+            ? computeSmartSnap(deltaX, deltaY, dragStartInfo.initialPositions)
+            : { snapDeltaX: deltaX, snapDeltaY: deltaY, guides: [] };
+        const effDeltaX = snapResult.snapDeltaX;
+        const effDeltaY = snapResult.snapDeltaY;
+        renderSmartGuides(snapResult.guides);
+
         selectedElementIds.forEach(id => {
             const el = elements[id];
             const startPos = dragStartInfo.initialPositions[id];
@@ -4475,8 +4501,8 @@ boardViewport.addEventListener('mousemove', (e) => {
                 const prevX = el.x;
                 const prevY = el.y;
 
-                el.x = Math.max(0, Math.min(startPos.x + deltaX, boardConfig.width - el.width));
-                el.y = Math.max(0, Math.min(startPos.y + deltaY, boardConfig.height - el.height));
+                el.x = Math.max(0, Math.min(startPos.x + effDeltaX, boardConfig.width - el.width));
+                el.y = Math.max(0, Math.min(startPos.y + effDeltaY, boardConfig.height - el.height));
 
                 if (el.type === 'frame' || el.type === 'column') {
                     const dX = el.x - prevX;
@@ -4674,7 +4700,8 @@ boardViewport.addEventListener('mouseup', (e) => {
     if (!dragStartInfo) return;
 
     if (dragStartInfo.type === 'local-stroke-drag' || dragStartInfo.type === 'local-eraser-drag') {
-        dragStartInfo = null;
+        clearSmartGuides();
+    dragStartInfo = null;
         return;
     }
 
@@ -4683,7 +4710,8 @@ boardViewport.addEventListener('mouseup', (e) => {
         if (dragStartInfo.marqueeEl) {
             dragStartInfo.marqueeEl.remove();
         }
-        dragStartInfo = null;
+        clearSmartGuides();
+    dragStartInfo = null;
         return;
     }
 
@@ -4733,6 +4761,7 @@ boardViewport.addEventListener('mouseup', (e) => {
         saveElement(elements[dragStartInfo.id]);
     }
 
+    clearSmartGuides();
     dragStartInfo = null;
     if (typeof updateElementOptionsPanel === 'function') {
         updateElementOptionsPanel();
@@ -4832,7 +4861,8 @@ boardViewport.addEventListener('touchstart', (e) => {
                     };
                 } else {
                     selectedLocalStrokeIndex = -1;
-                    dragStartInfo = null;
+                    clearSmartGuides();
+    dragStartInfo = null;
                 }
                 redrawLocalStrokes();
                 return;
@@ -5219,7 +5249,8 @@ boardViewport.addEventListener('touchend', (e) => {
                 saveElement(elements[dragStartInfo.id]);
             }
         }
-        dragStartInfo = null;
+        clearSmartGuides();
+    dragStartInfo = null;
     }
     updateSelectionOverlay();
     if (typeof updateElementOptionsPanel === 'function') {
@@ -5276,7 +5307,8 @@ boardViewport.addEventListener('pointerdown', (e) => {
             };
         } else {
             selectedLocalStrokeIndex = -1;
-            dragStartInfo = null;
+            clearSmartGuides();
+    dragStartInfo = null;
         }
         redrawLocalStrokes();
         e.preventDefault();
@@ -5448,6 +5480,7 @@ const endPenDrawing = (e) => {
         }
         redrawLocalStrokes();
     }
+    clearSmartGuides();
     dragStartInfo = null;
 };
 
@@ -6173,3 +6206,778 @@ function layoutColumns(shouldSave = false) {
 }
 
 
+
+
+// =========================================================================
+// === ИНТЕГРАЦИЯ С TO DO LIST: ВИДЖЕТЫ ЗАДАЧ И ОТСЛЕЖИВАНИЙ ===
+// =========================================================================
+
+let todoTasksList = [];
+let todoProjectsList = [];
+let todoHabitsList = [];
+let unsubTodoTasks = null;
+let unsubTodoProjects = null;
+let unsubTodoHabits = null;
+let subscribedTodoUid = null;
+
+let editingTodoTasksWidgetId = null;
+let editingTodoHabitsWidgetId = null;
+
+function getTodoLocalDateStr(offsetDays = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+}
+
+function formatTodoShortDate(dateStr) {
+    if (!dateStr) return '';
+    const parts = dateStr.split('-');
+    if (parts.length !== 3) return dateStr;
+    const months = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+    const mIdx = parseInt(parts[1], 10) - 1;
+    const day = parseInt(parts[2], 10);
+    return `${day} ${months[mIdx] || parts[1]}`;
+}
+
+function getTodoHabitEmojiBg(emoji) {
+    const map = {
+        '💪': '#a855f7', '🏋️': '#a855f7', '🏃': '#10b981', '💧': '#3b82f6',
+        '📖': '#0284c7', '🍏': '#22c55e', '😴': '#6366f1', '🧘': '#8b5cf6',
+        '💻': '#475569', '👂': '#e59a24', '🚿': '#cbd5e1', '🛏️': '#4caf50',
+        '✍️': '#f59e0b', '🎨': '#ec4899', '🎵': '#ec4899', '💊': '#ef4444'
+    };
+    return map[emoji] || 'rgba(59, 130, 246, 0.14)';
+}
+
+function calcTodoHabitStreak(historyArr) {
+    if (!Array.isArray(historyArr) || historyArr.length === 0) return 0;
+    const set = new Set(historyArr);
+    const todayStr = getTodoLocalDateStr(0);
+    const yesterdayStr = getTodoLocalDateStr(-1);
+    if (!set.has(todayStr) && !set.has(yesterdayStr)) return 0;
+    let offset = set.has(todayStr) ? 0 : -1;
+    let streak = 0;
+    while (set.has(getTodoLocalDateStr(offset))) {
+        streak++;
+        offset--;
+    }
+    return streak;
+}
+
+function refreshTodoWidgetsOnBoard() {
+    const hasTodoWidgets = Object.values(elements).some(
+        el => el && (el.type === 'todo-tasks' || el.type === 'todo-habits')
+    );
+    if (hasTodoWidgets) {
+        renderElements();
+    }
+}
+
+function initTodoSync(uid) {
+    if (uid === subscribedTodoUid && uid !== null) return;
+
+    if (unsubTodoTasks) { unsubTodoTasks(); unsubTodoTasks = null; }
+    if (unsubTodoProjects) { unsubTodoProjects(); unsubTodoProjects = null; }
+    if (unsubTodoHabits) { unsubTodoHabits(); unsubTodoHabits = null; }
+
+    subscribedTodoUid = uid;
+
+    if (!uid || !db) {
+        todoTasksList = [];
+        todoProjectsList = [];
+        todoHabitsList = [];
+        refreshTodoWidgetsOnBoard();
+        return;
+    }
+
+    // Мгновенная загрузка из кэша localStorage
+    try {
+        const cachedTasks = localStorage.getItem(`todo_cache_tasks_${uid}`);
+        if (cachedTasks) todoTasksList = JSON.parse(cachedTasks);
+        const cachedProjects = localStorage.getItem(`todo_cache_projects_${uid}`);
+        if (cachedProjects) todoProjectsList = JSON.parse(cachedProjects);
+    } catch (e) { }
+
+    unsubTodoTasks = onSnapshot(collection(db, "users", uid, "tasks"), (snap) => {
+        const list = [];
+        snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+        todoTasksList = list;
+        refreshTodoWidgetsOnBoard();
+    }, (err) => console.error("Todo tasks sync error:", err));
+
+    unsubTodoProjects = onSnapshot(collection(db, "users", uid, "projects"), (snap) => {
+        const list = [];
+        snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+        list.sort((a, b) => (a.order || 0) - (b.order || 0));
+        todoProjectsList = list;
+        refreshTodoWidgetsOnBoard();
+    }, (err) => console.error("Todo projects sync error:", err));
+
+    unsubTodoHabits = onSnapshot(collection(db, "users", uid, "habits"), (snap) => {
+        const list = [];
+        snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+        list.sort((a, b) => {
+            const timeA = a.createdAt ? (a.createdAt.toDate ? a.createdAt.toDate().getTime() : new Date(a.createdAt).getTime()) : (a.clientCreatedAt || 0);
+            const timeB = b.createdAt ? (b.createdAt.toDate ? b.createdAt.toDate().getTime() : new Date(b.createdAt).getTime()) : (b.clientCreatedAt || 0);
+            return timeA - timeB;
+        });
+        todoHabitsList = list;
+        refreshTodoWidgetsOnBoard();
+    }, (err) => console.error("Todo habits sync error:", err));
+}
+
+async function toggleTodoWidgetTask(task) {
+    if (!currentUid || !db || !task || !task.id) return;
+    const newCompleted = !task.completed;
+    const todayStr = getTodoLocalDateStr(0);
+
+    // Оптимистичное обновление
+    task.completed = newCompleted;
+    task.completedDate = newCompleted ? todayStr : null;
+    refreshTodoWidgetsOnBoard();
+
+    try {
+        await updateDoc(doc(db, "users", currentUid, "tasks", task.id), {
+            completed: newCompleted,
+            completedDate: newCompleted ? todayStr : null
+        });
+    } catch (err) {
+        console.error("Ошибка при обновлении задачи из виджета:", err);
+    }
+}
+
+async function toggleTodoWidgetHabit(habit) {
+    if (!currentUid || !db || !habit || !habit.id) return;
+    const todayStr = getTodoLocalDateStr(0);
+    const historyArr = Array.isArray(habit.history) ? [...habit.history] : [];
+    let newHistory;
+
+    if (habit.frequency === 'monthly') {
+        const monthPrefix = todayStr.slice(0, 8); // YYYY-MM-
+        const hasInMonth = historyArr.some(d => d.startsWith(monthPrefix));
+        if (hasInMonth) {
+            newHistory = historyArr.filter(d => !d.startsWith(monthPrefix));
+        } else {
+            newHistory = [...historyArr, todayStr];
+        }
+    } else {
+        if (historyArr.includes(todayStr)) {
+            newHistory = historyArr.filter(d => d !== todayStr);
+        } else {
+            newHistory = [...historyArr, todayStr];
+        }
+    }
+
+    // Оптимистичное обновление
+    habit.history = newHistory;
+    refreshTodoWidgetsOnBoard();
+
+    try {
+        await updateDoc(doc(db, "users", currentUid, "habits", habit.id), {
+            history: newHistory
+        });
+    } catch (err) {
+        console.error("Ошибка при обновлении отслеживания из виджета:", err);
+    }
+}
+
+function stopWidgetInteractionPropagation(node) {
+    ['mousedown', 'pointerdown', 'touchstart'].forEach(evt => {
+        node.addEventListener(evt, (e) => e.stopPropagation());
+    });
+}
+
+function renderTodoTasksWidgetContent(elDiv, el) {
+    const filterType = el.filterType || 'date';
+    const dateMode = el.dateMode || 'today';
+    const showCompleted = Boolean(el.showCompleted);
+
+    let headerTitle = 'Задачи';
+    let dotColor = '#3b82f6';
+    let targetDateStr = null;
+
+    if (filterType === 'date') {
+        if (dateMode === 'today') {
+            targetDateStr = getTodoLocalDateStr(0);
+            headerTitle = 'Сегодня';
+            dotColor = '#22c55e';
+        } else if (dateMode === 'tomorrow') {
+            targetDateStr = getTodoLocalDateStr(1);
+            headerTitle = 'Завтра';
+            dotColor = '#f59e0b';
+        } else {
+            targetDateStr = el.customDate || getTodoLocalDateStr(0);
+            headerTitle = `Задачи · ${formatTodoShortDate(targetDateStr)}`;
+            dotColor = '#3b82f6';
+        }
+    } else {
+        const proj = todoProjectsList.find(p => p.id === el.projectId);
+        headerTitle = proj ? (proj.name || proj.title || 'Проект') : 'Проект не выбран';
+        dotColor = (proj && proj.color) ? proj.color : '#8b5cf6';
+    }
+
+    const filteredTasks = todoTasksList.filter(t => {
+        if (!t || t.deleted || t.parentId) return false;
+        if (!showCompleted && t.completed) return false;
+        if (filterType === 'date') {
+            return t.dueDate === targetDateStr;
+        } else {
+            return el.projectId && t.projectId === el.projectId;
+        }
+    });
+
+    filteredTasks.sort((a, b) => {
+        if (Boolean(a.completed) !== Boolean(b.completed)) return a.completed ? 1 : -1;
+        return (a.order || 0) - (b.order || 0);
+    });
+
+    const activeCount = filteredTasks.filter(t => !t.completed).length;
+
+    const header = document.createElement('div');
+    header.className = 'todo-widget-header';
+    header.innerHTML = `
+        <div class="todo-widget-title-wrap">
+            <span class="todo-widget-dot" style="background:${dotColor};"></span>
+            <span class="todo-widget-title"></span>
+            <span class="todo-widget-count">${activeCount}</span>
+        </div>
+        <button type="button" class="todo-widget-settings-btn" title="Настроить виджет">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+        </button>
+    `;
+    header.querySelector('.todo-widget-title').textContent = headerTitle;
+
+    const settingsBtn = header.querySelector('.todo-widget-settings-btn');
+    stopWidgetInteractionPropagation(settingsBtn);
+    settingsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openTodoTasksWidgetModal(el);
+    });
+
+    const body = document.createElement('div');
+    body.className = 'todo-widget-body';
+    body.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
+
+    if (!currentUid) {
+        body.innerHTML = `<div class="todo-widget-empty">Войдите в аккаунт, чтобы видеть задачи из To Do</div>`;
+    } else if (filteredTasks.length === 0) {
+        body.innerHTML = `<div class="todo-widget-empty">Нет задач по выбранному фильтру</div>`;
+    } else {
+        filteredTasks.forEach(task => {
+            const row = document.createElement('div');
+            row.className = `todo-widget-task-row${task.completed ? ' is-completed' : ''}`;
+
+            const checkBtn = document.createElement('button');
+            checkBtn.type = 'button';
+            const prioClass = task.priority ? ` priority-${task.priority}` : '';
+            checkBtn.className = `todo-widget-task-check${task.completed ? ' checked' : ''}${prioClass}`;
+            checkBtn.title = task.completed ? 'Снять отметку' : 'Отметить выполненной';
+            if (task.completed) {
+                checkBtn.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+            }
+            stopWidgetInteractionPropagation(checkBtn);
+            checkBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleTodoWidgetTask(task);
+            });
+
+            const content = document.createElement('div');
+            content.className = 'todo-widget-task-content';
+
+            const titleEl = document.createElement('div');
+            titleEl.className = 'todo-widget-task-title';
+            titleEl.textContent = task.title || '(Без названия)';
+            content.appendChild(titleEl);
+
+            const metaParts = [];
+            if (task.dueTime) metaParts.push(task.dueTime);
+            if (filterType === 'project' && task.dueDate) metaParts.push(formatTodoShortDate(task.dueDate));
+            if (metaParts.length > 0) {
+                const metaEl = document.createElement('div');
+                metaEl.className = 'todo-widget-task-meta';
+                metaEl.textContent = metaParts.join(' · ');
+                content.appendChild(metaEl);
+            }
+
+            row.appendChild(checkBtn);
+            row.appendChild(content);
+            body.appendChild(row);
+        });
+    }
+
+    elDiv.appendChild(header);
+    elDiv.appendChild(body);
+}
+
+function renderTodoHabitsWidgetContent(elDiv, el) {
+    const selectedIds = Array.isArray(el.habitIds) ? el.habitIds : [];
+    const selectedHabits = selectedIds
+        .map(id => todoHabitsList.find(h => h.id === id))
+        .filter(Boolean);
+
+    const todayStr = getTodoLocalDateStr(0);
+    const monthPrefix = todayStr.slice(0, 8);
+
+    const isHabitDoneToday = (habit) => {
+        const hist = Array.isArray(habit.history) ? habit.history : [];
+        if (habit.frequency === 'monthly') {
+            return hist.some(d => d.startsWith(monthPrefix));
+        }
+        return hist.includes(todayStr);
+    };
+
+    const doneCount = selectedHabits.filter(isHabitDoneToday).length;
+
+    const header = document.createElement('div');
+    header.className = 'todo-widget-header';
+    header.innerHTML = `
+        <div class="todo-widget-title-wrap">
+            <span class="todo-widget-dot" style="background:#22c55e;"></span>
+            <span class="todo-widget-title">Отслеживание</span>
+            <span class="todo-widget-count">${doneCount}/${selectedHabits.length}</span>
+        </div>
+        <button type="button" class="todo-widget-settings-btn" title="Выбрать отслеживания">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+        </button>
+    `;
+
+    const settingsBtn = header.querySelector('.todo-widget-settings-btn');
+    stopWidgetInteractionPropagation(settingsBtn);
+    settingsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openTodoHabitsWidgetModal(el);
+    });
+
+    const body = document.createElement('div');
+    body.className = 'todo-widget-body';
+    body.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
+
+    if (!currentUid) {
+        body.innerHTML = `<div class="todo-widget-empty">Войдите в аккаунт, чтобы видеть отслеживания</div>`;
+    } else if (selectedHabits.length === 0) {
+        body.innerHTML = `<div class="todo-widget-empty">Отслеживания не выбраны.<br>Нажмите ⚙ чтобы добавить.</div>`;
+    } else {
+        selectedHabits.forEach(habit => {
+            const done = isHabitDoneToday(habit);
+            const streak = calcTodoHabitStreak(habit.history);
+
+            const row = document.createElement('div');
+            row.className = 'todo-widget-habit-row';
+
+            const habitIcon = habit.icon || habit.emoji || '💪';
+            const emojiEl = document.createElement('div');
+            emojiEl.className = 'todo-widget-habit-emoji';
+            emojiEl.style.backgroundColor = habit.color || getTodoHabitEmojiBg(habitIcon);
+            emojiEl.textContent = habitIcon;
+
+            const infoEl = document.createElement('div');
+            infoEl.className = 'todo-widget-habit-info';
+
+            const titleEl = document.createElement('div');
+            titleEl.className = 'todo-widget-habit-title';
+            titleEl.textContent = habit.title || 'Без названия';
+
+            const streakEl = document.createElement('div');
+            streakEl.className = 'todo-widget-habit-streak';
+            streakEl.textContent = habit.frequency === 'monthly'
+                ? (done ? 'Выполнено в этом месяце' : 'Не отмечено в этом месяце')
+                : (streak > 0 ? `🔥 Серия: ${streak}` : 'Сегодня не отмечено');
+
+            infoEl.appendChild(titleEl);
+            infoEl.appendChild(streakEl);
+
+            const toggleBtn = document.createElement('button');
+            toggleBtn.type = 'button';
+            toggleBtn.className = `todo-widget-habit-toggle${done ? ' completed' : ''}`;
+            toggleBtn.title = done ? 'Снять отметку' : 'Отметить сегодня';
+            if (done) {
+                toggleBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+            }
+            stopWidgetInteractionPropagation(toggleBtn);
+            toggleBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleTodoWidgetHabit(habit);
+            });
+
+            row.appendChild(emojiEl);
+            row.appendChild(infoEl);
+            row.appendChild(toggleBtn);
+            body.appendChild(row);
+        });
+    }
+
+    elDiv.appendChild(header);
+    elDiv.appendChild(body);
+}
+
+// === МОДАЛЬНЫЕ ОКНА НАСТРОЙКИ ВИДЖЕТОВ ===
+const todoTasksWidgetModal = document.getElementById('todoTasksWidgetModal');
+const todoTasksWidgetModalTitle = document.getElementById('todoTasksWidgetModalTitle');
+const todoTasksFilterTypeGroup = document.getElementById('todoTasksFilterTypeGroup');
+const todoTasksDateSection = document.getElementById('todoTasksDateSection');
+const todoTasksDateModeGroup = document.getElementById('todoTasksDateModeGroup');
+const todoTasksCustomDateInput = document.getElementById('todoTasksCustomDateInput');
+const todoTasksProjectSection = document.getElementById('todoTasksProjectSection');
+const todoTasksProjectSelect = document.getElementById('todoTasksProjectSelect');
+const todoTasksShowCompleted = document.getElementById('todoTasksShowCompleted');
+const btnTodoTasksModalCancel = document.getElementById('btnTodoTasksModalCancel');
+const btnTodoTasksModalSave = document.getElementById('btnTodoTasksModalSave');
+
+let modalTasksFilterType = 'date';
+let modalTasksDateMode = 'today';
+
+function updateTodoTasksModalUI() {
+    if (todoTasksFilterTypeGroup) {
+        todoTasksFilterTypeGroup.querySelectorAll('.todo-widget-seg-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.filter === modalTasksFilterType);
+        });
+    }
+    if (todoTasksDateSection) {
+        todoTasksDateSection.style.display = modalTasksFilterType === 'date' ? 'block' : 'none';
+    }
+    if (todoTasksProjectSection) {
+        todoTasksProjectSection.style.display = modalTasksFilterType === 'project' ? 'block' : 'none';
+    }
+    if (todoTasksDateModeGroup) {
+        todoTasksDateModeGroup.querySelectorAll('.todo-widget-seg-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.datemode === modalTasksDateMode);
+        });
+    }
+    if (todoTasksCustomDateInput) {
+        todoTasksCustomDateInput.style.display = (modalTasksFilterType === 'date' && modalTasksDateMode === 'custom') ? 'block' : 'none';
+    }
+}
+
+function openTodoTasksWidgetModal(editingEl = null) {
+    if (!todoTasksWidgetModal) return;
+    editingTodoTasksWidgetId = editingEl ? editingEl.id : null;
+
+    if (todoTasksWidgetModalTitle) {
+        todoTasksWidgetModalTitle.textContent = editingEl ? 'Настройка виджета задач' : 'Добавить виджет задач';
+    }
+
+    modalTasksFilterType = (editingEl && editingEl.filterType) ? editingEl.filterType : 'date';
+    modalTasksDateMode = (editingEl && editingEl.dateMode) ? editingEl.dateMode : 'today';
+
+    if (todoTasksCustomDateInput) {
+        todoTasksCustomDateInput.value = (editingEl && editingEl.customDate) ? editingEl.customDate : getTodoLocalDateStr(0);
+    }
+
+    if (todoTasksProjectSelect) {
+        todoTasksProjectSelect.innerHTML = '';
+        const activeProjects = todoProjectsList.filter(p => p && !p.deleted && !p.isArchived);
+        if (activeProjects.length === 0) {
+            const opt = document.createElement('option');
+            opt.value = '';
+            opt.textContent = 'Нет доступных проектов';
+            todoTasksProjectSelect.appendChild(opt);
+        } else {
+            activeProjects.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.id;
+                opt.textContent = p.name || p.title || 'Без названия';
+                todoTasksProjectSelect.appendChild(opt);
+            });
+            if (editingEl && editingEl.projectId) {
+                todoTasksProjectSelect.value = editingEl.projectId;
+            }
+        }
+    }
+
+    if (todoTasksShowCompleted) {
+        todoTasksShowCompleted.checked = Boolean(editingEl && editingEl.showCompleted);
+    }
+
+    updateTodoTasksModalUI();
+    todoTasksWidgetModal.style.display = 'flex';
+}
+
+if (todoTasksFilterTypeGroup) {
+    todoTasksFilterTypeGroup.addEventListener('click', (e) => {
+        const btn = e.target.closest('.todo-widget-seg-btn');
+        if (!btn) return;
+        modalTasksFilterType = btn.dataset.filter;
+        updateTodoTasksModalUI();
+    });
+}
+
+if (todoTasksDateModeGroup) {
+    todoTasksDateModeGroup.addEventListener('click', (e) => {
+        const btn = e.target.closest('.todo-widget-seg-btn');
+        if (!btn) return;
+        modalTasksDateMode = btn.dataset.datemode;
+        updateTodoTasksModalUI();
+    });
+}
+
+if (btnTodoTasksModalCancel) {
+    btnTodoTasksModalCancel.addEventListener('click', () => {
+        if (todoTasksWidgetModal) todoTasksWidgetModal.style.display = 'none';
+        editingTodoTasksWidgetId = null;
+    });
+}
+
+if (btnTodoTasksModalSave) {
+    btnTodoTasksModalSave.addEventListener('click', () => {
+        const config = {
+            filterType: modalTasksFilterType,
+            dateMode: modalTasksDateMode,
+            customDate: todoTasksCustomDateInput ? todoTasksCustomDateInput.value : getTodoLocalDateStr(0),
+            projectId: todoTasksProjectSelect ? todoTasksProjectSelect.value : '',
+            showCompleted: todoTasksShowCompleted ? todoTasksShowCompleted.checked : false
+        };
+
+        if (editingTodoTasksWidgetId && elements[editingTodoTasksWidgetId]) {
+            saveUndoState();
+            Object.assign(elements[editingTodoTasksWidgetId], config);
+            saveElement(elements[editingTodoTasksWidgetId]);
+        } else {
+            createNewElement('todo-tasks', undefined, undefined, config);
+        }
+
+        if (todoTasksWidgetModal) todoTasksWidgetModal.style.display = 'none';
+        editingTodoTasksWidgetId = null;
+    });
+}
+
+// Модалка отслеживаний
+const todoHabitsWidgetModal = document.getElementById('todoHabitsWidgetModal');
+const todoHabitsWidgetModalTitle = document.getElementById('todoHabitsWidgetModalTitle');
+const todoHabitsPickerList = document.getElementById('todoHabitsPickerList');
+const btnTodoHabitsModalCancel = document.getElementById('btnTodoHabitsModalCancel');
+const btnTodoHabitsModalSave = document.getElementById('btnTodoHabitsModalSave');
+
+function openTodoHabitsWidgetModal(editingEl = null) {
+    if (!todoHabitsWidgetModal || !todoHabitsPickerList) return;
+    editingTodoHabitsWidgetId = editingEl ? editingEl.id : null;
+
+    if (todoHabitsWidgetModalTitle) {
+        todoHabitsWidgetModalTitle.textContent = editingEl ? 'Настройка отслеживаний' : 'Добавить отслеживания на доску';
+    }
+
+    const preselected = new Set(editingEl && Array.isArray(editingEl.habitIds) ? editingEl.habitIds : []);
+    todoHabitsPickerList.innerHTML = '';
+
+    if (todoHabitsList.length === 0) {
+        todoHabitsPickerList.innerHTML = `<div class="todo-widget-empty">У вас пока нет отслеживаний в To Do</div>`;
+    } else {
+        todoHabitsList.forEach(habit => {
+            const label = document.createElement('label');
+            label.className = 'todo-habit-picker-item';
+
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.value = habit.id;
+            cb.checked = preselected.has(habit.id);
+
+            const habitIcon = habit.icon || habit.emoji || '💪';
+            const emojiSpan = document.createElement('span');
+            emojiSpan.className = 'todo-habit-picker-emoji';
+            emojiSpan.style.backgroundColor = habit.color || getTodoHabitEmojiBg(habitIcon);
+            emojiSpan.textContent = habitIcon;
+
+            const titleSpan = document.createElement('span');
+            titleSpan.className = 'todo-habit-picker-title';
+            titleSpan.textContent = habit.title || 'Без названия';
+
+            label.appendChild(cb);
+            label.appendChild(emojiSpan);
+            label.appendChild(titleSpan);
+            todoHabitsPickerList.appendChild(label);
+        });
+    }
+
+    todoHabitsWidgetModal.style.display = 'flex';
+}
+
+if (btnTodoHabitsModalCancel) {
+    btnTodoHabitsModalCancel.addEventListener('click', () => {
+        if (todoHabitsWidgetModal) todoHabitsWidgetModal.style.display = 'none';
+        editingTodoHabitsWidgetId = null;
+    });
+}
+
+if (btnTodoHabitsModalSave) {
+    btnTodoHabitsModalSave.addEventListener('click', () => {
+        const checkedBoxes = todoHabitsPickerList
+            ? Array.from(todoHabitsPickerList.querySelectorAll('input[type="checkbox"]:checked'))
+            : [];
+        const habitIds = checkedBoxes.map(cb => cb.value);
+
+        if (editingTodoHabitsWidgetId && elements[editingTodoHabitsWidgetId]) {
+            saveUndoState();
+            elements[editingTodoHabitsWidgetId].habitIds = habitIds;
+            saveElement(elements[editingTodoHabitsWidgetId]);
+        } else {
+            createNewElement('todo-habits', undefined, undefined, { habitIds });
+        }
+
+        if (todoHabitsWidgetModal) todoHabitsWidgetModal.style.display = 'none';
+        editingTodoHabitsWidgetId = null;
+    });
+}
+
+// Кнопки на боковой панели инструментов доски
+const toolTodoTasksBtn = document.getElementById('toolTodoTasks');
+if (toolTodoTasksBtn) {
+    toolTodoTasksBtn.addEventListener('click', () => openTodoTasksWidgetModal(null));
+}
+
+const toolTodoHabitsBtn = document.getElementById('toolTodoHabits');
+if (toolTodoHabitsBtn) {
+    toolTodoHabitsBtn.addEventListener('click', () => openTodoHabitsWidgetModal(null));
+}
+
+
+// =========================================================================
+// === УМНЫЕ НАПРАВЛЯЮЩИЕ И ПРИВЯЗКА (SMART GUIDES КАК В MIRO) ===
+// =========================================================================
+
+let smartGuidesLayer = null;
+
+function getSmartGuidesLayer() {
+    if (!smartGuidesLayer && boardCanvas) {
+        smartGuidesLayer = document.createElement('div');
+        smartGuidesLayer.className = 'smart-guides-layer';
+        boardCanvas.appendChild(smartGuidesLayer);
+    }
+    return smartGuidesLayer;
+}
+
+function clearSmartGuides() {
+    if (smartGuidesLayer) {
+        smartGuidesLayer.innerHTML = '';
+    }
+}
+
+function renderSmartGuides(guides) {
+    const layer = getSmartGuidesLayer();
+    if (!layer) return;
+    layer.innerHTML = '';
+    if (!guides || guides.length === 0) return;
+
+    const lineThickness = Math.max(1, 1.5 / (zoom || 1));
+    guides.forEach(g => {
+        const line = document.createElement('div');
+        if (g.orientation === 'h') {
+            line.className = 'smart-guide-line smart-guide-h';
+            line.style.left = `${g.start}px`;
+            line.style.top = `${g.pos}px`;
+            line.style.width = `${Math.max(0, g.end - g.start)}px`;
+            line.style.borderTopWidth = `${lineThickness}px`;
+        } else {
+            line.className = 'smart-guide-line smart-guide-v';
+            line.style.left = `${g.pos}px`;
+            line.style.top = `${g.start}px`;
+            line.style.height = `${Math.max(0, g.end - g.start)}px`;
+            line.style.borderLeftWidth = `${lineThickness}px`;
+        }
+        layer.appendChild(line);
+    });
+}
+
+function computeSmartSnap(deltaX, deltaY, initialPositions) {
+    const threshold = Math.max(4, 7 / (zoom || 1));
+    const overhang = 24;
+
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    selectedElementIds.forEach(id => {
+        const el = elements[id];
+        const sp = initialPositions[id];
+        if (!el || !sp) return;
+        const x1 = sp.x + deltaX;
+        const y1 = sp.y + deltaY;
+        const x2 = x1 + el.width;
+        const y2 = y1 + el.height;
+        if (x1 < minX) minX = x1;
+        if (y1 < minY) minY = y1;
+        if (x2 > maxX) maxX = x2;
+        if (y2 > maxY) maxY = y2;
+    });
+
+    if (!isFinite(minX)) {
+        return { snapDeltaX: deltaX, snapDeltaY: deltaY, guides: [] };
+    }
+
+    const dragW = maxX - minX;
+    const dragH = maxY - minY;
+    const dragXs = [minX, minX + dragW / 2, maxX];
+    const dragYs = [minY, minY + dragH / 2, maxY];
+
+    let bestDx = null;
+    let bestAbsDx = threshold + 1;
+    let bestVGuide = null;
+
+    let bestDy = null;
+    let bestAbsDy = threshold + 1;
+    let bestHGuide = null;
+
+    Object.values(elements).forEach(other => {
+        if (!other || selectedElementIds.has(other.id)) return;
+        if (other.parentId && selectedElementIds.has(other.parentId)) return;
+
+        const oXs = [other.x, other.x + other.width / 2, other.x + other.width];
+        const oYs = [other.y, other.y + other.height / 2, other.y + other.height];
+
+        for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < 3; j++) {
+                const diffX = oXs[j] - dragXs[i];
+                const absX = Math.abs(diffX);
+                if (absX <= threshold && absX < bestAbsDx) {
+                    bestAbsDx = absX;
+                    bestDx = diffX;
+                    bestVGuide = {
+                        orientation: 'v',
+                        pos: oXs[j],
+                        start: Math.min(minY, other.y) - overhang,
+                        end: Math.max(maxY, other.y + other.height) + overhang
+                    };
+                }
+
+                const diffY = oYs[j] - dragYs[i];
+                const absY = Math.abs(diffY);
+                if (absY <= threshold && absY < bestAbsDy) {
+                    bestAbsDy = absY;
+                    bestDy = diffY;
+                    bestHGuide = {
+                        orientation: 'h',
+                        pos: oYs[j],
+                        start: Math.min(minX, other.x) - overhang,
+                        end: Math.max(maxX, other.x + other.width) + overhang
+                    };
+                }
+            }
+        }
+    });
+
+    const guides = [];
+    const snapDeltaX = bestDx !== null ? deltaX + bestDx : deltaX;
+    const snapDeltaY = bestDy !== null ? deltaY + bestDy : deltaY;
+
+    if (bestVGuide) {
+        // Скорректируем вертикальные границы линии после снапа по Y
+        if (bestDy !== null) {
+            bestVGuide.start = Math.min(bestVGuide.start, minY + bestDy - overhang);
+            bestVGuide.end = Math.max(bestVGuide.end, maxY + bestDy + overhang);
+        }
+        guides.push(bestVGuide);
+    }
+    if (bestHGuide) {
+        if (bestDx !== null) {
+            bestHGuide.start = Math.min(bestHGuide.start, minX + bestDx - overhang);
+            bestHGuide.end = Math.max(bestHGuide.end, maxX + bestDx + overhang);
+        }
+        guides.push(bestHGuide);
+    }
+
+    return { snapDeltaX, snapDeltaY, guides };
+}

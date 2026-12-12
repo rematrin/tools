@@ -2911,6 +2911,18 @@ body.dark-theme .el-todo-events {
     border-color: rgba(255, 255, 255, 0.08);
 }
 
+.el-todo-tasks:hover,
+.el-todo-habits:hover,
+.el-todo-events:hover {
+    border-color: rgba(0, 0, 0, 0.08);
+}
+
+body.dark-theme .el-todo-tasks:hover,
+body.dark-theme .el-todo-habits:hover,
+body.dark-theme .el-todo-events:hover {
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
 .todo-widget-header {
     display: flex;
     align-items: center;

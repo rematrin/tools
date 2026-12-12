@@ -6355,6 +6355,10 @@ async function toggleTodoWidgetTask(task) {
     const newCompleted = !task.completed;
     const todayStr = getTodoLocalDateStr(0);
 
+    if (newCompleted) {
+        new Audio('completed.mp3').play().catch(() => { });
+    }
+
     // Оптимистичное обновление
     task.completed = newCompleted;
     task.completedDate = newCompleted ? todayStr : null;
@@ -6375,6 +6379,7 @@ async function toggleTodoWidgetHabit(habit) {
     const todayStr = getTodoLocalDateStr(0);
     const historyArr = Array.isArray(habit.history) ? [...habit.history] : [];
     let newHistory;
+    let isMarkingDone = false;
 
     if (habit.frequency === 'monthly') {
         const monthPrefix = todayStr.slice(0, 8); // YYYY-MM-
@@ -6383,13 +6388,19 @@ async function toggleTodoWidgetHabit(habit) {
             newHistory = historyArr.filter(d => !d.startsWith(monthPrefix));
         } else {
             newHistory = [...historyArr, todayStr];
+            isMarkingDone = true;
         }
     } else {
         if (historyArr.includes(todayStr)) {
             newHistory = historyArr.filter(d => d !== todayStr);
         } else {
             newHistory = [...historyArr, todayStr];
+            isMarkingDone = true;
         }
+    }
+
+    if (isMarkingDone) {
+        new Audio('completed.mp3').play().catch(() => { });
     }
 
     // Оптимистичное обновление
@@ -7011,6 +7022,9 @@ function computeSmartSnap(deltaX, deltaY, initialPositions) {
 let todoCalendarEventSources = new Set();
 let unsubTodoUserSettings = null;
 let editingTodoEventsWidgetId = null;
+let todoCreatorHubVideos = [];
+let todoCreatorHubChannels = [];
+let unsubTodoCreatorHubVideos = null;
 
 // Кэш событий Google Календаря по дате YYYY-MM-DD
 const gcalEventsByDateCache = new Map();
@@ -7021,6 +7035,10 @@ try {
     if (Array.isArray(storedSources)) {
         todoCalendarEventSources = new Set(storedSources.map(String));
     }
+    const savedCh = JSON.parse(localStorage.getItem('creatorhub_channels') || '[]');
+    if (Array.isArray(savedCh)) {
+        todoCreatorHubChannels = savedCh;
+    }
 } catch (e) { }
 
 function initTodoUserSettingsSync(uid) {
@@ -7028,7 +7046,21 @@ function initTodoUserSettingsSync(uid) {
         unsubTodoUserSettings();
         unsubTodoUserSettings = null;
     }
-    if (!uid || !db) return;
+    if (unsubTodoCreatorHubVideos) {
+        unsubTodoCreatorHubVideos();
+        unsubTodoCreatorHubVideos = null;
+    }
+    if (!uid || !db) {
+        todoCreatorHubVideos = [];
+        return;
+    }
+
+    unsubTodoCreatorHubVideos = onSnapshot(collection(db, "users", uid, "videos"), (snap) => {
+        const list = [];
+        snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+        todoCreatorHubVideos = list;
+        refreshTodoWidgetsOnBoard();
+    }, (err) => console.error("Whiteboard CreatorHub videos sync error:", err));
 
     unsubTodoUserSettings = onSnapshot(doc(db, "users", uid), (docSnap) => {
         if (docSnap.exists()) {
@@ -7038,6 +7070,10 @@ function initTodoUserSettingsSync(uid) {
                 try {
                     localStorage.setItem('todo_calendar_event_sources', JSON.stringify(data.calendar_event_sources));
                 } catch (e) { }
+            }
+            if (Array.isArray(data.channels)) {
+                todoCreatorHubChannels = data.channels;
+                try { localStorage.setItem('creatorhub_channels', JSON.stringify(data.channels)); } catch (e) { }
             }
             if (data.google_calendar_access_token) {
                 try { localStorage.setItem('google_calendar_access_token', data.google_calendar_access_token); } catch (e) { }
@@ -7067,7 +7103,7 @@ async function fetchGCalEventsForDate(dateStr) {
     if (!window.GCalendarService || typeof window.GCalendarService.fetchEventsForRange !== 'function') return;
 
     const projectIdSet = new Set(todoProjectsList.map(p => String(p.id)));
-    const gcalSourceIds = Array.from(todoCalendarEventSources).filter(id => id !== 'inbox' && !projectIdSet.has(id));
+    const gcalSourceIds = Array.from(todoCalendarEventSources).filter(id => id !== 'inbox' && id !== 'creatorhub' && !projectIdSet.has(id));
     if (gcalSourceIds.length === 0) {
         gcalEventsByDateCache.set(dateStr, []);
         return;
@@ -7182,13 +7218,38 @@ function renderTodoEventsWidgetContent(elDiv, el) {
         };
     });
 
-    // 2. События Google Календаря (если календарь отмечен как «Событие»)
+    // 2. События CreatorHub (если источник 'creatorhub' включён как «Событие»)
+    const creatorHubEvents = [];
+    if (todoCalendarEventSources.has('creatorhub')) {
+        const chMap = new Map();
+        todoCreatorHubChannels.forEach(c => {
+            if (c && c.id) chMap.set(String(c.id), c.name || '');
+        });
+        todoCreatorHubVideos.forEach(v => {
+            if (!v || v.deleted || v.status === 'trash' || !v.publishDate) return;
+            const vDate = String(v.publishDate).slice(0, 10);
+            if (vDate !== targetDateStr) return;
+            const chName = v.channelId ? (chMap.get(String(v.channelId)) || '') : '';
+            const videoTitle = v.title || 'Без названия';
+            creatorHubEvents.push({
+                id: `creatorhub_${v.id}`,
+                title: chName ? `Публикация видео - ${videoTitle} (${chName})` : `Публикация видео - ${videoTitle}`,
+                timeLabel: 'Весь день',
+                sortKey: '00:00',
+                color: '#7c3aed',
+                sourceName: 'CreatorHub',
+                isGCal: false
+            });
+        });
+    }
+
+    // 3. События Google Календаря (если календарь отмечен как «Событие»)
     if (currentUid && !gcalEventsByDateCache.has(targetDateStr) && !gcalEventsFetchingDates.has(targetDateStr)) {
         fetchGCalEventsForDate(targetDateStr);
     }
     const gcalEvents = gcalEventsByDateCache.get(targetDateStr) || [];
 
-    const allEvents = [...todoEvents, ...gcalEvents];
+    const allEvents = [...todoEvents, ...creatorHubEvents, ...gcalEvents];
     allEvents.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
 
     const header = document.createElement('div');

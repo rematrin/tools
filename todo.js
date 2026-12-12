@@ -16079,6 +16079,10 @@ async function loadGCalConfig() {
                 calendarEventSources = new Set(data.calendar_event_sources);
                 localStorage.setItem('todo_calendar_event_sources', JSON.stringify(data.calendar_event_sources));
             }
+            if (Array.isArray(data.channels)) {
+                creatorHubChannels = data.channels;
+                try { localStorage.setItem('creatorhub_channels', JSON.stringify(data.channels)); } catch (e) {}
+            }
 
             localStorage.setItem('gcal_show_events', gcalShowEvents);
             localStorage.setItem('gcal_sync_tasks', gcalSyncTasks);
@@ -20992,6 +20996,81 @@ try {
 } catch (e) {
     calendarEventSources = new Set();
 }
+if (!localStorage.getItem('todo_creatorhub_event_default_set')) {
+    calendarEventSources.add('creatorhub');
+    try {
+        localStorage.setItem('todo_calendar_event_sources', JSON.stringify(Array.from(calendarEventSources)));
+        localStorage.setItem('todo_creatorhub_event_default_set', 'true');
+    } catch (e) {}
+}
+
+// === CREATORHUB INTEGRATION FOR CALENDAR ===
+let creatorHubVideos = [];
+let creatorHubChannels = [];
+let unsubscribeCreatorHubVideos = null;
+let subscribedCreatorHubUid = null;
+
+try {
+    const savedCh = JSON.parse(localStorage.getItem('creatorhub_channels') || '[]');
+    if (Array.isArray(savedCh)) creatorHubChannels = savedCh;
+} catch (e) {}
+
+function ensureCreatorHubCalendarSync() {
+    if (!currentUid || !db) return;
+    if (subscribedCreatorHubUid === currentUid && unsubscribeCreatorHubVideos) return;
+    if (unsubscribeCreatorHubVideos) {
+        unsubscribeCreatorHubVideos();
+        unsubscribeCreatorHubVideos = null;
+    }
+    subscribedCreatorHubUid = currentUid;
+
+    const qVideos = query(collection(db, 'users', currentUid, 'videos'));
+    unsubscribeCreatorHubVideos = onSnapshot(qVideos, (snap) => {
+        const list = [];
+        snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+        creatorHubVideos = list;
+        if (typeof currentRoute !== 'undefined' && currentRoute === 'calendar') {
+            renderCalendarView();
+        }
+    }, (err) => console.error('CreatorHub videos sync error:', err));
+}
+
+function getCreatorHubCalendarEvents() {
+    const channelMap = new Map();
+    creatorHubChannels.forEach(ch => {
+        if (ch && ch.id) channelMap.set(String(ch.id), ch.name || '');
+    });
+
+    const events = [];
+    creatorHubVideos.forEach(v => {
+        if (!v || v.deleted || v.status === 'trash' || !v.publishDate) return;
+        const dateStr = String(v.publishDate).slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return;
+
+        // Exclusive end date for all-day event (next day)
+        const dObj = new Date(dateStr + 'T00:00:00');
+        dObj.setDate(dObj.getDate() + 1);
+        const endDateStr = `${dObj.getFullYear()}-${String(dObj.getMonth() + 1).padStart(2, '0')}-${String(dObj.getDate()).padStart(2, '0')}`;
+
+        const chName = v.channelId ? (channelMap.get(String(v.channelId)) || '') : '';
+        const videoTitle = v.title || 'Без названия';
+        const summary = chName
+            ? `Публикация видео - ${videoTitle} (${chName})`
+            : `Публикация видео - ${videoTitle}`;
+
+        events.push({
+            id: `creatorhub_${v.id}`,
+            summary,
+            start: { date: dateStr },
+            end: { date: endDateStr },
+            calendarId: 'creatorhub',
+            calendarColor: '#7c3aed',
+            calendarName: 'CreatorHub',
+            isCreatorHub: true
+        });
+    });
+    return events;
+}
 
 function isSourceEvent(sourceId) {
     if (!sourceId) return false;
@@ -21344,6 +21423,15 @@ function renderCalendarCategoriesLists() {
         renderCalendarView();
     }));
 
+    // CreatorHub
+    const isCreatorHubEvent = isSourceEvent('creatorhub');
+    projListEl.appendChild(createCategoryRow('creatorhub', 'CreatorHub', '#7c3aed', isCreatorHubEvent, (isEv) => {
+        if (isEv) calendarEventSources.add('creatorhub');
+        else calendarEventSources.delete('creatorhub');
+        saveCalendarEventSources();
+        renderCalendarView();
+    }));
+
     // Projects: User projects
     projectsList.forEach(proj => {
         const isEvent = isSourceEvent(proj.id);
@@ -21530,6 +21618,22 @@ function renderCalendarProjectFilters() {
         } else {
             calendarSelectedProjects.clear();
             calendarSelectedProjects.add('all');
+        }
+        renderCalendarView();
+    }));
+
+    // Item: CreatorHub
+    const isCreatorHubChecked = isAllChecked || calendarSelectedProjects.has('creatorhub');
+    listEl.appendChild(createFilterItem('CreatorHub', '#7c3aed', isCreatorHubChecked, () => {
+        if (calendarSelectedProjects.has('all')) {
+            calendarSelectedProjects.clear();
+            calendarSelectedProjects.add('gcal');
+            calendarSelectedProjects.add('inbox');
+            projectsList.forEach(p => calendarSelectedProjects.add(p.id));
+        } else if (calendarSelectedProjects.has('creatorhub')) {
+            calendarSelectedProjects.delete('creatorhub');
+        } else {
+            calendarSelectedProjects.add('creatorhub');
         }
         renderCalendarView();
     }));
@@ -21815,7 +21919,9 @@ async function renderCalendarView() {
     }
 
     // Fetch Google Calendar Events if Google Calendar filter is checked
+    ensureCreatorHubCalendarSync();
     const isGCalVisible = calendarSelectedProjects.has('all') || calendarSelectedProjects.has('gcal');
+    const isCreatorHubVisible = calendarSelectedProjects.has('all') || calendarSelectedProjects.has('creatorhub');
     const rawGCalEvents = await fetchCalendarGCalEvents(range.start, range.end);
 
     // Prevent stale renders if a newer render request was initiated during await
@@ -21829,7 +21935,8 @@ async function renderCalendarView() {
     };
 
     const tasks = allTasks.filter(t => !t.deleted && (!t.completed || calendarShowCompleted) && t.dueDate && isProjectVisible(t));
-    const gcalEvents = isGCalVisible ? rawGCalEvents : [];
+    const creatorHubEvents = isCreatorHubVisible ? getCreatorHubCalendarEvents() : [];
+    const gcalEvents = [...(isGCalVisible ? rawGCalEvents : []), ...creatorHubEvents];
 
     gridContainer.innerHTML = '';
 
@@ -21952,7 +22059,7 @@ function createCalMonthItem(itemObj) {
 
         item.onclick = (e) => {
             e.stopPropagation();
-            openGCalEventPopover(event, item);
+            openGCalEventPopover(event, item, e);
         };
         return item;
     }
@@ -22020,7 +22127,7 @@ function formatGCalEventDateTime(event) {
     return '';
 }
 
-function openGCalEventPopover(event, anchorEl) {
+function openGCalEventPopover(event, anchorEl, clickEvent = null) {
     closeGCalEventPopover();
     if (!event || !anchorEl) return;
 
@@ -22175,8 +22282,21 @@ function openGCalEventPopover(event, anchorEl) {
     document.body.appendChild(popover);
     activeGCalEventPopover = popover;
 
-    // Smart positioning relative to anchorEl
-    const anchorRect = anchorEl.getBoundingClientRect();
+    // Smart positioning relative to anchorEl (with fallback to click coordinates if anchor is detached)
+    let anchorRect = anchorEl.getBoundingClientRect();
+    if (anchorRect.width === 0 && anchorRect.height === 0) {
+        const ev = clickEvent || window.event;
+        if (ev && typeof ev.clientX === 'number' && typeof ev.clientY === 'number') {
+            anchorRect = {
+                left: ev.clientX,
+                right: ev.clientX,
+                top: ev.clientY,
+                bottom: ev.clientY,
+                width: 0,
+                height: 0
+            };
+        }
+    }
     const popoverRect = popover.getBoundingClientRect();
     const width = popoverRect.width || 360;
     const height = popoverRect.height || 220;
@@ -22293,11 +22413,6 @@ function openCalendarDayMorePopover(options) {
 
     const renderItemIntoList = (itemObj) => {
         const itemEl = createCalMonthItem(itemObj);
-        const origClick = itemEl.onclick;
-        itemEl.onclick = (e) => {
-            closeCalendarDayMorePopover();
-            if (origClick) origClick(e);
-        };
         itemsList.appendChild(itemEl);
     };
 
@@ -22352,7 +22467,7 @@ function openCalendarDayMorePopover(options) {
 
     // Слушатели закрытия
     const onOutsideClick = (e) => {
-        if (!popover.contains(e.target) && !e.target.closest('.cal-more-badge')) {
+        if (!popover.contains(e.target) && !e.target.closest('.cal-more-badge') && !e.target.closest('#gcalEventPopover')) {
             closeCalendarDayMorePopover();
         }
     };
@@ -22435,15 +22550,19 @@ async function openCalendarDayModal(dateObj) {
     };
     const dayTasks = allTasks.filter(t => !t.deleted && (!t.completed || calendarShowCompleted) && t.dueDate && isProjectVisible(t));
 
+    ensureCreatorHubCalendarSync();
     const isGCalVisible = calendarSelectedProjects.has('all') || calendarSelectedProjects.has('gcal');
+    const isCreatorHubVisible = calendarSelectedProjects.has('all') || calendarSelectedProjects.has('creatorhub');
     const range = getRangeForCalendarView('day', dateObj);
     const rawGCalEvents = isGCalVisible ? await fetchCalendarGCalEvents(range.start, range.end) : [];
+    const creatorHubEvents = isCreatorHubVisible ? getCreatorHubCalendarEvents() : [];
+    const combinedDayEvents = [...rawGCalEvents, ...creatorHubEvents];
 
     // Проверяем актуальность запроса
     if (!currentDayModalDate || formatIsoDate(currentDayModalDate) !== formatIsoDate(dateObj)) return;
 
     body.innerHTML = '';
-    renderDayView(body, dayTasks, rawGCalEvents, dateObj, {
+    renderDayView(body, dayTasks, combinedDayEvents, dateObj, {
         onTaskScheduleChanged: () => {
             renderTasks(true);
             renderCalendarView();
@@ -22690,7 +22809,7 @@ function createCalWeekAllDayItem(itemObj) {
         item.appendChild(title);
         item.onclick = (e) => {
             e.stopPropagation();
-            openGCalEventPopover(event, item);
+            openGCalEventPopover(event, item, e);
         };
         return item;
     }
@@ -23838,7 +23957,7 @@ function renderDayView(container, tasks, gcalEvents, dateObj, options = {}) {
         `;
         item.onclick = (e) => {
             e.stopPropagation();
-            openGCalEventPopover(event, item);
+            openGCalEventPopover(event, item, e);
         };
 
         dayCol.appendChild(item);

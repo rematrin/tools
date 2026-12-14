@@ -115,7 +115,7 @@ html, body {
 /* === НИЖНЯЯ ПАНЕЛЬ НАВИГАЦИИ (КАК В TODO.HTML) === */
 .game-bottom-nav {
     position: fixed;
-    bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) + 4px));
+    bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 10px));
     left: 16px;
     right: 16px;
     margin: 0 auto;
@@ -1342,7 +1342,7 @@ body.is-reordering * {
     position: fixed;
     right: 18px;
     right: max(18px, calc(50% - (var(--app-max-width) / 2) + 18px));
-    bottom: calc(max(10px, calc(env(safe-area-inset-bottom, 0px) + 4px)) + 76px);
+    bottom: calc(max(10px, calc(env(safe-area-inset-bottom, 0px) - 10px)) + 76px);
     width: 56px;
     height: 56px;
     border-radius: 50%;

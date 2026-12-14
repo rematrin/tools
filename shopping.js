@@ -35,11 +35,17 @@
     let userProducts = [];
     let userCategories = [];
     let userSections = [];
-    let sectionCategoryFilters = {}; // { [sectionId]: categoryId | 'all' }
+    let sectionCategoryFilters = {}; // { [sectionId]: categoryId | 'all' } для «Базы»
+    let shoppingSectionCategoryFilters = {}; // { [sectionId]: categoryId | 'all' } для «Покупок»
     let collapsedSections = new Set();
+    let collapsedShoppingSections = new Set();
     try {
         const savedCollapsed = JSON.parse(localStorage.getItem('shopping_collapsed_sections') || '[]');
         if (Array.isArray(savedCollapsed)) collapsedSections = new Set(savedCollapsed.map(String));
+    } catch (e) { }
+    try {
+        const savedShoppingCollapsed = JSON.parse(localStorage.getItem('shopping_list_collapsed_sections') || '[]');
+        if (Array.isArray(savedShoppingCollapsed)) collapsedShoppingSections = new Set(savedShoppingCollapsed.map(String));
     } catch (e) { }
     let currentUid = null;
     let unsubItems = null;
@@ -1560,8 +1566,127 @@
             if (els.emptyState) els.emptyState.style.display = 'none';
         }
 
-        // Рендер активных товаров
-        els.activeItemsList.innerHTML = active.map(item => renderCard(item, false)).join('');
+        // Рендер активных товаров с группировкой по разделам и авто-фильтрами категорий
+        ensureDefaultSection();
+
+        const getShoppingItemMeta = (item) => {
+            const nameLower = (item.name || '').toLowerCase().trim();
+            const prod = userProducts.find(p =>
+                (item.productId && p.id === item.productId) ||
+                ((p.name || '').toLowerCase().trim() === nameLower)
+            );
+            const rawSecId = (prod && prod.sectionId) ? String(prod.sectionId) : DEFAULT_SECTION_ID;
+            const sectionId = userSections.some(s => String(s.id) === rawSecId) ? rawSecId : DEFAULT_SECTION_ID;
+            const categoryId = (prod && prod.categoryId) ? String(prod.categoryId) : '';
+            return { sectionId, categoryId };
+        };
+
+        const groupedActive = new Map();
+        userSections.forEach(sec => groupedActive.set(String(sec.id), []));
+        active.forEach(item => {
+            const meta = getShoppingItemMeta(item);
+            if (!groupedActive.has(meta.sectionId)) groupedActive.set(meta.sectionId, []);
+            groupedActive.get(meta.sectionId).push({ item, categoryId: meta.categoryId });
+        });
+
+        const activeSectionsHtml = userSections
+            .filter(sec => (groupedActive.get(String(sec.id)) || []).length > 0)
+            .map(sec => {
+                const secId = String(sec.id);
+                const entries = groupedActive.get(secId) || [];
+                const isCollapsed = collapsedShoppingSections.has(secId);
+                const icon = sec.icon || (sec.isMain ? '📦' : '📂');
+                const title = sec.name || (sec.isMain ? 'Основной' : 'Без названия');
+
+                const presentCatIds = new Set(
+                    entries.map(e => e.categoryId).filter(Boolean)
+                );
+                const availableCats = userCategories.filter(c => presentCatIds.has(String(c.id)));
+
+                let activeCatId = shoppingSectionCategoryFilters[secId] || 'all';
+                if (activeCatId !== 'all' && !availableCats.some(c => String(c.id) === String(activeCatId))) {
+                    activeCatId = 'all';
+                    shoppingSectionCategoryFilters[secId] = 'all';
+                }
+
+                const visibleEntries = activeCatId === 'all'
+                    ? entries
+                    : entries.filter(e => String(e.categoryId || '') === String(activeCatId));
+
+                const filtersHtml = availableCats.length > 0 ? `
+                    <div class="catalog-section-filters" data-section-id="${secId}">
+                        ${availableCats.map(cat => {
+                            const catId = String(cat.id);
+                            const catIcon = cat.icon || '🏷️';
+                            const catName = cat.name || 'Без названия';
+                            return `
+                                <button type="button" class="section-filter-pill ${activeCatId === catId ? 'active' : ''}" data-section-id="${secId}" data-category-id="${catId}">
+                                    <span class="section-filter-icon">${escapeHtml(catIcon)}</span>
+                                    <span>${escapeHtml(catName)}</span>
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                ` : '';
+
+                return `
+                    <div class="catalog-section-group ${isCollapsed ? 'collapsed' : ''}" data-section-id="${secId}">
+                        <button type="button" class="catalog-section-header" data-section-id="${secId}" aria-expanded="${!isCollapsed}">
+                            <span class="catalog-section-header-left">
+                                <span class="catalog-section-icon">${escapeHtml(icon)}</span>
+                                <span class="catalog-section-title">${escapeHtml(title)}</span>
+                                <span class="catalog-section-count">${entries.length}</span>
+                            </span>
+                            <svg class="catalog-section-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg>
+                        </button>
+                        ${filtersHtml}
+                        <div class="catalog-section-items">
+                            ${visibleEntries.map(e => renderCard(e.item, false)).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+        els.activeItemsList.innerHTML = activeSectionsHtml;
+
+        // Клики по фильтрам категорий внутри раздела на странице покупок
+        els.activeItemsList.querySelectorAll('.section-filter-pill').forEach(pill => {
+            pill.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const secId = pill.getAttribute('data-section-id');
+                const catId = pill.getAttribute('data-category-id');
+                if (!secId || !catId) return;
+
+                if (shoppingSectionCategoryFilters[secId] === catId) {
+                    shoppingSectionCategoryFilters[secId] = 'all';
+                } else {
+                    shoppingSectionCategoryFilters[secId] = catId;
+                }
+                renderItems();
+            });
+        });
+
+        // Сворачивание / разворачивание разделов на странице покупок
+        els.activeItemsList.querySelectorAll('.catalog-section-header').forEach(headerBtn => {
+            headerBtn.addEventListener('click', () => {
+                const secId = headerBtn.getAttribute('data-section-id');
+                const group = headerBtn.closest('.catalog-section-group');
+                if (!secId || !group) return;
+
+                const nowCollapsed = group.classList.toggle('collapsed');
+                headerBtn.setAttribute('aria-expanded', String(!nowCollapsed));
+                if (nowCollapsed) {
+                    collapsedShoppingSections.add(secId);
+                } else {
+                    collapsedShoppingSections.delete(secId);
+                }
+                try {
+                    localStorage.setItem('shopping_list_collapsed_sections', JSON.stringify(Array.from(collapsedShoppingSections)));
+                } catch (e) { }
+            });
+        });
 
         // Рендер купленных товаров (улетают вниз)
         if (bought.length > 0) {
@@ -3199,6 +3324,8 @@
 
                         if (currentMainTab === 'myProducts') {
                             renderCatalog();
+                        } else if (currentMainTab === 'shoppingList') {
+                            renderItems();
                         }
                     }
 
@@ -3304,6 +3431,8 @@
 
                         if (currentMainTab === 'myProducts') {
                             renderCatalog();
+                        } else if (currentMainTab === 'shoppingList') {
+                            renderItems();
                         }
                     }
 

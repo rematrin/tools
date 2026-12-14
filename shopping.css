@@ -387,7 +387,8 @@ body.dark .section-filter-pill.active {
     line-height: 1;
 }
 
-.products-wrapper.view-grid .catalog-section-items {
+.products-wrapper.view-grid .catalog-section-items,
+.items-wrapper.view-grid .catalog-section-items {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
@@ -395,7 +396,8 @@ body.dark .section-filter-pill.active {
     box-sizing: border-box;
 }
 
-.products-wrapper.view-list .catalog-section-items {
+.products-wrapper.view-list .catalog-section-items,
+.items-wrapper.view-list .catalog-section-items {
     display: flex;
     flex-direction: column;
     gap: 10px;

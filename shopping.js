@@ -30,20 +30,32 @@
     ];
 
     // Глобальное состояние
+    const DEFAULT_SECTION_ID = 'sec_main';
     let shoppingItems = [];
     let userProducts = [];
     let userCategories = [];
+    let userSections = [];
+    let sectionCategoryFilters = {}; // { [sectionId]: categoryId | 'all' }
+    let collapsedSections = new Set();
+    try {
+        const savedCollapsed = JSON.parse(localStorage.getItem('shopping_collapsed_sections') || '[]');
+        if (Array.isArray(savedCollapsed)) collapsedSections = new Set(savedCollapsed.map(String));
+    } catch (e) { }
     let currentUid = null;
     let unsubItems = null;
     let unsubProducts = null;
     let unsubCategories = null;
+    let unsubSections = null;
     let editingCategoryForEmojiId = null;
+    let editingEmojiTargetType = 'category'; // 'category' | 'section'
 
     let currentMainTab = 'shoppingList'; // 'shoppingList', 'myProducts', 'settings', 'trash'
     let currentCategoryFilter = 'all';  // 'all', 'vegetables', 'fruits', 'dairy'
     const _legacyViewMode = localStorage.getItem('shopping_view_mode') || 'list';
     let shoppingListViewMode = localStorage.getItem('shopping_list_view_mode') || _legacyViewMode;
     let myProductsViewMode = localStorage.getItem('shopping_products_view_mode') || _legacyViewMode;
+    let shoppingListSortMode = localStorage.getItem('shopping_list_sort_mode') || 'manual';
+    let myProductsSortMode = localStorage.getItem('shopping_products_sort_mode') || 'manual';
 
     function getViewModeForTab(tab) {
         return tab === 'myProducts' ? myProductsViewMode : shoppingListViewMode;
@@ -72,7 +84,12 @@
             toggleListCropMode: document.getElementById('toggleListCropMode'),
             catalogFilters: document.getElementById('catalogFilters'),
             catalogProductsGrid: document.getElementById('catalogProductsGrid'),
+            sortTogglePill: document.getElementById('sortTogglePill'),
+            sortSliderIndicator: document.getElementById('sortSliderIndicator'),
+            btnSortManual: document.getElementById('btnSortManual'),
+            btnSortAlpha: document.getElementById('btnSortAlpha'),
             viewTogglePill: document.getElementById('viewTogglePill'),
+            viewSliderIndicator: document.getElementById('viewSliderIndicator'),
             btnViewList: document.getElementById('btnViewList'),
             btnViewGrid: document.getElementById('btnViewGrid'),
             activeItemsList: document.getElementById('activeItemsList'),
@@ -152,6 +169,25 @@
             btnConfirmDeleteCancel: document.getElementById('btnConfirmDeleteCancel'),
             btnConfirmDeleteSubmit: document.getElementById('btnConfirmDeleteSubmit'),
 
+            // Выбор раздела в карточке товара
+            productDetailsSectionPicker: document.getElementById('productDetailsSectionPicker'),
+            btnProductSectionDropdown: document.getElementById('btnProductSectionDropdown'),
+            productSectionIcon: document.getElementById('productSectionIcon'),
+            productSectionName: document.getElementById('productSectionName'),
+            productSectionDropdownMenu: document.getElementById('productSectionDropdownMenu'),
+
+            // Выбор категории в карточке товара
+            productDetailsCategoryPicker: document.getElementById('productDetailsCategoryPicker'),
+            btnProductCategoryDropdown: document.getElementById('btnProductCategoryDropdown'),
+            productCategoryIcon: document.getElementById('productCategoryIcon'),
+            productCategoryName: document.getElementById('productCategoryName'),
+            productCategoryDropdownMenu: document.getElementById('productCategoryDropdownMenu'),
+
+            // Пользовательские разделы в настройках
+            settingsSectionsList: document.getElementById('settingsSectionsList'),
+            settingsSectionsCountText: document.getElementById('settingsSectionsCountText'),
+            btnOpenAddSectionModal: document.getElementById('btnOpenAddSectionModal'),
+
             // Пользовательские категории в настройках
             settingsCategoriesList: document.getElementById('settingsCategoriesList'),
             settingsCategoriesCountText: document.getElementById('settingsCategoriesCountText'),
@@ -217,6 +253,7 @@
             if (els.screenTrash) els.screenTrash.style.display = 'block';
 
             if (els.viewTogglePill) els.viewTogglePill.style.display = 'none';
+            if (els.sortTogglePill) els.sortTogglePill.style.display = 'none';
             if (els.btnOpenAddModal) els.btnOpenAddModal.style.display = 'none';
             if (els.catalogFilters) els.catalogFilters.style.display = 'none';
 
@@ -235,9 +272,10 @@
             els.tabMyProducts.classList.remove('active');
             els.tabMyProducts.setAttribute('aria-selected', 'false');
 
-            // Скрываем ползунок в левой плашке
+            // Перемещаем ползунок на 3-ю вкладку («Настройки»)
             if (els.tabsSliderIndicator) {
-                els.tabsSliderIndicator.style.opacity = '0';
+                els.tabsSliderIndicator.style.opacity = '1';
+                els.tabsSliderIndicator.style.transform = 'translateX(200%)';
             }
 
             if (els.screenShoppingList) els.screenShoppingList.style.display = 'none';
@@ -246,6 +284,7 @@
             if (els.screenTrash) els.screenTrash.style.display = 'none';
 
             if (els.viewTogglePill) els.viewTogglePill.style.display = 'none';
+            if (els.sortTogglePill) els.sortTogglePill.style.display = 'none';
             if (els.btnOpenAddModal) els.btnOpenAddModal.style.display = 'none';
             if (els.catalogFilters) els.catalogFilters.style.display = 'none';
 
@@ -277,6 +316,7 @@
             if (els.screenShoppingList) els.screenShoppingList.style.display = 'none';
             if (els.screenMyProducts) els.screenMyProducts.style.display = 'flex';
             if (els.viewTogglePill) els.viewTogglePill.style.display = 'inline-flex';
+            if (els.sortTogglePill) els.sortTogglePill.style.display = 'inline-flex';
             if (els.btnOpenAddModal) els.btnOpenAddModal.style.display = 'grid';
 
             // В настоящем режиме фильтры категорий скрыты — они отображаются только в тестовом режиме (#test)
@@ -285,6 +325,7 @@
             }
 
             applyViewModeUI();
+            applySortModeUI();
             renderCatalog();
         } else {
             els.tabShoppingList.classList.add('active');
@@ -295,9 +336,11 @@
             if (els.screenShoppingList) els.screenShoppingList.style.display = 'flex';
             if (els.screenMyProducts) els.screenMyProducts.style.display = 'none';
             if (els.viewTogglePill) els.viewTogglePill.style.display = 'inline-flex';
+            if (els.sortTogglePill) els.sortTogglePill.style.display = 'inline-flex';
             if (els.btnOpenAddModal) els.btnOpenAddModal.style.display = 'none';
 
             applyViewModeUI();
+            applySortModeUI();
             renderItems();
         }
     }
@@ -376,6 +419,12 @@
 
         // 2. Тема оформления
         const currentTheme = localStorage.getItem('themeMode_shopping') || 'system';
+        const themeModes = ['system', 'light', 'dark'];
+        const themeIdx = Math.max(0, themeModes.indexOf(currentTheme));
+        const themeIndicator = document.getElementById('themeSliderIndicator');
+        if (themeIndicator) {
+            themeIndicator.style.transform = `translateX(${themeIdx * 100}%)`;
+        }
         document.querySelectorAll('.theme-choice-btn').forEach(btn => {
             const mode = btn.dataset.themeMode;
             btn.classList.toggle('active', mode === currentTheme);
@@ -394,8 +443,196 @@
             els.settingsTrashCountText.textContent = `${count} ${word}`;
         }
 
-        // 5. Список пользовательских категорий
+        // 5. Список пользовательских разделов и категорий
+        renderSectionsList();
         renderCategoriesList();
+    }
+
+    // === УПРАВЛЕНИЕ ПОЛЬЗОВАТЕЛЬСКИМИ РАЗДЕЛАМИ В НАСТРОЙКАХ ===
+    function ensureDefaultSection() {
+        if (!Array.isArray(userSections)) userSections = [];
+        let mainSec = userSections.find(s => s && (s.isMain || String(s.id) === DEFAULT_SECTION_ID));
+        if (!mainSec) {
+            mainSec = {
+                id: DEFAULT_SECTION_ID,
+                name: 'Основной',
+                icon: '📦',
+                isMain: true,
+                createdAt: 0,
+                updatedAt: 0
+            };
+            userSections.unshift(mainSec);
+        } else {
+            mainSec.isMain = true;
+            if (!mainSec.name || !String(mainSec.name).trim()) mainSec.name = 'Основной';
+            if (!mainSec.icon) mainSec.icon = '📦';
+            // Держим основной раздел всегда первым
+            const idx = userSections.indexOf(mainSec);
+            if (idx > 0) {
+                userSections.splice(idx, 1);
+                userSections.unshift(mainSec);
+            }
+        }
+        return mainSec;
+    }
+
+    function getSectionCountWord(count) {
+        const c10 = count % 10;
+        const c100 = count % 100;
+        if (c100 >= 11 && c100 <= 19) return `${count} разделов`;
+        if (c10 === 1) return `${count} раздел`;
+        if (c10 >= 2 && c10 <= 4) return `${count} раздела`;
+        return `${count} разделов`;
+    }
+
+    function renderSectionsList() {
+        ensureDefaultSection();
+        const els = getEls();
+        if (els.settingsSectionsCountText) {
+            els.settingsSectionsCountText.textContent = getSectionCountWord(userSections.length);
+        }
+        if (!els.settingsSectionsList) return;
+
+        els.settingsSectionsList.innerHTML = userSections.map(sec => {
+            const isMain = !!(sec.isMain || String(sec.id) === DEFAULT_SECTION_ID);
+            const icon = sec.icon || (isMain ? '📦' : '📂');
+            const actionsHtml = isMain
+                ? `<span class="section-main-badge" title="Основной раздел нельзя удалить">Основной</span>`
+                : `<button type="button" class="btn-cat-action btn-cat-delete" data-section-id="${sec.id}" title="Удалить раздел">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                   </button>`;
+
+            return `
+                <div class="settings-category-row settings-section-row" data-section-id="${sec.id}">
+                    <button type="button" class="category-row-icon-btn" data-section-id="${sec.id}" title="Изменить иконку">
+                        <span class="category-row-icon">${escapeHtml(icon)}</span>
+                    </button>
+                    <div class="category-row-name-wrap">
+                        <input type="text" class="category-inline-name-input section-inline-name-input" data-section-id="${sec.id}" value="${escapeHtml(sec.name || '')}" placeholder="Название раздела" maxlength="40" autocomplete="off">
+                    </div>
+                    <div class="category-row-actions">
+                        ${actionsHtml}
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        els.settingsSectionsList.querySelectorAll('.settings-section-row').forEach(row => {
+            const id = row.getAttribute('data-section-id');
+            const iconBtn = row.querySelector('.category-row-icon-btn');
+            const nameInput = row.querySelector('.section-inline-name-input');
+            const deleteBtn = row.querySelector('.btn-cat-delete');
+
+            if (iconBtn) {
+                iconBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    openEmojiPickerModal(id, 'section');
+                };
+            }
+
+            if (nameInput) {
+                const saveName = () => {
+                    const sec = userSections.find(s => String(s.id) === String(id));
+                    if (!sec) return;
+                    const isMain = !!(sec.isMain || String(sec.id) === DEFAULT_SECTION_ID);
+                    let val = nameInput.value.trim();
+                    if (isMain && !val) {
+                        val = 'Основной';
+                        nameInput.value = val;
+                    }
+                    if (sec.name !== val) {
+                        sec.name = val;
+                        sec.updatedAt = Date.now();
+                        saveLocalCache();
+                        if (!isTestMode() && currentUid && window.db && typeof window.doc === 'function' && typeof window.setDoc === 'function') {
+                            try {
+                                const secRef = window.doc(window.db, 'users', currentUid, 'shopping_sections', String(sec.id));
+                                window.setDoc(secRef, sec, { merge: true });
+                            } catch (e) {
+                                console.warn('[Shopping] Ошибка обновления раздела в Firebase:', e);
+                            }
+                        }
+                    }
+                };
+
+                nameInput.addEventListener('blur', saveName);
+                nameInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        nameInput.blur();
+                    }
+                });
+            }
+
+            if (deleteBtn) {
+                deleteBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    handleDeleteSection(id);
+                };
+            }
+        });
+    }
+
+    function handleCreateSectionInline() {
+        ensureDefaultSection();
+        const newSec = {
+            id: 'sec_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+            name: '',
+            icon: '📂',
+            isMain: false,
+            createdAt: Date.now(),
+            updatedAt: Date.now()
+        };
+        userSections.push(newSec);
+        saveLocalCache();
+
+        if (!isTestMode() && currentUid && window.db && typeof window.doc === 'function' && typeof window.setDoc === 'function') {
+            try {
+                const secRef = window.doc(window.db, 'users', currentUid, 'shopping_sections', newSec.id);
+                window.setDoc(secRef, newSec);
+            } catch (e) {
+                console.warn('[Shopping] Ошибка сохранения раздела в Firebase:', e);
+            }
+        }
+
+        renderSectionsList();
+
+        const inputEl = document.querySelector(`.settings-section-row[data-section-id="${newSec.id}"] .section-inline-name-input`);
+        if (inputEl) {
+            inputEl.focus();
+        }
+    }
+
+    function handleDeleteSection(secId) {
+        const sec = userSections.find(s => String(s.id) === String(secId));
+        if (!sec) return;
+        if (sec.isMain || String(sec.id) === DEFAULT_SECTION_ID) return;
+
+        const secName = sec.name ? `«${sec.name}»` : 'раздел';
+        const mainSec = ensureDefaultSection();
+        const mainSecName = mainSec && mainSec.name ? `«${mainSec.name}»` : '«Основной»';
+        showCustomConfirm(
+            `Удалить раздел?`,
+            `Вы действительно хотите удалить ${secName}? Все товары из него будут перемещены в раздел ${mainSecName}.`,
+            `Удалить`,
+            () => {
+                userSections = userSections.filter(s => String(s.id) !== String(secId));
+                ensureDefaultSection();
+                saveLocalCache();
+                renderSectionsList();
+
+                if (!isTestMode() && currentUid && window.db && typeof window.doc === 'function' && typeof window.deleteDoc === 'function') {
+                    try {
+                        const secRef = window.doc(window.db, 'users', currentUid, 'shopping_sections', String(secId));
+                        window.deleteDoc(secRef);
+                    } catch (e) {
+                        console.warn('[Shopping] Ошибка удаления раздела в Firebase:', e);
+                    }
+                }
+            }
+        );
     }
 
     // === УПРАВЛЕНИЕ ПОЛЬЗОВАТЕЛЬСКИМИ КАТЕГОРИЯМИ В НАСТРОЙКАХ ===
@@ -526,13 +763,21 @@
         }
     }
 
-    function openEmojiPickerModal(catId) {
+    function openEmojiPickerModal(targetId, targetType = 'category') {
         const els = getEls();
         if (!els.categoryEmojiPickerModal) return;
 
-        editingCategoryForEmojiId = catId;
-        const cat = userCategories.find(c => String(c.id) === String(catId));
-        const currentIcon = (cat ? cat.icon : '🏷️') || '🏷️';
+        editingCategoryForEmojiId = targetId;
+        editingEmojiTargetType = targetType;
+
+        let currentIcon = targetType === 'section' ? '📂' : '🏷️';
+        if (targetType === 'section') {
+            const sec = userSections.find(s => String(s.id) === String(targetId));
+            currentIcon = (sec ? sec.icon : '📂') || '📂';
+        } else {
+            const cat = userCategories.find(c => String(c.id) === String(targetId));
+            currentIcon = (cat ? cat.icon : '🏷️') || '🏷️';
+        }
 
         if (els.categoryEmojiInput) els.categoryEmojiInput.value = currentIcon;
         if (els.categoryIconPreview) els.categoryIconPreview.textContent = currentIcon;
@@ -558,6 +803,7 @@
             }
         }, 250);
         editingCategoryForEmojiId = null;
+        editingEmojiTargetType = 'category';
     }
 
     function applyEmojiToCategory(emoji) {
@@ -565,6 +811,31 @@
             closeEmojiPickerModal();
             return;
         }
+        if (editingEmojiTargetType === 'section') {
+            const sec = userSections.find(s => String(s.id) === String(editingCategoryForEmojiId));
+            if (sec) {
+                sec.icon = emoji || (sec.isMain ? '📦' : '📂');
+                sec.updatedAt = Date.now();
+                saveLocalCache();
+
+                if (!isTestMode() && currentUid && window.db && typeof window.doc === 'function' && typeof window.setDoc === 'function') {
+                    try {
+                        const secRef = window.doc(window.db, 'users', currentUid, 'shopping_sections', String(sec.id));
+                        window.setDoc(secRef, sec, { merge: true });
+                    } catch (e) {
+                        console.warn('[Shopping] Ошибка обновления иконки раздела в Firebase:', e);
+                    }
+                }
+
+                const rowIconEl = document.querySelector(`.settings-section-row[data-section-id="${sec.id}"] .category-row-icon`);
+                if (rowIconEl) {
+                    rowIconEl.textContent = sec.icon;
+                }
+            }
+            closeEmojiPickerModal();
+            return;
+        }
+
         const cat = userCategories.find(c => String(c.id) === String(editingCategoryForEmojiId));
         if (cat) {
             cat.icon = emoji || '🏷️';
@@ -598,7 +869,7 @@
         const catName = cat.name ? `«${cat.name}»` : 'категорию';
         showCustomConfirm(
             `Удалить категорию?`,
-            `Вы действительно хотите удалить ${catName}?`,
+            `Вы действительно хотите удалить ${catName}? Товары из неё не удалятся — они просто останутся без категории.`,
             `Удалить`,
             () => {
                 userCategories = userCategories.filter(c => String(c.id) !== String(catId));
@@ -631,14 +902,14 @@
         let hasMoved = false;
         let rect = null;
 
+        const tabs = ['shoppingList', 'myProducts', 'settings'];
+        const tabEls = [els.tabShoppingList, els.tabMyProducts, els.tabSettings];
+
         function updateHoveredTab(index) {
-            if (index === 1) {
-                els.tabMyProducts.classList.add('active');
-                els.tabShoppingList.classList.remove('active');
-            } else {
-                els.tabShoppingList.classList.add('active');
-                els.tabMyProducts.classList.remove('active');
-            }
+            tabEls.forEach((btn, i) => {
+                if (!btn) return;
+                btn.classList.toggle('active', i === index);
+            });
         }
 
         function onPointerDown(e) {
@@ -671,11 +942,6 @@
                     hasMoved = true;
                     indicator.classList.add('dragging');
                     indicator.style.opacity = '1';
-                    if (els.tabSettings) {
-                        els.tabSettings.classList.remove('active');
-                        els.tabSettings.setAttribute('aria-selected', 'false');
-                    }
-                    if (els.screenSettings) els.screenSettings.style.display = 'none';
                 } else if (deltaY > 6) {
                     isDragging = false;
                     return;
@@ -687,13 +953,14 @@
 
                 currentX = clientX;
                 const touchX = currentX - rect.left;
-                // Ползунок занимает 50% ширины
-                let fraction = (touchX - (rect.width / 4)) / (rect.width / 2);
-                fraction = Math.max(0, Math.min(1, fraction));
+                // Ползунок занимает 1/3 ширины (3 вкладки)
+                const tabWidth = rect.width / 3;
+                let fraction = (touchX - (tabWidth / 2)) / tabWidth;
+                fraction = Math.max(0, Math.min(2, fraction));
 
                 indicator.style.transform = `translateX(${fraction * 100}%)`;
 
-                const hoveredIndex = fraction >= 0.5 ? 1 : 0;
+                const hoveredIndex = Math.max(0, Math.min(2, Math.round(fraction)));
                 updateHoveredTab(hoveredIndex);
             }
         }
@@ -715,8 +982,8 @@
             }
 
             const touchX = currentX - rect.left;
-            const targetTab = touchX >= (rect.width / 2) ? 'myProducts' : 'shoppingList';
-            setMainTab(targetTab);
+            const targetIndex = Math.max(0, Math.min(2, Math.floor((touchX / rect.width) * 3)));
+            setMainTab(tabs[targetIndex]);
 
             // Предотвращаем случайное срабатывание click после драга
             const preventClick = (clickEvent) => {
@@ -794,7 +1061,16 @@
             return;
         }
 
-        els.catalogProductsGrid.innerHTML = items.map(prod => {
+        ensureDefaultSection();
+
+        const getProductSectionId = (prod) => {
+            if (prod && prod.sectionId && userSections.some(s => String(s.id) === String(prod.sectionId))) {
+                return String(prod.sectionId);
+            }
+            return DEFAULT_SECTION_ID;
+        };
+
+        const renderProductCardHtml = (prod) => {
             const actionBtnHtml = `
                 <button class="btn-product-add" type="button" aria-label="Добавить в список">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -843,7 +1119,122 @@
                     </div>
                 `;
             }
-        }).join('');
+        };
+
+        // Группируем товары по разделам
+        const groupedMap = new Map();
+        userSections.forEach(sec => groupedMap.set(String(sec.id), []));
+        items.forEach(prod => {
+            const secId = getProductSectionId(prod);
+            if (!groupedMap.has(secId)) groupedMap.set(secId, []);
+            groupedMap.get(secId).push(prod);
+        });
+
+        const sectionsHtml = userSections
+            .filter(sec => (groupedMap.get(String(sec.id)) || []).length > 0)
+            .map(sec => {
+                const secId = String(sec.id);
+                const secItems = groupedMap.get(secId) || [];
+                const isCollapsed = collapsedSections.has(secId);
+                const icon = sec.icon || (sec.isMain ? '📦' : '📂');
+                const title = sec.name || (sec.isMain ? 'Основной' : 'Без названия');
+
+                // Автоматические фильтры категорий: только те категории, которые реально есть у товаров в этом разделе
+                const presentCatIds = new Set(
+                    secItems
+                        .map(p => p.categoryId ? String(p.categoryId) : '')
+                        .filter(Boolean)
+                );
+                const availableCats = userCategories.filter(c => presentCatIds.has(String(c.id)));
+
+                let activeCatId = sectionCategoryFilters[secId] || 'all';
+                if (activeCatId !== 'all' && !availableCats.some(c => String(c.id) === String(activeCatId))) {
+                    activeCatId = 'all';
+                    sectionCategoryFilters[secId] = 'all';
+                }
+
+                let visibleItems = activeCatId === 'all'
+                    ? secItems.slice()
+                    : secItems.filter(p => String(p.categoryId || '') === String(activeCatId));
+
+                if (myProductsSortMode === 'alpha') {
+                    visibleItems.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ru', { sensitivity: 'base' }));
+                }
+
+                const filtersHtml = availableCats.length > 0 ? `
+                    <div class="catalog-section-filters" data-section-id="${secId}">
+                        ${availableCats.map(cat => {
+                            const catId = String(cat.id);
+                            const catIcon = cat.icon || '🏷️';
+                            const catName = cat.name || 'Без названия';
+                            return `
+                                <button type="button" class="section-filter-pill ${activeCatId === catId ? 'active' : ''}" data-section-id="${secId}" data-category-id="${catId}">
+                                    <span class="section-filter-icon">${escapeHtml(catIcon)}</span>
+                                    <span>${escapeHtml(catName)}</span>
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                ` : '';
+
+                return `
+                    <div class="catalog-section-group ${isCollapsed ? 'collapsed' : ''}" data-section-id="${secId}">
+                        <button type="button" class="catalog-section-header" data-section-id="${secId}" aria-expanded="${!isCollapsed}">
+                            <span class="catalog-section-header-left">
+                                <span class="catalog-section-icon">${escapeHtml(icon)}</span>
+                                <span class="catalog-section-title">${escapeHtml(title)}</span>
+                                <span class="catalog-section-count">${secItems.length}</span>
+                            </span>
+                            <svg class="catalog-section-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg>
+                        </button>
+                        ${filtersHtml}
+                        <div class="catalog-section-items">
+                            ${visibleItems.map(renderProductCardHtml).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+        els.catalogProductsGrid.innerHTML = sectionsHtml;
+
+        // Клики по фильтрам категорий внутри раздела
+        els.catalogProductsGrid.querySelectorAll('.section-filter-pill').forEach(pill => {
+            pill.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const secId = pill.getAttribute('data-section-id');
+                const catId = pill.getAttribute('data-category-id');
+                if (!secId || !catId) return;
+
+                if (catId !== 'all' && sectionCategoryFilters[secId] === catId) {
+                    sectionCategoryFilters[secId] = 'all';
+                } else {
+                    sectionCategoryFilters[secId] = catId;
+                }
+                renderCatalog();
+            });
+        });
+
+        // Сворачивание / разворачивание разделов
+        els.catalogProductsGrid.querySelectorAll('.catalog-section-header').forEach(headerBtn => {
+            headerBtn.addEventListener('click', () => {
+                const secId = headerBtn.getAttribute('data-section-id');
+                const group = headerBtn.closest('.catalog-section-group');
+                if (!secId || !group) return;
+
+                const nowCollapsed = group.classList.toggle('collapsed');
+                headerBtn.setAttribute('aria-expanded', String(!nowCollapsed));
+                if (nowCollapsed) {
+                    collapsedSections.add(secId);
+                } else {
+                    collapsedSections.delete(secId);
+                }
+                try {
+                    localStorage.setItem('shopping_collapsed_sections', JSON.stringify(Array.from(collapsedSections)));
+                } catch (e) { }
+            });
+        });
 
         // Клики по кнопкам добавления в каталог с двухфазной анимацией исчезновения и слайда карточек
         els.catalogProductsGrid.querySelectorAll('.btn-product-add').forEach(btn => {
@@ -1017,10 +1408,48 @@
     }
 
     // === ПЕРЕКЛЮЧЕНИЕ РЕЖИМА СЕТКА / СПИСОК (НЕЗАВИСИМО ДЛЯ КАЖДОЙ ВКЛАДКИ) ===
+    function applySortModeUI() {
+        const els = getEls();
+        const mode = (currentMainTab === 'myProducts') ? myProductsSortMode : shoppingListSortMode;
+        if (els.sortSliderIndicator) {
+            els.sortSliderIndicator.style.transform = (mode === 'alpha') ? 'translateX(100%)' : 'translateX(0%)';
+        }
+        if (els.btnSortManual && els.btnSortAlpha) {
+            if (mode === 'alpha') {
+                els.btnSortAlpha.classList.add('active');
+                els.btnSortAlpha.setAttribute('aria-selected', 'true');
+                els.btnSortManual.classList.remove('active');
+                els.btnSortManual.setAttribute('aria-selected', 'false');
+            } else {
+                els.btnSortManual.classList.add('active');
+                els.btnSortManual.setAttribute('aria-selected', 'true');
+                els.btnSortAlpha.classList.remove('active');
+                els.btnSortAlpha.setAttribute('aria-selected', 'false');
+            }
+        }
+    }
+
+    function setSortMode(mode) {
+        if (currentMainTab === 'myProducts') {
+            myProductsSortMode = mode;
+            localStorage.setItem('shopping_products_sort_mode', mode);
+            applySortModeUI();
+            renderCatalog();
+        } else {
+            shoppingListSortMode = mode;
+            localStorage.setItem('shopping_list_sort_mode', mode);
+            applySortModeUI();
+            renderItems();
+        }
+    }
+
     function applyViewModeUI() {
         const els = getEls();
         const activeMode = getViewModeForTab(currentMainTab);
 
+        if (els.viewSliderIndicator) {
+            els.viewSliderIndicator.style.transform = (activeMode === 'grid') ? 'translateX(100%)' : 'translateX(0%)';
+        }
         if (els.btnViewList && els.btnViewGrid) {
             if (activeMode === 'grid') {
                 els.btnViewGrid.classList.add('active');
@@ -1115,6 +1544,9 @@
         if (!els.activeItemsList || !els.boughtItemsList) return;
 
         const active = shoppingItems.filter(i => !i.completed);
+        if (shoppingListSortMode === 'alpha') {
+            active.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ru', { sensitivity: 'base' }));
+        }
         const bought = shoppingItems.filter(i => i.completed);
 
         // Если товаров вообще нет (в обычном режиме) — показываем пустое состояние
@@ -2389,6 +2821,11 @@
             return;
         }
 
+        const numericOrders = userProducts
+            .map(p => (typeof p.order === 'number' ? p.order : null))
+            .filter(o => o !== null);
+        const minOrder = numericOrders.length > 0 ? Math.min(...numericOrders) : 0;
+
         const newProd = {
             id: 'prod_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
             name: cleanName,
@@ -2397,7 +2834,7 @@
             deleted: false,
             createdAt: Date.now(),
             updatedAt: Date.now(),
-            order: userProducts.length
+            order: minOrder - 1
         };
 
         userProducts.unshift(newProd);
@@ -2495,6 +2932,15 @@
             userCategories = [];
         }
 
+        try {
+            const cachedSecs = localStorage.getItem('shopping_sections_cache');
+            userSections = cachedSecs ? JSON.parse(cachedSecs) : [];
+            if (!Array.isArray(userSections)) userSections = [];
+        } catch (e) {
+            userSections = [];
+        }
+        ensureDefaultSection();
+
         if (currentMainTab === 'myProducts') {
             renderCatalog();
         } else if (currentMainTab === 'settings') {
@@ -2512,6 +2958,7 @@
             localStorage.setItem('shopping_items_cache', JSON.stringify(shoppingItems));
             localStorage.setItem('shopping_products_cache', JSON.stringify(userProducts));
             localStorage.setItem('shopping_categories_cache', JSON.stringify(userCategories));
+            localStorage.setItem('shopping_sections_cache', JSON.stringify(userSections));
         } catch (e) { }
     }
 
@@ -2521,6 +2968,7 @@
         if (unsubItems) unsubItems();
         if (unsubProducts) unsubProducts();
         if (unsubCategories) unsubCategories();
+        if (unsubSections) unsubSections();
 
         try {
             if (typeof window.collection === 'function' && typeof window.onSnapshot === 'function') {
@@ -2610,6 +3058,44 @@
                 }, (err) => {
                     console.error('[Shopping] Ошибка подписки на категории Firestore:', err);
                 });
+
+                // Подписка на пользовательские разделы в Firestore
+                const secsColRef = window.collection(window.db, 'users', uid, 'shopping_sections');
+                unsubSections = window.onSnapshot(secsColRef, (snapshot) => {
+                    if (isTestMode()) return;
+                    const loaded = [];
+                    snapshot.forEach(docSnap => {
+                        const data = docSnap.data();
+                        if (data && typeof data === 'object') {
+                            const id = String(docSnap.id);
+                            const isMain = !!(data.isMain || id === DEFAULT_SECTION_ID);
+                            loaded.push({
+                                ...data,
+                                id,
+                                name: data.name || (isMain ? 'Основной' : ''),
+                                icon: data.icon || (isMain ? '📦' : '📂'),
+                                isMain
+                            });
+                        }
+                    });
+
+                    loaded.sort((a, b) => {
+                        if (a.isMain && !b.isMain) return -1;
+                        if (!a.isMain && b.isMain) return 1;
+                        return (a.createdAt || 0) - (b.createdAt || 0);
+                    });
+                    userSections = loaded;
+                    ensureDefaultSection();
+                    saveLocalCache();
+
+                    const activeEl = document.activeElement;
+                    const isEditingSectionInput = activeEl && activeEl.classList && activeEl.classList.contains('section-inline-name-input');
+                    if (currentMainTab === 'settings' && !isEditingSectionInput) {
+                        renderSectionsList();
+                    }
+                }, (err) => {
+                    console.error('[Shopping] Ошибка подписки на разделы Firestore:', err);
+                });
             }
         } catch (e) {
             console.warn('[Shopping] Firebase недоступен:', e);
@@ -2635,11 +3121,209 @@
         el.style.height = el.scrollHeight + 'px';
     }
 
+    function closeProductSectionDropdown() {
+        const els = getEls();
+        if (els.productDetailsSectionPicker) {
+            els.productDetailsSectionPicker.classList.remove('open');
+        }
+        if (els.btnProductSectionDropdown) {
+            els.btnProductSectionDropdown.setAttribute('aria-expanded', 'false');
+        }
+        if (els.productSectionDropdownMenu) {
+            els.productSectionDropdownMenu.style.display = 'none';
+        }
+    }
+
+    function renderProductSectionPicker(prod) {
+        ensureDefaultSection();
+        const els = getEls();
+        if (!els.productDetailsSectionPicker || !prod) return;
+
+        const currentSecId = (prod.sectionId && userSections.some(s => String(s.id) === String(prod.sectionId)))
+            ? String(prod.sectionId)
+            : DEFAULT_SECTION_ID;
+        const currentSec = userSections.find(s => String(s.id) === currentSecId) || userSections[0];
+
+        if (els.productSectionIcon) {
+            els.productSectionIcon.textContent = (currentSec && currentSec.icon) ? currentSec.icon : '📦';
+        }
+        if (els.productSectionName) {
+            els.productSectionName.textContent = (currentSec && currentSec.name) ? currentSec.name : 'Основной';
+        }
+
+        if (els.productSectionDropdownMenu) {
+            els.productSectionDropdownMenu.innerHTML = userSections.map(sec => {
+                const secId = String(sec.id);
+                const isActive = secId === currentSecId;
+                const icon = sec.icon || (sec.isMain ? '📦' : '📂');
+                const title = sec.name || (sec.isMain ? 'Основной' : 'Без названия');
+                return `
+                    <button type="button" class="section-dropdown-option ${isActive ? 'active' : ''}" data-section-id="${secId}" role="option" aria-selected="${isActive}">
+                        <span class="section-dropdown-option-left">
+                            <span>${escapeHtml(icon)}</span>
+                            <span class="section-dropdown-option-name">${escapeHtml(title)}</span>
+                        </span>
+                        ${isActive ? `
+                            <svg class="section-dropdown-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                        ` : ''}
+                    </button>
+                `;
+            }).join('');
+
+            els.productSectionDropdownMenu.querySelectorAll('.section-dropdown-option').forEach(optBtn => {
+                optBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    const newSecId = optBtn.getAttribute('data-section-id');
+                    if (!newSecId || !currentDetailsProductId) return;
+                    const targetProd = userProducts.find(p => p.id === currentDetailsProductId);
+                    if (!targetProd) return;
+
+                    if (String(targetProd.sectionId || DEFAULT_SECTION_ID) !== newSecId) {
+                        targetProd.sectionId = newSecId;
+                        targetProd.updatedAt = Date.now();
+                        saveLocalCache();
+
+                        if (!isTestMode() && currentUid && window.db && typeof window.doc === 'function' && typeof window.updateDoc === 'function') {
+                            try {
+                                const prodRef = window.doc(window.db, 'users', currentUid, 'shopping_products', targetProd.id);
+                                window.updateDoc(prodRef, {
+                                    sectionId: targetProd.sectionId,
+                                    updatedAt: targetProd.updatedAt
+                                });
+                            } catch (err) {
+                                console.warn('[Shopping] Ошибка обновления раздела товара в Firebase:', err);
+                            }
+                        }
+
+                        if (currentMainTab === 'myProducts') {
+                            renderCatalog();
+                        }
+                    }
+
+                    renderProductSectionPicker(targetProd);
+                    closeProductSectionDropdown();
+                };
+            });
+        }
+    }
+
+    function closeProductCategoryDropdown() {
+        const els = getEls();
+        if (els.productDetailsCategoryPicker) {
+            els.productDetailsCategoryPicker.classList.remove('open');
+        }
+        if (els.btnProductCategoryDropdown) {
+            els.btnProductCategoryDropdown.setAttribute('aria-expanded', 'false');
+        }
+        if (els.productCategoryDropdownMenu) {
+            els.productCategoryDropdownMenu.style.display = 'none';
+        }
+    }
+
+    function renderProductCategoryPicker(prod) {
+        const els = getEls();
+        if (!els.productDetailsCategoryPicker || !prod) return;
+
+        const currentCatId = (prod.categoryId && userCategories.some(c => String(c.id) === String(prod.categoryId)))
+            ? String(prod.categoryId)
+            : '';
+        const currentCat = currentCatId ? userCategories.find(c => String(c.id) === currentCatId) : null;
+
+        if (els.productCategoryIcon) {
+            els.productCategoryIcon.textContent = currentCat ? (currentCat.icon || '🏷️') : '—';
+        }
+        if (els.productCategoryName) {
+            els.productCategoryName.textContent = currentCat ? (currentCat.name || 'Без названия') : 'Без категории';
+        }
+
+        if (els.productCategoryDropdownMenu) {
+            const noneActive = !currentCatId;
+            const noneOptionHtml = `
+                <button type="button" class="section-dropdown-option ${noneActive ? 'active' : ''}" data-category-id="" role="option" aria-selected="${noneActive}">
+                    <span class="section-dropdown-option-left">
+                        <span>—</span>
+                        <span class="section-dropdown-option-name">Без категории</span>
+                    </span>
+                    ${noneActive ? `
+                        <svg class="section-dropdown-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                    ` : ''}
+                </button>
+            `;
+
+            const catsOptionsHtml = userCategories.map(cat => {
+                const catId = String(cat.id);
+                const isActive = catId === currentCatId;
+                const icon = cat.icon || '🏷️';
+                const title = cat.name || 'Без названия';
+                return `
+                    <button type="button" class="section-dropdown-option ${isActive ? 'active' : ''}" data-category-id="${catId}" role="option" aria-selected="${isActive}">
+                        <span class="section-dropdown-option-left">
+                            <span>${escapeHtml(icon)}</span>
+                            <span class="section-dropdown-option-name">${escapeHtml(title)}</span>
+                        </span>
+                        ${isActive ? `
+                            <svg class="section-dropdown-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                        ` : ''}
+                    </button>
+                `;
+            }).join('');
+
+            els.productCategoryDropdownMenu.innerHTML = noneOptionHtml + catsOptionsHtml;
+
+            els.productCategoryDropdownMenu.querySelectorAll('.section-dropdown-option').forEach(optBtn => {
+                optBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    const newCatId = optBtn.getAttribute('data-category-id') || null;
+                    if (!currentDetailsProductId) return;
+                    const targetProd = userProducts.find(p => p.id === currentDetailsProductId);
+                    if (!targetProd) return;
+
+                    const prevCatId = targetProd.categoryId ? String(targetProd.categoryId) : null;
+                    if (prevCatId !== newCatId) {
+                        targetProd.categoryId = newCatId;
+                        targetProd.updatedAt = Date.now();
+                        saveLocalCache();
+
+                        if (!isTestMode() && currentUid && window.db && typeof window.doc === 'function' && typeof window.updateDoc === 'function') {
+                            try {
+                                const prodRef = window.doc(window.db, 'users', currentUid, 'shopping_products', targetProd.id);
+                                window.updateDoc(prodRef, {
+                                    categoryId: targetProd.categoryId,
+                                    updatedAt: targetProd.updatedAt
+                                });
+                            } catch (err) {
+                                console.warn('[Shopping] Ошибка обновления категории товара в Firebase:', err);
+                            }
+                        }
+
+                        if (currentMainTab === 'myProducts') {
+                            renderCatalog();
+                        }
+                    }
+
+                    renderProductCategoryPicker(targetProd);
+                    closeProductCategoryDropdown();
+                };
+            });
+        }
+    }
+
     function openProductDetailsModal(prod) {
         if (!prod) return;
         currentDetailsProductId = prod.id;
         const els = getEls();
         if (!els.productDetailsModal) return;
+
+        closeProductSectionDropdown();
+        closeProductCategoryDropdown();
+        renderProductSectionPicker(prod);
+        renderProductCategoryPicker(prod);
 
         if (els.modalProductTitleDisplay) {
             els.modalProductTitleDisplay.textContent = prod.name;
@@ -2685,6 +3369,8 @@
     function closeProductDetailsModal() {
         const els = getEls();
         closeEditImageModal();
+        closeProductSectionDropdown();
+        closeProductCategoryDropdown();
         if (!els.productDetailsModal) return;
         els.productDetailsModal.classList.remove('active');
         if (els.productActionsDropdown) {
@@ -3420,20 +4106,116 @@
             };
         }
 
-        // Переключение тем в настройках
-        document.querySelectorAll('.theme-choice-btn').forEach(btn => {
-            btn.onclick = () => {
-                const mode = btn.dataset.themeMode;
-                if (window.setTheme) {
-                    window.setTheme(mode);
-                } else {
-                    localStorage.setItem('themeMode_shopping', mode);
-                    document.body.classList.toggle('dark', mode === 'dark');
-                }
-                document.querySelectorAll('.theme-choice-btn').forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-            };
+        // Переключение тем в настройках (клик + перетаскивание ползунка пальцем/мышью)
+        const themeModesList = ['system', 'light', 'dark'];
+        const themeBtns = Array.from(document.querySelectorAll('.theme-choice-btn'));
+        const themeSelectorEl = document.getElementById('settingsThemeSelector');
+        const themeIndicatorEl = document.getElementById('themeSliderIndicator');
+
+        function applyThemeChoice(mode) {
+            if (window.setTheme) {
+                window.setTheme(mode);
+            } else {
+                localStorage.setItem('themeMode_shopping', mode);
+                document.body.classList.toggle('dark', mode === 'dark');
+            }
+            const idx = Math.max(0, themeModesList.indexOf(mode));
+            if (themeIndicatorEl) {
+                themeIndicatorEl.style.transform = `translateX(${idx * 100}%)`;
+            }
+            themeBtns.forEach(b => b.classList.toggle('active', b.dataset.themeMode === mode));
+        }
+
+        themeBtns.forEach(btn => {
+            btn.onclick = () => applyThemeChoice(btn.dataset.themeMode);
         });
+
+        if (themeSelectorEl && themeIndicatorEl && themeBtns.length === 3) {
+            let isDragging = false;
+            let startX = 0;
+            let startY = 0;
+            let currentX = 0;
+            let hasMoved = false;
+            let rect = null;
+
+            function onThemeDown(e) {
+                if (e.type === 'pointerdown' && e.pointerType === 'touch') return;
+                if (e.button && e.button !== 0) return;
+                rect = themeSelectorEl.getBoundingClientRect();
+                if (!rect || !rect.width) return;
+                isDragging = true;
+                hasMoved = false;
+                const cx = e.touches ? e.touches[0].clientX : e.clientX;
+                const cy = e.touches ? e.touches[0].clientY : e.clientY;
+                startX = cx;
+                startY = cy;
+                currentX = cx;
+            }
+
+            function onThemeMove(e) {
+                if (!isDragging) return;
+                const cx = e.touches ? e.touches[0].clientX : e.clientX;
+                const cy = e.touches ? e.touches[0].clientY : e.clientY;
+                const dx = Math.abs(cx - startX);
+                const dy = Math.abs(cy - startY);
+
+                if (!hasMoved) {
+                    if (dx > 4 && dx >= dy) {
+                        hasMoved = true;
+                        themeIndicatorEl.classList.add('dragging');
+                    } else if (dy > 6) {
+                        isDragging = false;
+                        return;
+                    }
+                }
+
+                if (hasMoved) {
+                    if (e.cancelable) e.preventDefault();
+                    currentX = cx;
+                    const touchX = currentX - rect.left;
+                    const tabW = rect.width / 3;
+                    let fraction = (touchX - (tabW / 2)) / tabW;
+                    fraction = Math.max(0, Math.min(2, fraction));
+                    themeIndicatorEl.style.transform = `translateX(${fraction * 100}%)`;
+
+                    const hovered = Math.max(0, Math.min(2, Math.round(fraction)));
+                    themeBtns.forEach((b, i) => b.classList.toggle('active', i === hovered));
+                }
+            }
+
+            function onThemeEnd() {
+                if (!isDragging) return;
+                isDragging = false;
+                if (!hasMoved) return;
+
+                themeIndicatorEl.classList.remove('dragging');
+                if (!rect || !rect.width) {
+                    applyThemeChoice(localStorage.getItem('themeMode_shopping') || 'system');
+                    return;
+                }
+                const touchX = currentX - rect.left;
+                const targetIdx = Math.max(0, Math.min(2, Math.floor((touchX / rect.width) * 3)));
+                applyThemeChoice(themeModesList[targetIdx]);
+
+                const preventClick = (ev) => {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    window.removeEventListener('click', preventClick, true);
+                };
+                window.addEventListener('click', preventClick, true);
+                setTimeout(() => window.removeEventListener('click', preventClick, true), 100);
+            }
+
+            themeSelectorEl.addEventListener('touchstart', onThemeDown, { passive: true });
+            window.addEventListener('touchmove', onThemeMove, { passive: false });
+            window.addEventListener('touchend', onThemeEnd);
+            window.addEventListener('touchcancel', onThemeEnd);
+
+            themeSelectorEl.addEventListener('pointerdown', onThemeDown);
+            window.addEventListener('pointermove', onThemeMove);
+            window.addEventListener('pointerup', onThemeEnd);
+            window.addEventListener('pointercancel', onThemeEnd);
+        }
 
         // Применяем сохраненный режим кропа картинок в списке
         applyListCropMode(localStorage.getItem('shopping_list_crop_mode') === 'edge');
@@ -3458,6 +4240,13 @@
         }
 
         // Переключатель вида (Список / Сетка)
+        if (els.btnSortManual) {
+            els.btnSortManual.onclick = () => setSortMode('manual');
+        }
+        if (els.btnSortAlpha) {
+            els.btnSortAlpha.onclick = () => setSortMode('alpha');
+        }
+
         if (els.btnViewList) {
             els.btnViewList.onclick = () => setViewMode('list');
         }
@@ -3607,6 +4396,8 @@
             if (e.key === 'Escape') {
                 hideCustomConfirm();
                 closeEditImageModal();
+        closeProductSectionDropdown();
+        closeProductCategoryDropdown();
                 closeAddModal();
                 closeProductModal();
                 closeProductDetailsModal();
@@ -3760,6 +4551,8 @@
                 }
 
                 closeEditImageModal();
+        closeProductSectionDropdown();
+        closeProductCategoryDropdown();
                 showItemCompletedToast({ name: 'Изображение обновлено' });
             };
         }
@@ -3809,6 +4602,8 @@
                 }
 
                 closeEditImageModal();
+        closeProductSectionDropdown();
+        closeProductCategoryDropdown();
                 showItemCompletedToast({ name: 'Изображение удалено' });
             };
         }
@@ -4004,6 +4799,68 @@
             };
         }
 
+        // Кастомный дропдаун выбора раздела в карточке товара
+        if (els.btnProductSectionDropdown) {
+            els.btnProductSectionDropdown.onclick = (e) => {
+                e.stopPropagation();
+                if (!els.productDetailsSectionPicker || !els.productSectionDropdownMenu) return;
+                const isOpen = els.productDetailsSectionPicker.classList.contains('open');
+                closeProductCategoryDropdown();
+                if (isOpen) {
+                    closeProductSectionDropdown();
+                } else {
+                    if (currentDetailsProductId) {
+                        const prod = userProducts.find(p => p.id === currentDetailsProductId);
+                        if (prod) renderProductSectionPicker(prod);
+                    }
+                    els.productDetailsSectionPicker.classList.add('open');
+                    els.btnProductSectionDropdown.setAttribute('aria-expanded', 'true');
+                    els.productSectionDropdownMenu.style.display = 'flex';
+                }
+            };
+        }
+
+        // Кастомный дропдаун выбора категории в карточке товара
+        if (els.btnProductCategoryDropdown) {
+            els.btnProductCategoryDropdown.onclick = (e) => {
+                e.stopPropagation();
+                if (!els.productDetailsCategoryPicker || !els.productCategoryDropdownMenu) return;
+                const isOpen = els.productDetailsCategoryPicker.classList.contains('open');
+                closeProductSectionDropdown();
+                if (isOpen) {
+                    closeProductCategoryDropdown();
+                } else {
+                    if (currentDetailsProductId) {
+                        const prod = userProducts.find(p => p.id === currentDetailsProductId);
+                        if (prod) renderProductCategoryPicker(prod);
+                    }
+                    els.productDetailsCategoryPicker.classList.add('open');
+                    els.btnProductCategoryDropdown.setAttribute('aria-expanded', 'true');
+                    els.productCategoryDropdownMenu.style.display = 'flex';
+                }
+            };
+        }
+
+        document.addEventListener('click', (e) => {
+            if (els.productDetailsSectionPicker && els.productDetailsSectionPicker.classList.contains('open')) {
+                if (!els.productDetailsSectionPicker.contains(e.target)) {
+                    closeProductSectionDropdown();
+                }
+            }
+            if (els.productDetailsCategoryPicker && els.productDetailsCategoryPicker.classList.contains('open')) {
+                if (!els.productDetailsCategoryPicker.contains(e.target)) {
+                    closeProductCategoryDropdown();
+                }
+            }
+        });
+
+        // Кнопка "+ Создать" в настройках разделов (инлайн создание)
+        if (els.btnOpenAddSectionModal) {
+            els.btnOpenAddSectionModal.onclick = () => {
+                handleCreateSectionInline();
+            };
+        }
+
         // Кнопка "+ Создать" в настройках категорий (инлайн создание без модалки)
         if (els.btnOpenAddCategoryModal) {
             els.btnOpenAddCategoryModal.onclick = () => {
@@ -4062,6 +4919,113 @@
         applyViewModeUI();
         handleRoute();
         initTabsDragGesture();
+
+        // Жест перетаскивания пальцем/мышью для верхних переключателей (Сортировка и Вид)
+        function initPillDragGesture(pill, indicator, btn0, btn1, onSelectIndex, onReset) {
+            if (!pill || !indicator || !btn0 || !btn1) return;
+            let isDragging = false;
+            let startX = 0;
+            let startY = 0;
+            let currentX = 0;
+            let hasMoved = false;
+            let rect = null;
+
+            function onDown(e) {
+                if (e.type === 'pointerdown' && e.pointerType === 'touch') return;
+                if (e.button && e.button !== 0) return;
+                rect = pill.getBoundingClientRect();
+                if (!rect || !rect.width) return;
+                isDragging = true;
+                hasMoved = false;
+                const cx = e.touches ? e.touches[0].clientX : e.clientX;
+                const cy = e.touches ? e.touches[0].clientY : e.clientY;
+                startX = cx;
+                startY = cy;
+                currentX = cx;
+            }
+
+            function onMove(e) {
+                if (!isDragging) return;
+                const cx = e.touches ? e.touches[0].clientX : e.clientX;
+                const cy = e.touches ? e.touches[0].clientY : e.clientY;
+                const dx = Math.abs(cx - startX);
+                const dy = Math.abs(cy - startY);
+
+                if (!hasMoved) {
+                    if (dx > 4 && dx >= dy) {
+                        hasMoved = true;
+                        indicator.classList.add('dragging');
+                    } else if (dy > 6) {
+                        isDragging = false;
+                        return;
+                    }
+                }
+
+                if (hasMoved) {
+                    if (e.cancelable) e.preventDefault();
+                    currentX = cx;
+                    const touchX = currentX - rect.left;
+                    let fraction = (touchX - (rect.width / 4)) / (rect.width / 2);
+                    fraction = Math.max(0, Math.min(1, fraction));
+                    indicator.style.transform = `translateX(${fraction * 100}%)`;
+
+                    const hovered = fraction >= 0.5 ? 1 : 0;
+                    btn0.classList.toggle('active', hovered === 0);
+                    btn1.classList.toggle('active', hovered === 1);
+                }
+            }
+
+            function onEnd() {
+                if (!isDragging) return;
+                isDragging = false;
+                if (!hasMoved) return;
+
+                indicator.classList.remove('dragging');
+                if (!rect || !rect.width) {
+                    onReset();
+                    return;
+                }
+                const touchX = currentX - rect.left;
+                const targetIndex = touchX >= (rect.width / 2) ? 1 : 0;
+                onSelectIndex(targetIndex);
+
+                const preventClick = (ev) => {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    window.removeEventListener('click', preventClick, true);
+                };
+                window.addEventListener('click', preventClick, true);
+                setTimeout(() => window.removeEventListener('click', preventClick, true), 100);
+            }
+
+            pill.addEventListener('touchstart', onDown, { passive: true });
+            window.addEventListener('touchmove', onMove, { passive: false });
+            window.addEventListener('touchend', onEnd);
+            window.addEventListener('touchcancel', onEnd);
+
+            pill.addEventListener('pointerdown', onDown);
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onEnd);
+            window.addEventListener('pointercancel', onEnd);
+        }
+
+        initPillDragGesture(
+            els.sortTogglePill,
+            els.sortSliderIndicator,
+            els.btnSortManual,
+            els.btnSortAlpha,
+            (idx) => setSortMode(idx === 1 ? 'alpha' : 'manual'),
+            () => applySortModeUI()
+        );
+
+        initPillDragGesture(
+            els.viewTogglePill,
+            els.viewSliderIndicator,
+            els.btnViewList,
+            els.btnViewGrid,
+            (idx) => setViewMode(idx === 1 ? 'grid' : 'list'),
+            () => applyViewModeUI()
+        );
         initShoppingItemsSwipe();
         initReorderDragAndDrop();
         loadItems();
@@ -4093,6 +5057,7 @@
             if (unsubItems) unsubItems();
             if (unsubProducts) unsubProducts();
             if (unsubCategories) unsubCategories();
+        if (unsubSections) unsubSections();
             loadItems();
         }
         if (currentMainTab === 'settings') {

@@ -112,6 +112,10 @@ html, body {
     margin-right: auto;
 }
 
+.sort-toggle-pill .pill-slider-indicator {
+    width: calc((100% - 6px) / 3);
+}
+
 /* === НИЖНЯЯ ПАНЕЛЬ НАВИГАЦИИ (КАК В TODO.HTML) === */
 .game-bottom-nav {
     position: fixed;

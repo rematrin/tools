@@ -94,6 +94,7 @@
             sortSliderIndicator: document.getElementById('sortSliderIndicator'),
             btnSortManual: document.getElementById('btnSortManual'),
             btnSortAlpha: document.getElementById('btnSortAlpha'),
+            btnSortRecent: document.getElementById('btnSortRecent'),
             viewTogglePill: document.getElementById('viewTogglePill'),
             viewSliderIndicator: document.getElementById('viewSliderIndicator'),
             btnViewList: document.getElementById('btnViewList'),
@@ -1087,7 +1088,7 @@
             `;
 
             if (myProductsViewMode === 'grid') {
-                // Вид сетки (квадраты 1:1)
+                // Вид сетки (квадраты 1:1) — как в «Покупках»: плюсик слева от названия
                 return `
                     <div class="product-catalog-card ${prod.imageUrl ? '' : 'no-image'}" data-id="${prod.id}" data-name="${escapeHtml(prod.name)}">
                         ${prod.imageUrl ? `
@@ -1095,33 +1096,33 @@
                                 <img src="${prod.imageUrl}" alt="${escapeHtml(prod.name)}" class="card-img" draggable="false">
                             </div>
                             <div class="card-bottom-row">
-                                <span class="card-title">${escapeHtml(prod.name)}</span>
                                 ${actionBtnHtml}
+                                <span class="card-title">${escapeHtml(prod.name)}</span>
                             </div>
                         ` : `
                             <div class="card-no-img-content">
                                 <span class="card-title">${escapeHtml(prod.name)}</span>
                             </div>
                             <div class="card-bottom-row">
-                                <span></span>
                                 ${actionBtnHtml}
+                                <span></span>
                             </div>
                         `}
                     </div>
                 `;
             } else {
-                // Вид списка
+                // Вид списка — как в «Покупках»: плюсик + название слева, картинка справа
                 return `
                     <div class="product-catalog-card ${prod.imageUrl ? '' : 'no-image'}" data-id="${prod.id}" data-name="${escapeHtml(prod.name)}">
                         <div class="card-left">
-                            ${prod.imageUrl ? `
-                                <div class="card-img-wrap">
-                                    <img src="${prod.imageUrl}" alt="${escapeHtml(prod.name)}" class="card-img" draggable="false">
-                                </div>
-                            ` : ''}
+                            ${actionBtnHtml}
                             <span class="card-title">${escapeHtml(prod.name)}</span>
                         </div>
-                        ${actionBtnHtml}
+                        ${prod.imageUrl ? `
+                            <div class="card-img-wrap">
+                                <img src="${prod.imageUrl}" alt="${escapeHtml(prod.name)}" class="card-img" draggable="false">
+                            </div>
+                        ` : ''}
                     </div>
                 `;
             }
@@ -1165,6 +1166,8 @@
 
                 if (myProductsSortMode === 'alpha') {
                     visibleItems.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ru', { sensitivity: 'base' }));
+                } else if (myProductsSortMode === 'recent') {
+                    visibleItems.sort((a, b) => getLastBoughtTimestamp(b) - getLastBoughtTimestamp(a));
                 }
 
                 const filtersHtml = availableCats.length > 0 ? `
@@ -1411,25 +1414,51 @@
     }
 
     // === ПЕРЕКЛЮЧЕНИЕ РЕЖИМА СЕТКА / СПИСОК (НЕЗАВИСИМО ДЛЯ КАЖДОЙ ВКЛАДКИ) ===
+    function getLastBoughtTimestamp(itemOrProd) {
+        if (!itemOrProd) return 0;
+        let ts = Number(itemOrProd.lastBoughtAt) || 0;
+        if (itemOrProd.completedAt) {
+            ts = Math.max(ts, Number(itemOrProd.completedAt) || 0);
+        }
+        const nameLower = (itemOrProd.name || '').toLowerCase().trim();
+        const prod = userProducts.find(p =>
+            (itemOrProd.productId && p.id === itemOrProd.productId) ||
+            (itemOrProd.id && p.id === itemOrProd.id) ||
+            ((p.name || '').toLowerCase().trim() === nameLower)
+        );
+        if (prod && prod.lastBoughtAt) {
+            ts = Math.max(ts, Number(prod.lastBoughtAt) || 0);
+        }
+        shoppingItems.forEach(si => {
+            if (!si.completedAt) return;
+            const matchById = (prod && si.productId && si.productId === prod.id) || (itemOrProd.id && si.productId === itemOrProd.id);
+            const matchByName = (si.name || '').toLowerCase().trim() === nameLower;
+            if (matchById || matchByName) {
+                ts = Math.max(ts, Number(si.completedAt) || 0);
+            }
+        });
+        return ts;
+    }
+
     function applySortModeUI() {
         const els = getEls();
         const mode = (currentMainTab === 'myProducts') ? myProductsSortMode : shoppingListSortMode;
+        const sortModes = ['manual', 'alpha', 'recent'];
+        const idx = Math.max(0, sortModes.indexOf(mode));
         if (els.sortSliderIndicator) {
-            els.sortSliderIndicator.style.transform = (mode === 'alpha') ? 'translateX(100%)' : 'translateX(0%)';
+            els.sortSliderIndicator.style.transform = `translateX(${idx * 100}%)`;
         }
-        if (els.btnSortManual && els.btnSortAlpha) {
-            if (mode === 'alpha') {
-                els.btnSortAlpha.classList.add('active');
-                els.btnSortAlpha.setAttribute('aria-selected', 'true');
-                els.btnSortManual.classList.remove('active');
-                els.btnSortManual.setAttribute('aria-selected', 'false');
-            } else {
-                els.btnSortManual.classList.add('active');
-                els.btnSortManual.setAttribute('aria-selected', 'true');
-                els.btnSortAlpha.classList.remove('active');
-                els.btnSortAlpha.setAttribute('aria-selected', 'false');
-            }
-        }
+        const btns = [
+            { el: els.btnSortManual, key: 'manual' },
+            { el: els.btnSortAlpha, key: 'alpha' },
+            { el: els.btnSortRecent, key: 'recent' }
+        ];
+        btns.forEach(({ el, key }) => {
+            if (!el) return;
+            const isActive = mode === key;
+            el.classList.toggle('active', isActive);
+            el.setAttribute('aria-selected', String(isActive));
+        });
     }
 
     function setSortMode(mode) {
@@ -1549,6 +1578,8 @@
         const active = shoppingItems.filter(i => !i.completed);
         if (shoppingListSortMode === 'alpha') {
             active.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ru', { sensitivity: 'base' }));
+        } else if (shoppingListSortMode === 'recent') {
+            active.sort((a, b) => getLastBoughtTimestamp(b) - getLastBoughtTimestamp(a));
         }
         const bought = shoppingItems.filter(i => i.completed);
 
@@ -2423,6 +2454,10 @@
             if (e.type === 'mousedown' && e.button !== 0) return;
             if (isDragging) return;
 
+            // Запрещаем перетаскивание карточек, если включена не ручная сортировка
+            const activeSortMode = (currentMainTab === 'myProducts') ? myProductsSortMode : shoppingListSortMode;
+            if (activeSortMode !== 'manual') return;
+
             const item = getItemFromTarget(e.target);
             if (!item) return;
 
@@ -2513,11 +2548,12 @@
             const target = document.elementFromPoint(x, y);
             if (!target) return;
 
+            const rootWrapper = container.closest('#catalogProductsGrid, #activeItemsList') || container;
             let sibling = null;
-            if (container.id === 'catalogProductsGrid') {
+            if (rootWrapper.id === 'catalogProductsGrid') {
                 sibling = target.closest('.product-catalog-card');
-            } else if (container.id === 'activeItemsList') {
-                if (container.classList.contains('view-list')) {
+            } else if (rootWrapper.id === 'activeItemsList') {
+                if (rootWrapper.classList.contains('view-list')) {
                     sibling = target.closest('.swipe-item-container');
                 } else {
                     sibling = target.closest('.shopping-card');
@@ -2532,7 +2568,7 @@
 
             const rect = sibling.getBoundingClientRect();
 
-            if (container.classList.contains('view-list')) {
+            if (rootWrapper.classList.contains('view-list')) {
                 const middleY = rect.top + rect.height / 2;
                 if (y < middleY) {
                     if (sibling.previousElementSibling !== placeholder) {
@@ -2651,34 +2687,34 @@
         function finalizeReorder(targetContainer) {
             if (!targetContainer) return;
 
-
+            const rootWrapper = targetContainer.closest('#catalogProductsGrid, #activeItemsList') || targetContainer;
             const ids = Array.from(targetContainer.children)
                 .map(c => c.getAttribute('data-id'))
                 .filter(Boolean);
 
-            if (targetContainer.id === 'activeItemsList') {
+            if (rootWrapper.id === 'activeItemsList') {
                 const bought = shoppingItems.filter(i => i.completed);
-                const activeMap = new Map(shoppingItems.filter(i => !i.completed).map(i => [i.id, i]));
-                const newActive = [];
+                const active = shoppingItems.filter(i => !i.completed);
+                const activeMap = new Map(active.map(i => [i.id, i]));
+                const reorderedSublist = ids.map(id => activeMap.get(id)).filter(Boolean);
 
-                ids.forEach((id, index) => {
-                    const item = activeMap.get(id);
-                    if (item) {
-                        item.order = index;
-                        newActive.push(item);
-                        activeMap.delete(id);
-                    }
-                });
+                let newActive;
+                if (ids.length >= active.length) {
+                    newActive = reorderedSublist;
+                } else {
+                    const idSet = new Set(ids);
+                    let subIdx = 0;
+                    newActive = active.map(item => (idSet.has(item.id) ? reorderedSublist[subIdx++] : item));
+                }
 
-                activeMap.forEach((item) => {
-                    item.order = newActive.length;
-                    newActive.push(item);
+                newActive.forEach((item, idx) => {
+                    item.order = idx;
                 });
 
                 shoppingItems = [...newActive, ...bought];
                 saveLocalCache();
                 syncShoppingItemsOrderToFirestore(newActive);
-            } else if (targetContainer.id === 'catalogProductsGrid') {
+            } else if (rootWrapper.id === 'catalogProductsGrid') {
                 const prodMap = new Map(userProducts.map(p => [p.id, p]));
                 const reorderedSublist = ids.map(id => prodMap.get(id)).filter(Boolean);
 
@@ -2721,6 +2757,27 @@
 
         // Если товар только что отмечен как купленный
         if (newStatus) {
+            // Запоминаем дату последней покупки на товаре в базе (для сортировки «По недавности»)
+            const nameLower = (item.name || '').toLowerCase().trim();
+            const linkedProd = userProducts.find(p =>
+                (item.productId && p.id === item.productId) ||
+                ((p.name || '').toLowerCase().trim() === nameLower)
+            );
+            if (linkedProd) {
+                linkedProd.lastBoughtAt = item.completedAt;
+                linkedProd.updatedAt = Date.now();
+                saveLocalCache();
+                if (!isTestMode() && currentUid && window.db && typeof window.doc === 'function' && typeof window.updateDoc === 'function') {
+                    try {
+                        const prodRef = window.doc(window.db, 'users', currentUid, 'shopping_products', linkedProd.id);
+                        window.updateDoc(prodRef, {
+                            lastBoughtAt: linkedProd.lastBoughtAt,
+                            updatedAt: linkedProd.updatedAt
+                        });
+                    } catch (e) { }
+                }
+            }
+
             if (!soundAlreadyPlayed) {
                 const completedSound = new Audio('completed.mp3');
                 completedSound.play().catch(err => console.log('Audio playback failed:', err));
@@ -4371,6 +4428,9 @@
         if (els.btnSortAlpha) {
             els.btnSortAlpha.onclick = () => setSortMode('alpha');
         }
+        if (els.btnSortRecent) {
+            els.btnSortRecent.onclick = () => setSortMode('recent');
+        }
 
         if (els.btnViewList) {
             els.btnViewList.onclick = () => setViewMode('list');
@@ -5045,9 +5105,10 @@
         handleRoute();
         initTabsDragGesture();
 
-        // Жест перетаскивания пальцем/мышью для верхних переключателей (Сортировка и Вид)
-        function initPillDragGesture(pill, indicator, btn0, btn1, onSelectIndex, onReset) {
-            if (!pill || !indicator || !btn0 || !btn1) return;
+        // Жест перетаскивания пальцем/мышью для верхних переключателей (2 или 3 кнопки)
+        function initPillDragGesture(pill, indicator, btns, onSelectIndex, onReset) {
+            if (!pill || !indicator || !Array.isArray(btns) || btns.some(b => !b)) return;
+            const count = btns.length;
             let isDragging = false;
             let startX = 0;
             let startY = 0;
@@ -5090,13 +5151,13 @@
                     if (e.cancelable) e.preventDefault();
                     currentX = cx;
                     const touchX = currentX - rect.left;
-                    let fraction = (touchX - (rect.width / 4)) / (rect.width / 2);
-                    fraction = Math.max(0, Math.min(1, fraction));
+                    const tabW = rect.width / count;
+                    let fraction = (touchX - (tabW / 2)) / tabW;
+                    fraction = Math.max(0, Math.min(count - 1, fraction));
                     indicator.style.transform = `translateX(${fraction * 100}%)`;
 
-                    const hovered = fraction >= 0.5 ? 1 : 0;
-                    btn0.classList.toggle('active', hovered === 0);
-                    btn1.classList.toggle('active', hovered === 1);
+                    const hovered = Math.max(0, Math.min(count - 1, Math.round(fraction)));
+                    btns.forEach((b, i) => b.classList.toggle('active', i === hovered));
                 }
             }
 
@@ -5111,7 +5172,7 @@
                     return;
                 }
                 const touchX = currentX - rect.left;
-                const targetIndex = touchX >= (rect.width / 2) ? 1 : 0;
+                const targetIndex = Math.max(0, Math.min(count - 1, Math.floor((touchX / rect.width) * count)));
                 onSelectIndex(targetIndex);
 
                 const preventClick = (ev) => {
@@ -5134,20 +5195,19 @@
             window.addEventListener('pointercancel', onEnd);
         }
 
+        const sortModeKeys = ['manual', 'alpha', 'recent'];
         initPillDragGesture(
             els.sortTogglePill,
             els.sortSliderIndicator,
-            els.btnSortManual,
-            els.btnSortAlpha,
-            (idx) => setSortMode(idx === 1 ? 'alpha' : 'manual'),
+            [els.btnSortManual, els.btnSortAlpha, els.btnSortRecent],
+            (idx) => setSortMode(sortModeKeys[idx] || 'manual'),
             () => applySortModeUI()
         );
 
         initPillDragGesture(
             els.viewTogglePill,
             els.viewSliderIndicator,
-            els.btnViewList,
-            els.btnViewGrid,
+            [els.btnViewList, els.btnViewGrid],
             (idx) => setViewMode(idx === 1 ? 'grid' : 'list'),
             () => applyViewModeUI()
         );

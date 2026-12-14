@@ -29,6 +29,39 @@
         { id: 'prod_10', name: 'Брокколи', category: 'vegetables' }
     ];
 
+    // === ТАКТИЛЬНЫЙ ОТКЛИК (iOS 17.4+ Taptic Engine через switch-хак + Android navigator.vibrate) ===
+    let _iosHapticLabel = null;
+    function getIosHapticLabel() {
+        if (_iosHapticLabel && document.body && document.body.contains(_iosHapticLabel)) {
+            return _iosHapticLabel;
+        }
+        if (!document.body) return null;
+        const label = document.createElement('label');
+        label.setAttribute('aria-hidden', 'true');
+        label.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;';
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.setAttribute('switch', '');
+        input.tabIndex = -1;
+        label.appendChild(input);
+        document.body.appendChild(label);
+        _iosHapticLabel = label;
+        return label;
+    }
+
+    function triggerHaptic(durationMs = 16) {
+        try {
+            if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+                navigator.vibrate(durationMs);
+                return;
+            }
+            const label = getIosHapticLabel();
+            if (label) {
+                label.click();
+            }
+        } catch (e) { }
+    }
+
     // Глобальное состояние
     const DEFAULT_SECTION_ID = 'sec_main';
     let shoppingItems = [];
@@ -1255,9 +1288,7 @@
                 const nameLower = name.toLowerCase().trim();
                 const prodId = card.getAttribute('data-id');
 
-                if (navigator.vibrate) {
-                    try { navigator.vibrate(24); } catch (err) { }
-                }
+                triggerHaptic(24);
 
                 function applyAddToCart() {
                     const boughtIndex = shoppingItems.findIndex(i => {
@@ -1436,6 +1467,7 @@
     }
 
     function setSortMode(mode) {
+        triggerHaptic(12);
         if (currentMainTab === 'myProducts') {
             myProductsSortMode = mode;
             localStorage.setItem('shopping_products_sort_mode', mode);
@@ -1880,9 +1912,7 @@
             const completedSound = new Audio('completed.mp3');
             completedSound.play().catch(err => console.log('Audio playback failed:', err));
 
-            if (navigator.vibrate) {
-                try { navigator.vibrate(22); } catch (err) { }
-            }
+            triggerHaptic(22);
 
             const activeList = document.getElementById('activeItemsList');
             const isListView = activeList && activeList.classList.contains('view-list');
@@ -2463,9 +2493,7 @@
                 try { closeCurrentSwipedFn(false); } catch (err) { }
             }
 
-            if (navigator.vibrate) {
-                try { navigator.vibrate(28); } catch (err) { }
-            }
+            triggerHaptic(28);
 
             origRect = item.getBoundingClientRect();
             startClientX = point.clientX;
@@ -2660,9 +2688,7 @@
         function finalizeReorder(targetContainer) {
             if (!targetContainer) return;
 
-            if (navigator.vibrate) {
-                try { navigator.vibrate(18); } catch (err) { }
-            }
+            triggerHaptic(18);
 
             const ids = Array.from(targetContainer.children)
                 .map(c => c.getAttribute('data-id'))
@@ -4193,13 +4219,13 @@
 
         // Главные вкладки («Список покупок» / «Мои товары» / «Настройки»)
         if (els.tabShoppingList) {
-            els.tabShoppingList.onclick = () => setMainTab('shoppingList');
+            els.tabShoppingList.onclick = () => { triggerHaptic(12); setMainTab('shoppingList'); };
         }
         if (els.tabMyProducts) {
-            els.tabMyProducts.onclick = () => setMainTab('myProducts');
+            els.tabMyProducts.onclick = () => { triggerHaptic(12); setMainTab('myProducts'); };
         }
         if (els.tabSettings) {
-            els.tabSettings.onclick = () => setMainTab('settings');
+            els.tabSettings.onclick = () => { triggerHaptic(12); setMainTab('settings'); };
         }
 
         // Кнопка выхода / входа в блоке профиля
@@ -4242,6 +4268,7 @@
         const themeIndicatorEl = document.getElementById('themeSliderIndicator');
 
         function applyThemeChoice(mode) {
+            triggerHaptic(12);
             if (window.setTheme) {
                 window.setTheme(mode);
             } else {
@@ -4377,10 +4404,10 @@
         }
 
         if (els.btnViewList) {
-            els.btnViewList.onclick = () => setViewMode('list');
+            els.btnViewList.onclick = () => { triggerHaptic(12); setViewMode('list'); };
         }
         if (els.btnViewGrid) {
-            els.btnViewGrid.onclick = () => setViewMode('grid');
+            els.btnViewGrid.onclick = () => { triggerHaptic(12); setViewMode('grid'); };
         }
 
         // Сворачивание секции купленных

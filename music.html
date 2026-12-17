@@ -709,7 +709,14 @@
 
             /* === ЭКСПЕРИМЕНТАЛЬНОЕ ГОРИЗОНТАЛЬНОЕ МЕНЮ КАК ЧАСТЬ ШАПКИ === */
             body.music-floating-design.music-exp-menu .vk-header-wrap,
-            body.music-floating-design.music-exp-menu .vk-header {
+            body.music-floating-design.music-exp-menu .vk-header,
+            body.music-floating-design.music-exp-menu.dark .vk-header-wrap,
+            body.music-floating-design.music-exp-menu.dark .vk-header,
+            body.music-floating-design.music-exp-menu.music-header-scrolled .vk-header-wrap,
+            body.music-floating-design.music-exp-menu.music-header-scrolled .vk-header,
+            body.music-floating-design.music-exp-menu.dark.music-header-scrolled .vk-header-wrap,
+            body.music-floating-design.music-exp-menu.dark.music-header-scrolled .vk-header,
+            [data-theme="dark"] body.music-floating-design.music-exp-menu .vk-header-wrap {
                 border-radius: 16px 16px 0 0 !important;
                 border-bottom: none !important;
                 box-shadow: none !important;
@@ -13357,6 +13364,15 @@
                 }
 
                 const playlists = (window.currentSavedPlaylists || []).filter(p => p && p.name && p.url);
+                const savedPlaylistUrls = new Set(playlists.map(p => p.url));
+                const savedPlaylistIds = new Set(playlists.map(p => p.id));
+                let ytLastPlayedMap = {};
+                try {
+                    ytLastPlayedMap = JSON.parse(localStorage.getItem('yt_playlists_last_played_map') || '{}') || {};
+                } catch (e) { ytLastPlayedMap = {}; }
+                const hiddenYtIds = new Set(typeof getHiddenYtPlaylistIds === 'function' ? getHiddenYtPlaylistIds() : []);
+                const syncedYtPlaylists = (Array.isArray(window.ytAccountPlaylists) ? window.ytAccountPlaylists : [])
+                    .filter(p => p && p.name && p.url && !hiddenYtIds.has(p.id) && !savedPlaylistUrls.has(p.url) && !savedPlaylistIds.has(p.id));
                 const albums = (window.musicAlbums || []).filter(a => a && (a.title || a.name) && a.id !== "album_library" && (a.title || a.name) !== "Медиатека YT Music");
                 const songs = (window.musicSongs || []).filter(s => s && s.id && s.title);
                 const existingSongIds = new Set(songs.map(s => s.id));
@@ -13373,6 +13389,19 @@
                         createdAt: (p.created_at || p.createdAt) ? new Date(p.created_at || p.createdAt) : new Date(parseInt(p.id) || 0),
                         lastPlayedAt: (p.last_played_at || p.lastPlayedAt) ? new Date(p.last_played_at || p.lastPlayedAt) : null
                     })),
+                    ...syncedYtPlaylists.map(p => {
+                        const rawPlayed = p.last_played_at || p.lastPlayedAt || ytLastPlayedMap[p.id] || ytLastPlayedMap[p.url] || null;
+                        return {
+                            type: 'playlist',
+                            id: p.id,
+                            name: p.name,
+                            url: p.url,
+                            coverUrl: p.cover_url || p.coverUrl,
+                            firstVideoId: p.first_video_id || p.firstVideoId,
+                            createdAt: null,
+                            lastPlayedAt: rawPlayed ? new Date(rawPlayed) : null
+                        };
+                    }),
                     ...albums.map(a => ({
                         type: 'album',
                         id: a.id,
@@ -13612,20 +13641,40 @@
         }
 
         async function updatePlaylistLastPlayed(urlStr) {
-            if (!window.currentUser || !window.db || !window.currentSavedPlaylists) return;
-            const p = window.currentSavedPlaylists.find(x => x.url && x.url === urlStr);
-            if (p) {
-                const now = new Date().toISOString();
-                p.last_played_at = now;
-                try {
-                    const docRef = window.doc(window.db, "users", window.currentUser.uid, "music", p.id);
-                    await window.updateDoc(docRef, { last_played_at: now });
-                } catch (e) {
-                    console.error("Ошибка обновления last_played_at:", e);
+            if (!urlStr) return;
+            const now = new Date().toISOString();
+            let updated = false;
+
+            if (window.currentUser && window.db && window.currentSavedPlaylists) {
+                const p = window.currentSavedPlaylists.find(x => x.url && x.url === urlStr);
+                if (p) {
+                    p.last_played_at = now;
+                    updated = true;
+                    try {
+                        const docRef = window.doc(window.db, "users", window.currentUser.uid, "music", p.id);
+                        await window.updateDoc(docRef, { last_played_at: now });
+                    } catch (e) {
+                        console.error("Ошибка обновления last_played_at:", e);
+                    }
                 }
-                if (window.location.hash === '#home') {
-                    renderHomePlaylists();
+            }
+
+            if (Array.isArray(window.ytAccountPlaylists)) {
+                const ytP = window.ytAccountPlaylists.find(x => x && ((x.url && x.url === urlStr) || (x.id && urlStr.includes(x.id))));
+                if (ytP) {
+                    ytP.last_played_at = now;
+                    updated = true;
+                    try {
+                        const map = JSON.parse(localStorage.getItem('yt_playlists_last_played_map') || '{}') || {};
+                        map[ytP.id] = now;
+                        if (ytP.url) map[ytP.url] = now;
+                        localStorage.setItem('yt_playlists_last_played_map', JSON.stringify(map));
+                    } catch (e) { }
                 }
+            }
+
+            if (updated && window.location.hash === '#home') {
+                renderHomePlaylists();
             }
         }
 

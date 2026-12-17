@@ -3897,6 +3897,188 @@ function initCalendarViewSwitcherDragGesture() {
 
 initCalendarViewSwitcherDragGesture();
 
+// VK Scroll To Top Strip (Слева, как на странице Music)
+(function initVkScrollToTop() {
+    const scrollBtn = document.getElementById('vk-scroll-top');
+    const scrollText = document.getElementById('vk-scroll-text');
+    const scrollArrow = document.getElementById('vk-scroll-arrow');
+    if (!scrollBtn || !scrollText || !scrollArrow) return;
+
+    let savedScrollY = 0;
+    let isAtTopReturn = false;
+    let isProgrammaticScroll = false;
+    let scrollTimer = null;
+
+    function getScrollY() {
+        return window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+    }
+
+    function setArrow(dir) {
+        if (dir === 'down') {
+            scrollArrow.innerHTML = '<polyline points="6 9 12 15 18 9"></polyline>';
+            scrollText.textContent = '';
+            scrollBtn.setAttribute('title', 'Назад');
+            scrollBtn.setAttribute('aria-label', 'Назад');
+        } else {
+            scrollArrow.innerHTML = '<polyline points="18 15 12 9 6 15"></polyline>';
+            scrollText.textContent = 'Наверх';
+            scrollBtn.setAttribute('title', 'Наверх');
+            scrollBtn.setAttribute('aria-label', 'Наверх');
+        }
+    }
+
+    function checkScroll() {
+        if (isProgrammaticScroll) return;
+        const y = getScrollY();
+
+        if (y > 150) {
+            isAtTopReturn = false;
+            setArrow('up');
+            scrollBtn.classList.add('visible');
+        } else {
+            if (!isAtTopReturn) {
+                scrollBtn.classList.remove('visible');
+                savedScrollY = 0;
+            }
+        }
+    }
+
+    function instantScrollTo(targetY) {
+        isProgrammaticScroll = true;
+        clearTimeout(scrollTimer);
+
+        try {
+            window.scrollTo({ top: targetY, behavior: 'instant' });
+        } catch (err) {
+            window.scrollTo(0, targetY);
+        }
+        document.documentElement.scrollTop = targetY;
+        document.body.scrollTop = targetY;
+
+        scrollTimer = setTimeout(() => {
+            isProgrammaticScroll = false;
+            checkScroll();
+        }, 40);
+    }
+
+    scrollBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const currentY = getScrollY();
+
+        if (isAtTopReturn && savedScrollY > 0) {
+            const target = savedScrollY;
+            isAtTopReturn = false;
+            setArrow('up');
+            instantScrollTo(target);
+            savedScrollY = 0;
+        } else {
+            savedScrollY = currentY;
+            isAtTopReturn = true;
+            setArrow('down');
+            instantScrollTo(0);
+        }
+    });
+
+    scrollBtn.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            scrollBtn.click();
+        }
+    });
+
+    window.addEventListener('scroll', checkScroll, { passive: true });
+    document.addEventListener('scroll', checkScroll, { passive: true });
+    document.body.addEventListener('scroll', checkScroll, { passive: true });
+
+    window.addEventListener('wheel', (e) => {
+        if (isAtTopReturn && e.deltaY > 0) {
+            isAtTopReturn = false;
+            savedScrollY = 0;
+            scrollBtn.classList.remove('visible');
+        }
+    }, { passive: true });
+
+    // Автоматическое определение яркости кастомных обоев (в верхнем левом углу)
+    let _lastAnalyzedWpUrl = '';
+    function updateScrollTopContrast() {
+        const wpEl = document.querySelector('.global-wallpaper-blurred');
+        if (!wpEl) {
+            scrollBtn.classList.remove('on-dark-bg', 'on-light-bg');
+            return;
+        }
+        const style = window.getComputedStyle(wpEl);
+        const isWpVisible = style.display !== 'none' && parseFloat(style.opacity || '0') > 0.05;
+        if (!isWpVisible) {
+            scrollBtn.classList.remove('on-dark-bg', 'on-light-bg');
+            _lastAnalyzedWpUrl = '';
+            return;
+        }
+
+        const bgImg = style.backgroundImage || '';
+        const match = bgImg.match(/url\(["']?([^"')]+)["']?\)/);
+        const url = match ? match[1] : '';
+        if (!url) {
+            scrollBtn.classList.add('on-dark-bg');
+            scrollBtn.classList.remove('on-light-bg');
+            return;
+        }
+        if (url === _lastAnalyzedWpUrl) return;
+        _lastAnalyzedWpUrl = url;
+
+        // По умолчанию пока грузится — светлый текст (на большинстве обоев + затемнение)
+        scrollBtn.classList.add('on-dark-bg');
+        scrollBtn.classList.remove('on-light-bg');
+
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = 16;
+                canvas.height = 16;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+                // Анализируем верхнюю левую область обоев, где находится кнопка «Наверх»
+                const sw = Math.max(1, Math.floor(img.naturalWidth * 0.2));
+                const sh = Math.max(1, Math.floor(img.naturalHeight * 0.25));
+                ctx.drawImage(img, 0, 0, sw, sh, 0, 0, 16, 16);
+                const data = ctx.getImageData(0, 0, 16, 16).data;
+                let sum = 0;
+                const pixels = data.length / 4;
+                for (let i = 0; i < data.length; i += 4) {
+                    sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+                }
+                const avgLum = sum / pixels;
+                if (avgLum >= 145) {
+                    scrollBtn.classList.add('on-light-bg');
+                    scrollBtn.classList.remove('on-dark-bg');
+                } else {
+                    scrollBtn.classList.add('on-dark-bg');
+                    scrollBtn.classList.remove('on-light-bg');
+                }
+            } catch (e) {
+                // Если CORS не позволяет прочитать пиксели — оставляем белый текст с тенью
+                scrollBtn.classList.add('on-dark-bg');
+                scrollBtn.classList.remove('on-light-bg');
+            }
+        };
+        img.src = url;
+    }
+
+    const wpElForObs = document.querySelector('.global-wallpaper-blurred');
+    if (wpElForObs && typeof MutationObserver === 'function') {
+        const obs = new MutationObserver(() => updateScrollTopContrast());
+        obs.observe(wpElForObs, { attributes: true, attributeFilter: ['style', 'class'] });
+    }
+    if (typeof MutationObserver === 'function') {
+        const rootObs = new MutationObserver(() => updateScrollTopContrast());
+        rootObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    }
+    setTimeout(updateScrollTopContrast, 150);
+
+    checkScroll();
+})();
+
 window.addEventListener('resize', () => {
     updateMobileBottomNavActiveState();
     updateHeaderNavIndicator();

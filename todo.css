@@ -8510,8 +8510,13 @@ body.dark .modal-tab.active {
 }
 
 /* Habits Container & Grid */
+.list-header > .habit-header-actions {
+    order: 99;
+    margin-left: auto !important;
+}
+
 #habitContainer {
-    padding: 24px;
+    padding: 0;
     box-sizing: border-box;
     display: none;
     width: 100%;
@@ -13536,6 +13541,113 @@ body.dark .subproject-card:hover {
 /* ==========================================================================
    ЭКСПЕРИМЕНТ: МЕНЮ В ШАПКЕ НА ПК (По центру)
    ========================================================================== */
+
+/* --- VK SCROLL TO TOP STRIP (В стиле ВКонтакте "Наверх") --- */
+.vk-scroll-top {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 114px;
+    max-width: calc(50vw - 540px);
+    z-index: 95;
+    cursor: pointer;
+    box-sizing: border-box;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.2s ease, visibility 0.2s ease, background-color 0.15s ease;
+    user-select: none;
+    -webkit-user-select: none;
+    overflow: hidden;
+}
+
+.vk-scroll-top.visible {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.vk-scroll-top:hover {
+    background-color: rgba(0, 0, 0, 0.045);
+}
+
+body.dark .vk-scroll-top:hover,
+html.dark .vk-scroll-top:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.vk-scroll-top-inner {
+    position: absolute;
+    top: 20px;
+    left: 18px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-secondary, #828a99);
+    opacity: 0.65;
+    transition: color 0.15s ease, opacity 0.15s ease;
+}
+
+.vk-scroll-top:hover .vk-scroll-top-inner {
+    opacity: 1;
+    color: var(--text, #1d1d1f);
+}
+
+body.dark .vk-scroll-top:hover .vk-scroll-top-inner,
+html.dark .vk-scroll-top:hover .vk-scroll-top-inner {
+    color: #ffffff;
+}
+
+/* Авто-контраст для кастомного фона (тёмные / светлые обои) */
+.vk-scroll-top.on-dark-bg .vk-scroll-top-inner {
+    color: rgba(255, 255, 255, 0.82);
+    opacity: 1;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+.vk-scroll-top.on-dark-bg:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.vk-scroll-top.on-dark-bg:hover .vk-scroll-top-inner {
+    color: #ffffff;
+}
+
+.vk-scroll-top.on-light-bg .vk-scroll-top-inner {
+    color: rgba(29, 29, 31, 0.78);
+    opacity: 1;
+    text-shadow: 0 1px 4px rgba(255, 255, 255, 0.55);
+}
+
+.vk-scroll-top.on-light-bg:hover {
+    background-color: rgba(0, 0, 0, 0.08);
+}
+
+.vk-scroll-top.on-light-bg:hover .vk-scroll-top-inner {
+    color: #111111;
+}
+
+.vk-scroll-arrow {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+}
+
+.vk-scroll-text {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    letter-spacing: -0.1px;
+    font-family: inherit;
+}
+
+@media (max-width: 1160px) {
+    .vk-scroll-top {
+        display: none !important;
+    }
+}
 
 /* Запрет перетаскивания картинок и аватара в шапке */
 .vk-header img,

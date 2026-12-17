@@ -221,6 +221,7 @@
             </div>
 
             <nav class="header-nav" id="headerNav" aria-label="Меню навигации">
+                <div class="header-nav-indicator" id="headerNavIndicator"></div>
                 <a href="#inbox" class="header-nav-item active" id="headerNavInbox" data-route="inbox" title="Входящие">
                     <span class="header-nav-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -317,7 +318,7 @@
             <div class="header-right">
                 <div class="vk-profile" id="profile-container" title="Профиль"
                     onclick="event.stopPropagation(); const menu = document.getElementById('userProfileMenu'); if (menu) { const opening = menu.style.display !== 'flex'; const rect = this.getBoundingClientRect(); menu.style.position = 'fixed'; menu.style.top = (rect.bottom + 8) + 'px'; menu.style.right = Math.max(16, window.innerWidth - rect.right) + 'px'; menu.style.left = 'auto'; menu.style.zIndex = '99999'; menu.style.display = opening ? 'flex' : 'none'; }">
-                    <img src="https://i.ibb.co/Z6vRKK9x/0000000.jpg" alt="Profile" class="user-avatar"
+                    <img src="https://i.ibb.co/Z6vRKK9x/0000000.jpg" alt="Profile" class="user-avatar" draggable="false"
                         id="headerAvatar">
                     <svg width="12" height="8" viewBox="0 0 12 8" fill="none"
                         style="opacity: 0.5; stroke: var(--text);">
@@ -1252,7 +1253,8 @@
                             </div>
 
                             <div class="calendar-actions-group">
-                                <div class="calendar-view-switcher">
+                                <div class="calendar-view-switcher" id="calendarViewSwitcher">
+                                    <div class="cal-switch-indicator" id="calSwitchIndicator"></div>
                                     <button class="cal-switch-btn active" data-view="month"
                                         id="calViewMonthBtn">Месяц</button>
                                     <button class="cal-switch-btn" data-view="week" id="calViewWeekBtn">Неделя</button>

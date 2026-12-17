@@ -10262,14 +10262,42 @@ input:checked+.view-slider:before {
 }
 
 .calendar-view-switcher {
+    position: relative;
     display: flex;
     background: var(--bg-surface, rgba(0, 0, 0, 0.05));
     padding: 3px;
     border-radius: 10px;
     border: 1px solid var(--border-color, rgba(0, 0, 0, 0.06));
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: pan-y;
+}
+
+.cal-switch-indicator {
+    position: absolute;
+    left: 0;
+    top: 3px;
+    bottom: 3px;
+    border-radius: 7px;
+    background: var(--bg-card, #ffffff);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.16s ease;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0;
+}
+
+.cal-switch-indicator.active {
+    opacity: 1;
+}
+
+.cal-switch-indicator.dragging {
+    transition: width 0.14s ease, opacity 0.16s ease !important;
 }
 
 .cal-switch-btn {
+    position: relative;
+    z-index: 2;
     padding: 5px 14px;
     font-size: 13px;
     font-weight: 600;
@@ -10278,13 +10306,14 @@ input:checked+.view-slider:before {
     background: transparent;
     color: var(--text-secondary);
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: color 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
 }
 
 .cal-switch-btn.active {
-    background: var(--bg-card, #ffffff);
+    background: transparent;
     color: var(--accent, #4285f4);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    box-shadow: none;
 }
 
 .calendar-filter-btn {
@@ -13508,6 +13537,16 @@ body.dark .subproject-card:hover {
    ЭКСПЕРИМЕНТ: МЕНЮ В ШАПКЕ НА ПК (По центру)
    ========================================================================== */
 
+/* Запрет перетаскивания картинок и аватара в шапке */
+.vk-header img,
+.vk-header a,
+.vk-profile,
+.vk-profile img {
+    -webkit-user-drag: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
 /* По умолчанию шапочное меню скрыто */
 .header-nav {
     display: none !important;
@@ -13525,6 +13564,7 @@ body.dark .subproject-card:hover {
     /* Отображаем навигацию в шапке строго по центру */
     html.nav-in-header .header-nav,
     body.nav-in-header .header-nav {
+        position: relative;
         display: flex !important;
         align-items: center;
         justify-content: center;
@@ -13532,11 +13572,41 @@ body.dark .subproject-card:hover {
         height: 100%;
         box-sizing: border-box;
         gap: 4px;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    /* Плавный переезжающий индикатор активной вкладки в шапке */
+    html.nav-in-header .header-nav-indicator,
+    body.nav-in-header .header-nav-indicator {
+        position: absolute;
+        left: 0;
+        top: 50%;
+        height: 32px;
+        margin-top: -16px;
+        border-radius: 8px;
+        background-color: var(--hover-bg, rgba(0, 0, 0, 0.06));
+        transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.18s ease;
+        z-index: 1;
+        pointer-events: none;
+        opacity: 0;
+    }
+
+    html.nav-in-header .header-nav-indicator.active,
+    body.nav-in-header .header-nav-indicator.active {
+        opacity: 1;
+    }
+
+    html.nav-in-header .header-nav-indicator.dragging,
+    body.nav-in-header .header-nav-indicator.dragging {
+        transition: width 0.16s ease, opacity 0.18s ease !important;
     }
 
     /* Элементы классического меню (текст + иконка) */
     html.nav-in-header .header-nav-item,
     body.nav-in-header .header-nav-item {
+        position: relative;
+        z-index: 2;
         display: inline-flex;
         align-items: center;
         gap: 7px;
@@ -13551,6 +13621,7 @@ body.dark .subproject-card:hover {
         transition: background-color 0.15s ease, color 0.15s ease;
         white-space: nowrap;
         user-select: none;
+        -webkit-user-drag: none;
         cursor: pointer;
     }
 
@@ -13561,7 +13632,7 @@ body.dark .subproject-card:hover {
 
     html.nav-in-header .header-nav-item.active,
     body.nav-in-header .header-nav-item.active {
-        background-color: var(--hover-bg, rgba(0, 0, 0, 0.06));
+        background-color: transparent;
         font-weight: 600;
         color: var(--text);
     }

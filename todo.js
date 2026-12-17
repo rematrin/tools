@@ -3187,7 +3187,24 @@ function toggleCalendarFullscreen() {
 }
 
 // Функция роутинга (обработки URL хэшей)
+let _todoContentHeightAnimTimer = null;
+
 function handleRoute() {
+    const animTarget = document.querySelector('.todo-main-layout');
+    const canAnimateHeight = animTarget && window.innerWidth > 768 && animTarget.offsetParent !== null;
+    let prevContentHeight = 0;
+    if (canAnimateHeight) {
+        if (_todoContentHeightAnimTimer) {
+            clearTimeout(_todoContentHeightAnimTimer);
+            _todoContentHeightAnimTimer = null;
+        }
+        prevContentHeight = animTarget.getBoundingClientRect().height;
+        animTarget.style.transition = '';
+        animTarget.style.height = '';
+        animTarget.style.overflow = '';
+        animTarget.style.willChange = '';
+    }
+
     const rawHash = (window.location.hash || '').replace(/^#/, '');
     const hash = rawHash.split('?')[0].split('&')[0];
     if (hash === 'today') {
@@ -3303,6 +3320,9 @@ function handleRoute() {
             else item.classList.remove('active');
         }
     });
+    if (typeof updateHeaderNavIndicator === 'function') {
+        updateHeaderNavIndicator(headerNavMap[currentRoute] || null);
+    }
 
     // Обновляем подсветку кнопок нижнего меню
     const bottomNavCalendar = document.getElementById('bottomNavCalendar');
@@ -3377,6 +3397,27 @@ function handleRoute() {
         updateMobileFabVisibility();
     }
     renderTasks();
+
+    // Плавная анимация изменения высоты правого блока при смене страницы (ПК)
+    if (canAnimateHeight && prevContentHeight > 0 && currentRoute !== 'calendar') {
+        const nextHeight = animTarget.getBoundingClientRect().height;
+        if (Math.abs(nextHeight - prevContentHeight) > 8) {
+            animTarget.style.height = `${prevContentHeight}px`;
+            animTarget.style.overflow = 'clip';
+            animTarget.style.willChange = 'height';
+            animTarget.offsetHeight; // reflow
+            animTarget.style.transition = 'height 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
+            animTarget.style.height = `${nextHeight}px`;
+
+            _todoContentHeightAnimTimer = setTimeout(() => {
+                animTarget.style.height = '';
+                animTarget.style.transition = '';
+                animTarget.style.overflow = '';
+                animTarget.style.willChange = '';
+                _todoContentHeightAnimTimer = null;
+            }, 300);
+        }
+    }
 }
 
 function updateBackButtonVisibility() {
@@ -3574,8 +3615,292 @@ function initMobileBottomNavDragGesture() {
 
 initMobileBottomNavDragGesture();
 
+// Плавный индикатор и перетаскивание курсором для верхнего меню навигации (ПК)
+function updateHeaderNavIndicator(targetItem) {
+    const headerNav = document.getElementById('headerNav');
+    const indicator = document.getElementById('headerNavIndicator');
+    if (!headerNav || !indicator) return;
+    if (indicator.classList.contains('dragging')) return;
+
+    const activeEl = targetItem !== undefined ? targetItem : headerNav.querySelector('.header-nav-item.active');
+    if (!activeEl || headerNav.offsetParent === null) {
+        indicator.classList.remove('active');
+        return;
+    }
+
+    indicator.style.width = `${activeEl.offsetWidth}px`;
+    indicator.style.transform = `translateX(${activeEl.offsetLeft}px)`;
+    indicator.classList.add('active');
+}
+
+function initHeaderNavDragGesture() {
+    const headerNav = document.getElementById('headerNav');
+    const indicator = document.getElementById('headerNavIndicator');
+    if (!headerNav || !indicator) return;
+
+    let isDragging = false;
+    let hasMoved = false;
+    let startX = 0;
+    let startY = 0;
+    let currentX = 0;
+    let navRect = null;
+    let items = [];
+    let hoveredItem = null;
+
+    headerNav.addEventListener('dragstart', (e) => e.preventDefault());
+
+    function findItemByClientX(clientX) {
+        if (!items.length) return null;
+        let closest = items[0];
+        let minDist = Infinity;
+        for (const item of items) {
+            const r = item.getBoundingClientRect();
+            if (clientX >= r.left && clientX <= r.right) return item;
+            const center = r.left + r.width / 2;
+            const dist = Math.abs(clientX - center);
+            if (dist < minDist) {
+                minDist = dist;
+                closest = item;
+            }
+        }
+        return closest;
+    }
+
+    function onPointerDown(e) {
+        if (e.button && e.button !== 0) return;
+        items = Array.from(headerNav.querySelectorAll('.header-nav-item')).filter(el => el.offsetParent !== null);
+        if (items.length < 2) return;
+
+        navRect = headerNav.getBoundingClientRect();
+        if (!navRect || !navRect.width) return;
+
+        isDragging = true;
+        hasMoved = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        currentX = e.clientX;
+        hoveredItem = findItemByClientX(currentX);
+    }
+
+    function onPointerMove(e) {
+        if (!isDragging) return;
+        const dx = Math.abs(e.clientX - startX);
+        const dy = Math.abs(e.clientY - startY);
+
+        if (!hasMoved) {
+            if (dx > 5 && dx >= dy) {
+                hasMoved = true;
+                indicator.classList.add('dragging', 'active');
+            } else if (dy > 8) {
+                isDragging = false;
+                return;
+            }
+        }
+
+        if (hasMoved) {
+            e.preventDefault();
+            currentX = e.clientX;
+            const target = findItemByClientX(currentX);
+            if (target) {
+                hoveredItem = target;
+                items.forEach(it => it.classList.toggle('active', it === target));
+                const w = target.offsetWidth;
+                const relX = currentX - navRect.left - (w / 2);
+                const minX = items[0].offsetLeft;
+                const lastItem = items[items.length - 1];
+                const maxX = lastItem.offsetLeft + lastItem.offsetWidth - w;
+                const clampedX = Math.max(minX, Math.min(maxX, relX));
+                indicator.style.width = `${w}px`;
+                indicator.style.transform = `translateX(${clampedX}px)`;
+            }
+        }
+    }
+
+    function onPointerEnd() {
+        if (!isDragging) return;
+        isDragging = false;
+        if (!hasMoved) return;
+
+        indicator.classList.remove('dragging');
+        const target = hoveredItem || findItemByClientX(currentX);
+        if (target) {
+            updateHeaderNavIndicator(target);
+            const href = target.getAttribute('href');
+            if (href && window.location.hash !== href) {
+                window.location.hash = href;
+            }
+        } else {
+            updateHeaderNavIndicator();
+        }
+
+        const preventClick = (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            window.removeEventListener('click', preventClick, true);
+        };
+        window.addEventListener('click', preventClick, true);
+        setTimeout(() => window.removeEventListener('click', preventClick, true), 120);
+    }
+
+    headerNav.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerEnd);
+    window.addEventListener('pointercancel', onPointerEnd);
+}
+
+initHeaderNavDragGesture();
+requestAnimationFrame(() => updateHeaderNavIndicator());
+
+// Запрет перетаскивания картинок и аватара в шапке
+const vkHeaderEl = document.querySelector('.vk-header');
+if (vkHeaderEl) {
+    vkHeaderEl.addEventListener('dragstart', (e) => e.preventDefault());
+}
+
+// Плавный индикатор и перетаскивание для переключателя вида календаря («Месяц» / «Неделя» / «День»)
+function updateCalSwitchIndicator(targetBtn) {
+    const switcher = document.getElementById('calendarViewSwitcher');
+    const indicator = document.getElementById('calSwitchIndicator');
+    if (!switcher || !indicator) return;
+    if (indicator.classList.contains('dragging')) return;
+
+    const activeBtn = targetBtn !== undefined ? targetBtn : switcher.querySelector('.cal-switch-btn.active');
+    if (!activeBtn || switcher.offsetParent === null) {
+        indicator.classList.remove('active');
+        return;
+    }
+
+    indicator.style.width = `${activeBtn.offsetWidth}px`;
+    indicator.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
+    indicator.classList.add('active');
+}
+
+function initCalendarViewSwitcherDragGesture() {
+    const switcher = document.getElementById('calendarViewSwitcher');
+    const indicator = document.getElementById('calSwitchIndicator');
+    if (!switcher || !indicator) return;
+
+    let isDragging = false;
+    let hasMoved = false;
+    let startX = 0;
+    let startY = 0;
+    let currentX = 0;
+    let switcherRect = null;
+    let btns = [];
+    let hoveredBtn = null;
+
+    function findBtnByClientX(clientX) {
+        if (!btns.length) return null;
+        let closest = btns[0];
+        let minDist = Infinity;
+        for (const btn of btns) {
+            const r = btn.getBoundingClientRect();
+            if (clientX >= r.left && clientX <= r.right) return btn;
+            const center = r.left + r.width / 2;
+            const dist = Math.abs(clientX - center);
+            if (dist < minDist) {
+                minDist = dist;
+                closest = btn;
+            }
+        }
+        return closest;
+    }
+
+    function onDown(e) {
+        if (e.type === 'pointerdown' && e.pointerType === 'touch') return;
+        if (e.button && e.button !== 0) return;
+        btns = Array.from(switcher.querySelectorAll('.cal-switch-btn')).filter(el => el.offsetParent !== null);
+        if (btns.length < 2) return;
+
+        switcherRect = switcher.getBoundingClientRect();
+        if (!switcherRect || !switcherRect.width) return;
+
+        isDragging = true;
+        hasMoved = false;
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches ? e.touches[0].clientY : e.clientY;
+        startX = cx;
+        startY = cy;
+        currentX = cx;
+        hoveredBtn = findBtnByClientX(currentX);
+    }
+
+    function onMove(e) {
+        if (!isDragging) return;
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches ? e.touches[0].clientY : e.clientY;
+        const dx = Math.abs(cx - startX);
+        const dy = Math.abs(cy - startY);
+
+        if (!hasMoved) {
+            if (dx > 4 && dx >= dy) {
+                hasMoved = true;
+                indicator.classList.add('dragging', 'active');
+            } else if (dy > 6) {
+                isDragging = false;
+                return;
+            }
+        }
+
+        if (hasMoved) {
+            if (e.cancelable) e.preventDefault();
+            currentX = cx;
+            const target = findBtnByClientX(currentX);
+            if (target) {
+                hoveredBtn = target;
+                btns.forEach(b => b.classList.toggle('active', b === target));
+                const w = target.offsetWidth;
+                const relX = currentX - switcherRect.left - (w / 2);
+                const minX = btns[0].offsetLeft;
+                const lastBtn = btns[btns.length - 1];
+                const maxX = lastBtn.offsetLeft + lastBtn.offsetWidth - w;
+                const clampedX = Math.max(minX, Math.min(maxX, relX));
+                indicator.style.width = `${w}px`;
+                indicator.style.transform = `translateX(${clampedX}px)`;
+            }
+        }
+    }
+
+    function onEnd() {
+        if (!isDragging) return;
+        isDragging = false;
+        if (!hasMoved) return;
+
+        indicator.classList.remove('dragging');
+        const target = hoveredBtn || findBtnByClientX(currentX);
+        if (target) {
+            updateCalSwitchIndicator(target);
+            target.click();
+        } else {
+            updateCalSwitchIndicator();
+        }
+
+        const preventClick = (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            window.removeEventListener('click', preventClick, true);
+        };
+        window.addEventListener('click', preventClick, true);
+        setTimeout(() => window.removeEventListener('click', preventClick, true), 120);
+    }
+
+    switcher.addEventListener('touchstart', onDown, { passive: true });
+    window.addEventListener('touchmove', onMove, { passive: false });
+    window.addEventListener('touchend', onEnd);
+    window.addEventListener('touchcancel', onEnd);
+
+    switcher.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+}
+
+initCalendarViewSwitcherDragGesture();
+
 window.addEventListener('resize', () => {
     updateMobileBottomNavActiveState();
+    updateHeaderNavIndicator();
+    if (typeof updateCalSwitchIndicator === 'function') updateCalSwitchIndicator();
     updateBackButtonVisibility();
 });
 
@@ -21891,6 +22216,9 @@ async function renderCalendarView() {
     if (monthBtn) monthBtn.classList.toggle('active', currentCalendarView === 'month');
     if (weekBtn) weekBtn.classList.toggle('active', currentCalendarView === 'week');
     if (dayBtn) dayBtn.classList.toggle('active', currentCalendarView === 'day');
+    if (typeof updateCalSwitchIndicator === 'function') {
+        requestAnimationFrame(() => updateCalSwitchIndicator());
+    }
     if (toggleCompletedBtn) toggleCompletedBtn.classList.toggle('active', calendarShowCompleted);
 
     const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];

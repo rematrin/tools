@@ -959,7 +959,7 @@
 
             body.music-floating-design .songs-page-card .album-details-tracks::-webkit-scrollbar,
             body.music-floating-design .songs-page-card .albums-grid::-webkit-scrollbar,
-            body.music-floating-design .artists-sidebar-pane::-webkit-scrollbar,
+            body.music-floating-design #artists-list-sidebar-container::-webkit-scrollbar,
             body.music-floating-design .artists-detail-pane::-webkit-scrollbar {
                 width: 6px;
                 height: 6px;
@@ -967,14 +967,14 @@
 
             body.music-floating-design .songs-page-card .album-details-tracks::-webkit-scrollbar-track,
             body.music-floating-design .songs-page-card .albums-grid::-webkit-scrollbar-track,
-            body.music-floating-design .artists-sidebar-pane::-webkit-scrollbar-track,
+            body.music-floating-design #artists-list-sidebar-container::-webkit-scrollbar-track,
             body.music-floating-design .artists-detail-pane::-webkit-scrollbar-track {
                 background: transparent;
             }
 
             body.music-floating-design .songs-page-card .album-details-tracks::-webkit-scrollbar-thumb,
             body.music-floating-design .songs-page-card .albums-grid::-webkit-scrollbar-thumb,
-            body.music-floating-design .artists-sidebar-pane::-webkit-scrollbar-thumb,
+            body.music-floating-design #artists-list-sidebar-container::-webkit-scrollbar-thumb,
             body.music-floating-design .artists-detail-pane::-webkit-scrollbar-thumb {
                 background: rgba(0, 0, 0, 0.16);
                 border-radius: 999px;
@@ -982,21 +982,21 @@
 
             body.music-floating-design .songs-page-card .album-details-tracks::-webkit-scrollbar-thumb:hover,
             body.music-floating-design .songs-page-card .albums-grid::-webkit-scrollbar-thumb:hover,
-            body.music-floating-design .artists-sidebar-pane::-webkit-scrollbar-thumb:hover,
+            body.music-floating-design #artists-list-sidebar-container::-webkit-scrollbar-thumb:hover,
             body.music-floating-design .artists-detail-pane::-webkit-scrollbar-thumb:hover {
                 background: rgba(0, 0, 0, 0.3);
             }
 
             body.dark.music-floating-design .songs-page-card .album-details-tracks::-webkit-scrollbar-thumb,
             body.dark.music-floating-design .songs-page-card .albums-grid::-webkit-scrollbar-thumb,
-            body.dark.music-floating-design .artists-sidebar-pane::-webkit-scrollbar-thumb,
+            body.dark.music-floating-design #artists-list-sidebar-container::-webkit-scrollbar-thumb,
             body.dark.music-floating-design .artists-detail-pane::-webkit-scrollbar-thumb {
                 background: rgba(255, 255, 255, 0.16);
             }
 
             body.dark.music-floating-design .songs-page-card .album-details-tracks::-webkit-scrollbar-thumb:hover,
             body.dark.music-floating-design .songs-page-card .albums-grid::-webkit-scrollbar-thumb:hover,
-            body.dark.music-floating-design .artists-sidebar-pane::-webkit-scrollbar-thumb:hover,
+            body.dark.music-floating-design #artists-list-sidebar-container::-webkit-scrollbar-thumb:hover,
             body.dark.music-floating-design .artists-detail-pane::-webkit-scrollbar-thumb:hover {
                 background: rgba(255, 255, 255, 0.3);
             }
@@ -4725,14 +4725,28 @@
             width: 280px;
             min-width: 280px;
             border-right: 1px solid var(--border);
-            overflow-y: auto;
-            overflow-x: hidden;
+            overflow: hidden;
             display: flex;
             flex-direction: column;
             gap: 2px;
             padding-right: 12px;
-            padding-bottom: 24px;
+            padding-bottom: 0;
             box-sizing: border-box;
+        }
+
+        #artists-list-sidebar-container {
+            flex: 1 1 0;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-right: 4px;
+            padding-bottom: 20px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(0, 0, 0, 0.16) transparent;
+        }
+
+        body.dark #artists-list-sidebar-container {
+            scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
         }
 
         /* Header Inline Expandable Search & Search Styles */
@@ -12436,9 +12450,24 @@
             let rawQuery = searchInput.value.trim();
             if (!rawQuery) return;
 
+            const query = rawQuery;
+            const source = sourceSelect ? sourceSelect.value : 'all';
+            const results = [];
+            let geniusErrorMsg = '';
+            selectedMetadataIndex = -1;
+            if (btnSelect) btnSelect.disabled = true;
+            container.innerHTML = `<div style="text-align: center; color: var(--text-secondary); padding: 30px;">Поиск...</div>`;
+
+            try {
+                // 1. Genius API
+                if (source === 'all' || source === 'genius') {
+                    const cleanToken = (userGeniusToken || '').trim();
+                    if (cleanToken) {
+                        try {
+                            let hits = [];
                             let fetchedOk = false;
 
-                            // Прямой запрос к Genius API (Genius изначально поддерживает CORS Access-Control-Allow-Origin: *)
+                            // Прямой запрос к Genius API
                             try {
                                 const directUrl = `https://api.genius.com/search?q=${encodeURIComponent(query)}&access_token=${encodeURIComponent(cleanToken)}`;
                                 const gRes = await fetch(directUrl);
@@ -16198,7 +16227,7 @@
 
             // Кнопка быстрого возврата наверх / назад для левого списка артистов
             (function initArtistsSidebarScrollBtn() {
-                const pane = layout.querySelector('.artists-sidebar-pane');
+                const pane = layout.querySelector('#artists-list-sidebar-container');
                 const btn = document.getElementById('artistsSidebarScrollBtn');
                 if (!pane || !btn) return;
 

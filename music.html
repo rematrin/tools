@@ -672,6 +672,7 @@
 
         body.music-floating-design .app-layout {
             margin-top: 76px !important;
+            min-height: calc(100vh - 76px) !important;
             max-width: 1040px !important;
             gap: 16px !important;
             padding: 0 0 72px 0 !important;
@@ -735,6 +736,7 @@
 
             body.music-floating-design.music-exp-menu .app-layout {
                 margin-top: 114px !important;
+                min-height: calc(100vh - 114px) !important;
             }
 
             body.music-floating-design.music-exp-menu .vk-sidebar-container {
@@ -874,6 +876,21 @@
             body.music-floating-design.music-exp-menu #radio-stations-grid,
             body.music-floating-design.music-exp-menu #radio-favorites-grid {
                 grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            }
+
+            body.music-floating-design.music-exp-menu .artists-split-container {
+                height: calc(100vh - 176px) !important;
+                min-height: 360px !important;
+            }
+
+            body.music-floating-design.music-exp-menu.artists-active-page .app-layout {
+                padding-bottom: 16px !important;
+                min-height: 0 !important;
+            }
+
+            html:has(body.music-floating-design.music-exp-menu.artists-active-page),
+            body.music-floating-design.music-exp-menu.artists-active-page {
+                overflow-y: hidden !important;
             }
 
             body.music-floating-design.music-exp-menu .main-content {
@@ -5469,8 +5486,9 @@
         }
 
         .header-left {
-            width: 158px;
-            min-width: 158px;
+            width: auto;
+            min-width: 0;
+            margin-right: 14px;
             display: flex;
             align-items: center;
             gap: 10px;
@@ -5485,6 +5503,9 @@
             height: 100%;
             margin-left: 0;
             transition: opacity 0.2s ease;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-user-drag: none;
         }
 
         .vk-header-logo:hover {
@@ -5496,6 +5517,10 @@
             width: auto;
             display: block;
             object-fit: contain;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-user-drag: none;
+            pointer-events: none;
         }
 
         .logo-img.logo-dark {
@@ -5519,6 +5544,22 @@
             height: 100%;
             flex-shrink: 0;
             margin-left: auto;
+        }
+
+        img {
+            -webkit-user-drag: none;
+            user-drag: none;
+        }
+
+        .vk-header img,
+        .vk-header-wrap img,
+        .vk-profile,
+        .vk-profile img,
+        .vk-tp-cover,
+        .vk-tp-cover img {
+            -webkit-user-drag: none;
+            user-select: none;
+            -webkit-user-select: none;
         }
 
         .vk-profile {
@@ -7203,6 +7244,11 @@
             }
 
             const isArtistsPage = (hash === '#artists' || hash.startsWith('#artist-details'));
+            if (isArtistsPage) {
+                window.scrollTo(0, 0);
+                document.documentElement.scrollTop = 0;
+                document.body.scrollTop = 0;
+            }
             document.body.classList.toggle('artists-active-page', isArtistsPage);
 
             const mainContent = document.querySelector('.main-content');
@@ -12336,8 +12382,8 @@
                         if (itunesHits.length > 0) {
                             itunesHits.forEach(item => {
                                 let rType = "Альбом";
-                                const lowerName = (item.collectionName || '').toLowerCase();
-                                if (lowerName.includes("- single") || lowerName.includes("(single)") || lowerName.endsWith("single")) {
+                                const lowerName = (item.collectionName || item.trackName || "").toLowerCase();
+                                if (lowerName.includes("- single") || lowerName.includes("(single)")) {
                                     rType = "Сингл";
                                 } else if (lowerName.includes("- ep") || lowerName.includes("(ep)") || lowerName.endsWith("ep")) {
                                     rType = "EP";
@@ -19370,20 +19416,7 @@
                                 <option value="dark">Темная</option>
                             </select>
                         </div>
-                        <div class="settings-field" style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid var(--border);">
-                            <div class="settings-field-info">
-                                <label style="display: block; font-weight: 600; font-size: 0.95rem; color: var(--text); margin-bottom: 3px;">
-                                    Новый дизайн
-                                    <span style="font-size: 0.72rem; font-weight: 600; color: #4b84d1; background: rgba(75, 132, 209, 0.12); padding: 1px 6px; border-radius: 8px; margin-left: 6px;">Эксперимент</span>
-                                </label>
-                                <span style="font-size: 0.82rem; color: var(--text-secondary);">Отдельная скруглённая шапка и карточка для левого меню в стиле TooDo</span>
-                            </div>
-                            <label class="music-switch">
-                                <input type="checkbox" id="musicPrefFloatingDesign" onchange="toggleMusicFloatingDesign(this.checked)">
-                                <span class="music-switch-slider"></span>
-                            </label>
-                        </div>
-                        <div class="settings-field" id="musicExpMenuField" style="display: none; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid var(--border);">
+                        <div class="settings-field" id="musicExpMenuField" style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid var(--border);">
                             <div class="settings-field-info">
                                 <label style="display: block; font-weight: 600; font-size: 0.95rem; color: var(--text); margin-bottom: 3px;">
                                     Экспериментальное меню
@@ -19797,32 +19830,17 @@
                 }
             });
 
-            window.applyMusicFloatingDesign = function (enabled) {
-                document.body.classList.toggle("music-floating-design", !!enabled);
-                const designToggle = document.getElementById("musicPrefFloatingDesign");
-                if (designToggle) designToggle.checked = !!enabled;
-                const expMenuField = document.getElementById("musicExpMenuField");
-                if (expMenuField) expMenuField.style.display = enabled ? "flex" : "none";
-                const expMenuEnabled = !!enabled && (localStorage.getItem("music_exp_menu") === "1");
+            window.applyMusicFloatingDesign = function () {
+                document.body.classList.add("music-floating-design");
+                const expMenuEnabled = (localStorage.getItem("music_exp_menu") === "1");
                 document.body.classList.toggle("music-exp-menu", expMenuEnabled);
                 const expMenuToggle = document.getElementById("musicPrefExpMenu");
-                if (expMenuToggle) expMenuToggle.checked = (localStorage.getItem("music_exp_menu") === "1");
-            };
-
-            window.toggleMusicFloatingDesign = function (enabled) {
-                try { localStorage.setItem("music_floating_design", enabled ? "1" : "0"); } catch (e) { }
-                window.applyMusicFloatingDesign(enabled);
-                const uid = window.currentUser ? window.currentUser.uid : null;
-                if (uid && window.db && window.doc && window.setDoc) {
-                    const userRef = window.doc(window.db, "users", uid);
-                    window.setDoc(userRef, { music_floating_design: !!enabled }, { merge: true })
-                        .catch(err => console.error("Error saving music_floating_design:", err));
-                }
+                if (expMenuToggle) expMenuToggle.checked = expMenuEnabled;
             };
 
             window.applyMusicExpMenu = function (enabled) {
-                const isFloating = document.body.classList.contains("music-floating-design");
-                document.body.classList.toggle("music-exp-menu", isFloating && !!enabled);
+                document.body.classList.add("music-floating-design");
+                document.body.classList.toggle("music-exp-menu", !!enabled);
                 const expMenuToggle = document.getElementById("musicPrefExpMenu");
                 if (expMenuToggle) expMenuToggle.checked = !!enabled;
                 if (typeof window.updateMusicExpMenuIndicator === "function") {
@@ -19997,8 +20015,11 @@
             })();
 
             // Apply immediately on page load
+            document.querySelectorAll(".vk-header, .vk-header-wrap").forEach(el => {
+                el.addEventListener("dragstart", (e) => e.preventDefault());
+            });
             window.applyMusicWallpaper();
-            window.applyMusicFloatingDesign(localStorage.getItem("music_floating_design") === "1");
+            window.applyMusicFloatingDesign();
             window.applyMusicExpMenu(localStorage.getItem("music_exp_menu") === "1");
 
             function updateMusicHeaderScrollShadow() {

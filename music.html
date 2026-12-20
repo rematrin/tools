@@ -903,6 +903,111 @@
                 overflow-y: hidden !important;
             }
 
+            /* Экспериментальное окно с внутренним скроллом на странице «Песни» (как в «Артистах») */
+            html:has(body.music-floating-design.songs-active-page),
+            body.music-floating-design.songs-active-page {
+                overflow-y: hidden !important;
+            }
+
+            body.music-floating-design.songs-active-page .app-layout {
+                padding-bottom: 16px !important;
+                min-height: 0 !important;
+            }
+
+            body.music-floating-design.songs-active-page .main-content {
+                overflow-y: hidden !important;
+                padding-bottom: 0 !important;
+            }
+
+            body.music-floating-design.songs-active-page .songs-page-card {
+                position: relative !important;
+                display: flex !important;
+                flex-direction: column !important;
+                height: calc(100vh - 96px) !important;
+                min-height: 360px !important;
+                margin-bottom: 0 !important;
+                box-sizing: border-box !important;
+                overflow: hidden !important;
+            }
+
+            .songs-scroll-btn {
+                left: auto !important;
+                right: 22px !important;
+                bottom: 18px !important;
+            }
+
+            body.music-floating-design.music-exp-menu.songs-active-page .songs-page-card {
+                height: calc(100vh - 134px) !important;
+            }
+
+            body.music-floating-design.songs-active-page .songs-page-card .album-details-tracks,
+            body.music-floating-design.songs-active-page .songs-page-card .albums-grid {
+                flex: 1 1 0 !important;
+                min-height: 0 !important;
+                overflow-y: auto !important;
+                overflow-x: hidden !important;
+                padding-right: 6px !important;
+                align-content: start !important;
+                scrollbar-width: thin;
+                scrollbar-color: rgba(0, 0, 0, 0.16) transparent;
+            }
+
+            body.dark.music-floating-design.songs-active-page .songs-page-card .album-details-tracks,
+            body.dark.music-floating-design.songs-active-page .songs-page-card .albums-grid {
+                scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+            }
+
+            body.music-floating-design .songs-page-card .album-details-tracks::-webkit-scrollbar,
+            body.music-floating-design .songs-page-card .albums-grid::-webkit-scrollbar,
+            body.music-floating-design .artists-sidebar-pane::-webkit-scrollbar,
+            body.music-floating-design .artists-detail-pane::-webkit-scrollbar {
+                width: 6px;
+                height: 6px;
+            }
+
+            body.music-floating-design .songs-page-card .album-details-tracks::-webkit-scrollbar-track,
+            body.music-floating-design .songs-page-card .albums-grid::-webkit-scrollbar-track,
+            body.music-floating-design .artists-sidebar-pane::-webkit-scrollbar-track,
+            body.music-floating-design .artists-detail-pane::-webkit-scrollbar-track {
+                background: transparent;
+            }
+
+            body.music-floating-design .songs-page-card .album-details-tracks::-webkit-scrollbar-thumb,
+            body.music-floating-design .songs-page-card .albums-grid::-webkit-scrollbar-thumb,
+            body.music-floating-design .artists-sidebar-pane::-webkit-scrollbar-thumb,
+            body.music-floating-design .artists-detail-pane::-webkit-scrollbar-thumb {
+                background: rgba(0, 0, 0, 0.16);
+                border-radius: 999px;
+            }
+
+            body.music-floating-design .songs-page-card .album-details-tracks::-webkit-scrollbar-thumb:hover,
+            body.music-floating-design .songs-page-card .albums-grid::-webkit-scrollbar-thumb:hover,
+            body.music-floating-design .artists-sidebar-pane::-webkit-scrollbar-thumb:hover,
+            body.music-floating-design .artists-detail-pane::-webkit-scrollbar-thumb:hover {
+                background: rgba(0, 0, 0, 0.3);
+            }
+
+            body.dark.music-floating-design .songs-page-card .album-details-tracks::-webkit-scrollbar-thumb,
+            body.dark.music-floating-design .songs-page-card .albums-grid::-webkit-scrollbar-thumb,
+            body.dark.music-floating-design .artists-sidebar-pane::-webkit-scrollbar-thumb,
+            body.dark.music-floating-design .artists-detail-pane::-webkit-scrollbar-thumb {
+                background: rgba(255, 255, 255, 0.16);
+            }
+
+            body.dark.music-floating-design .songs-page-card .album-details-tracks::-webkit-scrollbar-thumb:hover,
+            body.dark.music-floating-design .songs-page-card .albums-grid::-webkit-scrollbar-thumb:hover,
+            body.dark.music-floating-design .artists-sidebar-pane::-webkit-scrollbar-thumb:hover,
+            body.dark.music-floating-design .artists-detail-pane::-webkit-scrollbar-thumb:hover {
+                background: rgba(255, 255, 255, 0.3);
+            }
+
+            body.music-floating-design.songs-active-page .songs-page-card .tracks-table thead th {
+                position: sticky !important;
+                top: 0 !important;
+                background: var(--card-bg) !important;
+                z-index: 5 !important;
+            }
+
             body.music-floating-design.music-exp-menu .main-content {
                 margin-left: 0 !important;
                 width: 100% !important;
@@ -4555,11 +4660,65 @@
         }
 
         .artists-split-container {
+            position: relative;
             display: flex;
             gap: 24px;
             width: 100%;
             height: calc(100vh - 140px);
             min-height: 460px;
+        }
+
+        .artists-sidebar-scroll-btn {
+            position: absolute;
+            left: 228px;
+            bottom: 10px;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: var(--card-bg);
+            color: var(--text);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 15;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: translateY(6px) scale(0.92);
+            transition: opacity 0.18s ease, visibility 0.18s ease, transform 0.18s ease, background-color 0.15s ease;
+        }
+
+        .artists-sidebar-scroll-btn.visible {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            transform: translateY(0) scale(1);
+        }
+
+        .artists-sidebar-scroll-btn:hover {
+            background: #f3f4f6;
+        }
+
+        body.dark .artists-sidebar-scroll-btn:hover,
+        html.dark .artists-sidebar-scroll-btn:hover {
+            background: #2f2f33;
+        }
+
+        .artists-sidebar-scroll-btn:active {
+            transform: scale(0.92);
+        }
+
+        .artists-sidebar-scroll-btn svg {
+            width: 16px;
+            height: 16px;
+            transition: transform 0.2s ease;
+        }
+
+        .artists-sidebar-scroll-btn.is-return svg {
+            transform: rotate(180deg);
         }
 
         .artists-sidebar-pane {
@@ -7254,17 +7413,25 @@
             }
 
             const isArtistsPage = (hash === '#artists' || hash.startsWith('#artist-details'));
-            if (isArtistsPage) {
+            const isFixedWindowPage = (hash === '#songs' || hash === '#new' || hash === '#albums');
+            if (hash === '#albums') {
+                setTimeout(() => bindPaneScrollBtn('.songs-page-card .albums-grid', 'albumsScrollBtn'), 0);
+            } else if (hash === '#new') {
+                setTimeout(() => bindPaneScrollBtn('.songs-page-card .album-details-tracks', 'newScrollBtn'), 0);
+            }
+
+            if (isArtistsPage || isFixedWindowPage) {
                 window.scrollTo(0, 0);
                 document.documentElement.scrollTop = 0;
                 document.body.scrollTop = 0;
             }
             document.body.classList.toggle('artists-active-page', isArtistsPage);
+            document.body.classList.toggle('songs-active-page', isFixedWindowPage);
 
             const mainContent = document.querySelector('.main-content');
             if (mainContent) {
-                mainContent.style.overflowY = isArtistsPage ? 'hidden' : 'auto';
-                mainContent.style.paddingBottom = '96px';
+                mainContent.style.overflowY = (isArtistsPage || isFixedWindowPage) ? 'hidden' : 'auto';
+                mainContent.style.paddingBottom = (isArtistsPage || isFixedWindowPage) ? '0px' : '96px';
             }
 
             if (!hash) {
@@ -7503,7 +7670,7 @@
             } else if (hash === '#albums') {
                 title = 'Альбомы';
                 content = `
-                    <div class="vk-block-card" style="text-align: left;">
+                    <div class="vk-block-card songs-page-card" style="text-align: left;">
                         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px;">
                             <div style="display: flex; align-items: center; gap: 8px;">
                                 <h2 style="font-size: 2rem; font-weight: 800; color: var(--text); margin: 0; letter-spacing: -0.03em;">Альбомы</h2>
@@ -7538,6 +7705,11 @@
                         <div class="albums-grid" id="albums-grid">
                             <!-- Заполняется динамически -->
                         </div>
+                        <button type="button" class="artists-sidebar-scroll-btn songs-scroll-btn" id="albumsScrollBtn" title="Наверх" aria-label="Наверх">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="18 15 12 9 6 15"></polyline>
+                            </svg>
+                        </button>
                     </div>
                 `;
             } else if (hash === '#artists') {
@@ -7552,7 +7724,7 @@
             } else if (hash === '#new') {
                 title = 'Новое';
                 content = `
-                    <div class="vk-block-card" style="text-align: left;">
+                    <div class="vk-block-card songs-page-card" style="text-align: left;">
                         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px;">
                             <div style="display: flex; align-items: center; gap: 8px;">
                                 <h2 style="font-size: 2rem; font-weight: 800; color: var(--text); margin: 0; letter-spacing: -0.03em;">Новое</h2>
@@ -7615,12 +7787,17 @@
                                 </tbody>
                             </table>
                         </div>
+                        <button type="button" class="artists-sidebar-scroll-btn songs-scroll-btn" id="newScrollBtn" title="Наверх" aria-label="Наверх">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="18 15 12 9 6 15"></polyline>
+                            </svg>
+                        </button>
                     </div>
                 `;
             } else if (hash === '#songs') {
                 title = 'Песни';
                 content = `
-                    <div class="vk-block-card" style="text-align: left;">
+                    <div class="vk-block-card songs-page-card" style="text-align: left;">
                         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px;">
                             <div style="display: flex; align-items: center; gap: 8px;">
                                 <h2 style="font-size: 2rem; font-weight: 800; color: var(--text); margin: 0; letter-spacing: -0.03em;">Песни</h2>
@@ -7676,6 +7853,11 @@
                                 </tbody>
                             </table>
                         </div>
+                        <button type="button" class="artists-sidebar-scroll-btn songs-scroll-btn" id="songsScrollBtn" title="Наверх" aria-label="Наверх">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="18 15 12 9 6 15"></polyline>
+                            </svg>
+                        </button>
                     </div>
                 `;
             } else if (hash === '#hidden-playlists') {
@@ -12254,34 +12436,6 @@
             let rawQuery = searchInput.value.trim();
             if (!rawQuery) return;
 
-            // Очищаем скобки с продублированными названиями в запросах (например, "АРТЁМ (ARTYOM)" -> "АРТЁМ") для идеального поиска альбома
-            let query = rawQuery.replace(/\s*\([^)]*\)/g, '').trim() || rawQuery;
-
-            container.innerHTML = `
-                <div style="text-align: center; color: var(--text-secondary); padding: 40px 0; display: flex; align-items: center; justify-content: center; gap: 10px;">
-                    <div style="width: 18px; height: 18px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite;"></div>
-                    Поиск метаданных...
-                </div>
-            `;
-            if (btnSelect) btnSelect.disabled = true;
-            selectedMetadataIndex = -1;
-            currentMetadataResults = [];
-
-            const source = sourceSelect ? sourceSelect.value : 'all';
-            let results = [];
-            let geniusErrorMsg = null;
-
-            try {
-                // 1. Genius API (Приоритетный источник, с токеном Firebase)
-                if (source === 'all' || source === 'genius') {
-                    if (!userGeniusToken) {
-                        await fetchUserGeniusToken();
-                    }
-
-                    if (userGeniusToken) {
-                        try {
-                            const cleanToken = userGeniusToken.trim();
-                            let hits = [];
                             let fetchedOk = false;
 
                             // Прямой запрос к Genius API (Genius изначально поддерживает CORS Access-Control-Allow-Origin: *)
@@ -16031,11 +16185,82 @@
                             ${artistItemsHTML}
                         </div>
                     </div>
+                    <button type="button" class="artists-sidebar-scroll-btn" id="artistsSidebarScrollBtn" title="Наверх" aria-label="Наверх">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="18 15 12 9 6 15"></polyline>
+                        </svg>
+                    </button>
                     <div class="artists-detail-pane" id="artists-detail-pane">
                         <!-- Контент правого экрана -->
                     </div>
                 </div>
             `;
+
+            // Кнопка быстрого возврата наверх / назад для левого списка артистов
+            (function initArtistsSidebarScrollBtn() {
+                const pane = layout.querySelector('.artists-sidebar-pane');
+                const btn = document.getElementById('artistsSidebarScrollBtn');
+                if (!pane || !btn) return;
+
+                let savedScrollTop = 0;
+                let isAtTopReturn = false;
+                let isProgScroll = false;
+                let scrollTimer = null;
+
+                function updateBtn() {
+                    if (isProgScroll) return;
+                    if (pane.scrollTop > 140) {
+                        isAtTopReturn = false;
+                        btn.classList.remove('is-return');
+                        btn.setAttribute('title', 'Наверх');
+                        btn.setAttribute('aria-label', 'Наверх');
+                        btn.classList.add('visible');
+                    } else if (!isAtTopReturn) {
+                        btn.classList.remove('visible', 'is-return');
+                        savedScrollTop = 0;
+                    }
+                }
+
+                function scrollPaneTo(targetTop) {
+                    isProgScroll = true;
+                    clearTimeout(scrollTimer);
+                    pane.scrollTop = targetTop;
+                    scrollTimer = setTimeout(() => {
+                        isProgScroll = false;
+                        updateBtn();
+                    }, 60);
+                }
+
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (isAtTopReturn && savedScrollTop > 0) {
+                        const target = savedScrollTop;
+                        isAtTopReturn = false;
+                        savedScrollTop = 0;
+                        btn.classList.remove('is-return');
+                        btn.setAttribute('title', 'Наверх');
+                        btn.setAttribute('aria-label', 'Наверх');
+                        scrollPaneTo(target);
+                    } else {
+                        savedScrollTop = pane.scrollTop;
+                        isAtTopReturn = true;
+                        btn.classList.add('is-return', 'visible');
+                        btn.setAttribute('title', 'Вернуться назад');
+                        btn.setAttribute('aria-label', 'Вернуться назад');
+                        scrollPaneTo(0);
+                    }
+                });
+
+                pane.addEventListener('scroll', updateBtn, { passive: true });
+                pane.addEventListener('wheel', (e) => {
+                    if (isAtTopReturn && e.deltaY > 0) {
+                        isAtTopReturn = false;
+                        savedScrollTop = 0;
+                        btn.classList.remove('visible', 'is-return');
+                    }
+                }, { passive: true });
+            })();
 
             renderSelectedArtistDetail(currentArtistId);
         }
@@ -17175,7 +17400,78 @@
             return 0;
         }
 
+        function bindPaneScrollBtn(paneSelector, btnId) {
+            const pane = document.querySelector(paneSelector);
+            const btn = document.getElementById(btnId);
+            if (!pane || !btn || btn.dataset.bound === '1') return;
+            btn.dataset.bound = '1';
+
+            let savedScrollTop = 0;
+            let isAtTopReturn = false;
+            let isProgScroll = false;
+            let scrollTimer = null;
+
+            function updateBtn() {
+                if (isProgScroll) return;
+                if (pane.scrollTop > 140) {
+                    isAtTopReturn = false;
+                    btn.classList.remove('is-return');
+                    btn.setAttribute('title', 'Наверх');
+                    btn.setAttribute('aria-label', 'Наверх');
+                    btn.classList.add('visible');
+                } else if (!isAtTopReturn) {
+                    btn.classList.remove('visible', 'is-return');
+                    savedScrollTop = 0;
+                }
+            }
+
+            function scrollPaneTo(targetTop) {
+                isProgScroll = true;
+                clearTimeout(scrollTimer);
+                pane.scrollTop = targetTop;
+                scrollTimer = setTimeout(() => {
+                    isProgScroll = false;
+                    updateBtn();
+                }, 60);
+            }
+
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (isAtTopReturn && savedScrollTop > 0) {
+                    const target = savedScrollTop;
+                    isAtTopReturn = false;
+                    savedScrollTop = 0;
+                    btn.classList.remove('is-return');
+                    btn.setAttribute('title', 'Наверх');
+                    btn.setAttribute('aria-label', 'Наверх');
+                    scrollPaneTo(target);
+                } else {
+                    savedScrollTop = pane.scrollTop;
+                    isAtTopReturn = true;
+                    btn.classList.add('is-return', 'visible');
+                    btn.setAttribute('title', 'Вернуться назад');
+                    btn.setAttribute('aria-label', 'Вернуться назад');
+                    scrollPaneTo(0);
+                }
+            });
+
+            pane.addEventListener('scroll', updateBtn, { passive: true });
+            pane.addEventListener('wheel', (e) => {
+                if (isAtTopReturn && e.deltaY > 0) {
+                    isAtTopReturn = false;
+                    savedScrollTop = 0;
+                    btn.classList.remove('visible', 'is-return');
+                }
+            }, { passive: true });
+        }
+
+        function bindSongsScrollBtn() {
+            bindPaneScrollBtn('.songs-page-card .album-details-tracks', 'songsScrollBtn');
+        }
+
         function renderSongsTable() {
+            bindSongsScrollBtn();
             const table = document.getElementById('songs-list-table');
             if (!table) return;
             table.innerHTML = '';

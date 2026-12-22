@@ -14543,6 +14543,7 @@
             const user = e.detail.user;
             window.currentUser = user;
             subscribeRadioFavorites(user);
+            subscribeRecentRadioStations(user);
 
             const sidebarName = document.getElementById('sidebar-user-name');
             const sidebarAvatar = document.getElementById('sidebar-user-avatar');
@@ -19787,13 +19788,74 @@
             initRadioImagePickerInteractions();
         }
 
+        let recentRadioStationsUnsubscribe = null;
+        let recentRadioStationsSession = 0;
+
         function getRecentRadioStations() {
             try {
                 const stored = localStorage.getItem('music-recent-radio-stations');
-                return stored ? JSON.parse(stored) : [];
+                const parsed = stored ? JSON.parse(stored) : [];
+                return Array.isArray(parsed) ? parsed : [];
             } catch (e) {
                 return [];
             }
+        }
+
+        function saveRecentRadioStations(recents) {
+            const safeList = Array.isArray(recents) ? recents.slice(0, 10) : [];
+            try {
+                localStorage.setItem('music-recent-radio-stations', JSON.stringify(safeList));
+            } catch (e) { }
+
+            if (window.currentUser && window.db && window.doc && window.setDoc) {
+                const ref = window.doc(window.db, 'users', window.currentUser.uid, 'music_radio_recent', 'list');
+                window.setDoc(ref, {
+                    stations: safeList,
+                    updatedAt: Date.now()
+                }, { merge: true }).catch(err => {
+                    console.error('Failed to save recent radio stations to Firebase:', err);
+                });
+            }
+        }
+
+        function subscribeRecentRadioStations(user) {
+            const session = ++recentRadioStationsSession;
+            if (recentRadioStationsUnsubscribe) {
+                recentRadioStationsUnsubscribe();
+                recentRadioStationsUnsubscribe = null;
+            }
+            if (!user || !window.db || !window.doc || !window.onSnapshot) {
+                renderRecentRadioStations();
+                return;
+            }
+
+            const ref = window.doc(window.db, 'users', user.uid, 'music_radio_recent', 'list');
+            recentRadioStationsUnsubscribe = window.onSnapshot(
+                ref,
+                snap => {
+                    if (session !== recentRadioStationsSession) return;
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        const cloudList = Array.isArray(data && data.stations)
+                            ? data.stations.filter(s => s && s.streamUrl && s.name).slice(0, 10)
+                            : [];
+                        try {
+                            localStorage.setItem('music-recent-radio-stations', JSON.stringify(cloudList));
+                        } catch (e) { }
+                        renderRecentRadioStations();
+                    } else {
+                        const localList = getRecentRadioStations().filter(s => s && s.streamUrl && s.name).slice(0, 10);
+                        if (localList.length > 0) {
+                            saveRecentRadioStations(localList);
+                        }
+                        renderRecentRadioStations();
+                    }
+                },
+                err => {
+                    if (session !== recentRadioStationsSession) return;
+                    console.error('Failed to subscribe to recent radio stations:', err);
+                }
+            );
         }
 
         function addToRecentRadioStations(station) {
@@ -19805,7 +19867,7 @@
                 recents = recents.filter(s => s && s.streamUrl !== station.streamUrl && !(station.id && s.id && s.id === station.id));
                 // Избранные станции не добавляем в «Недавние»
                 if (visibleRadioFavorites().has(station.streamUrl)) {
-                    localStorage.setItem('music-recent-radio-stations', JSON.stringify(recents));
+                    saveRecentRadioStations(recents);
                     renderRecentRadioStations();
                     return;
                 }
@@ -19821,7 +19883,7 @@
                 });
                 // Оставляем не более 10 последних станций
                 recents = recents.slice(0, 10);
-                localStorage.setItem('music-recent-radio-stations', JSON.stringify(recents));
+                saveRecentRadioStations(recents);
                 renderRecentRadioStations();
             } catch (e) {
                 console.error("Failed to save recent station:", e);
@@ -19829,7 +19891,7 @@
         }
 
         function clearRecentRadioStations() {
-            localStorage.removeItem('music-recent-radio-stations');
+            saveRecentRadioStations([]);
             renderRecentRadioStations();
         }
 

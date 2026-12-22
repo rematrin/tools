@@ -875,11 +875,95 @@
 
             body.music-floating-design.music-exp-menu #radio-stations-grid,
             body.music-floating-design.music-exp-menu #radio-favorites-grid,
+            body.music-floating-design.music-exp-menu #radio-recent-grid,
             #home-favorite-radio-container {
                 display: grid !important;
                 grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
                 gap: 6px 16px !important;
                 overflow-x: visible !important;
+            }
+
+            /* Переключатель сортировки «Мои радиостанции» (компактный, в стиле shopping.html) */
+            .radio-sort-pill {
+                position: relative;
+                display: inline-flex;
+                align-items: center;
+                background: #eae9f2;
+                padding: 2px;
+                border-radius: 9px;
+                gap: 0;
+                box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06);
+                user-select: none;
+                -webkit-user-select: none;
+                touch-action: pan-y;
+                flex-shrink: 0;
+                cursor: grab;
+            }
+
+            .radio-sort-pill.is-dragging {
+                cursor: grabbing;
+            }
+
+            body.dark .radio-sort-pill,
+            [data-theme="dark"] .radio-sort-pill {
+                background: #252342;
+            }
+
+            .radio-sort-pill-indicator {
+                position: absolute;
+                top: 2px;
+                bottom: 2px;
+                left: 2px;
+                width: calc(50% - 2px);
+                border-radius: 7px;
+                background: var(--accent);
+                box-shadow: 0 1px 5px rgba(0, 0, 0, 0.16);
+                transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+                z-index: 1;
+                pointer-events: none;
+            }
+
+            .radio-sort-pill-indicator.dragging {
+                transition: none !important;
+            }
+
+            .radio-sort-pill-btn {
+                position: relative;
+                z-index: 2;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 28px;
+                height: 24px;
+                border-radius: 7px;
+                border: none;
+                background: transparent;
+                color: #6b7280;
+                cursor: pointer;
+                padding: 0;
+                transition: color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            body.dark .radio-sort-pill-btn,
+            [data-theme="dark"] .radio-sort-pill-btn {
+                color: #9ca3af;
+            }
+
+            .radio-sort-pill-btn svg {
+                width: 14px;
+                height: 14px;
+                transition: transform 0.15s ease;
+            }
+
+            .radio-sort-pill-btn:active svg {
+                transform: scale(0.9);
+            }
+
+            .radio-sort-pill-btn.active {
+                background: transparent;
+                color: #ffffff;
+                box-shadow: none;
             }
 
             #home-favorite-radio-container > * {
@@ -1609,6 +1693,129 @@
 
         .btn-modal-submit:hover {
             background: var(--accent-hover);
+        }
+
+        /* Edit Radio Station Modal */
+        .edit-radio-modal-card {
+            max-width: 560px;
+            padding: 0;
+            overflow: hidden;
+            gap: 0;
+        }
+
+        .edit-radio-content {
+            display: flex;
+            gap: 20px;
+            padding: 24px;
+            align-items: flex-start;
+        }
+
+        .edit-radio-cover-wrap {
+            position: relative;
+            width: 152px;
+            height: 152px;
+            flex-shrink: 0;
+            border-radius: 14px;
+            overflow: hidden;
+            background: var(--hover-bg);
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: border-color 0.2s ease, transform 0.15s ease;
+        }
+
+        .edit-radio-cover-wrap:hover {
+            border-color: var(--accent);
+        }
+
+        .edit-radio-cover-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .edit-radio-cover-fallback {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, rgba(252, 60, 68, 0.14), rgba(0, 119, 255, 0.14));
+            color: var(--accent);
+            font-weight: 800;
+            font-size: 2.5rem;
+            text-transform: uppercase;
+            user-select: none;
+        }
+
+        .edit-radio-cover-edit-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: rgba(20, 20, 24, 0.72);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            backdrop-filter: blur(6px);
+            transition: background-color 0.15s ease, transform 0.15s ease;
+            padding: 0;
+        }
+
+        .edit-radio-cover-wrap:hover .edit-radio-cover-edit-btn,
+        .edit-radio-cover-edit-btn:hover {
+            background: var(--accent);
+            border-color: transparent;
+            transform: scale(1.06);
+        }
+
+        .edit-radio-fields {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .edit-radio-fields .modal-input {
+            box-sizing: border-box;
+        }
+
+        .edit-radio-textarea {
+            resize: vertical;
+            min-height: 76px;
+            max-height: 160px;
+            font-family: inherit;
+            line-height: 1.4;
+        }
+
+        .edit-radio-footer {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 24px;
+            border-top: 1px solid var(--border);
+            background: var(--card-bg);
+        }
+
+        @media (max-width: 540px) {
+            .edit-radio-content {
+                flex-direction: column;
+                align-items: center;
+                padding: 20px;
+            }
+            .edit-radio-fields {
+                width: 100%;
+            }
+            .edit-radio-footer {
+                padding: 14px 20px;
+            }
         }
 
 
@@ -7641,7 +7848,27 @@
                 content = `
                     <div style="text-align: left;">
                         <section id="radio-favorites-section" class="vk-block-card">
-                            <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text); margin: 0 0 16px; letter-spacing: -0.02em;">Мои радиостанции</h3>
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; gap: 12px;">
+                                <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text); margin: 0; letter-spacing: -0.02em;">Мои радиостанции</h3>
+                                <div class="radio-sort-pill" id="radioFavoritesSortPill" role="tablist" aria-label="Сортировка радиостанций">
+                                    <div class="radio-sort-pill-indicator" id="radioFavoritesSortIndicator"></div>
+                                    <button class="radio-sort-pill-btn active" id="btnRadioSortRecent" type="button" role="tab" aria-selected="true" title="По недавним прослушанным" onclick="setRadioFavoritesSort('recent')">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                            <circle cx="12" cy="12" r="9"></circle>
+                                            <polyline points="12 7 12 12 15.5 14"></polyline>
+                                        </svg>
+                                    </button>
+                                    <button class="radio-sort-pill-btn" id="btnRadioSortAlpha" type="button" role="tab" aria-selected="false" title="По алфавиту (А–Я)" onclick="setRadioFavoritesSort('alpha')">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M3 16l4 4 4-4"></path>
+                                            <path d="M7 20V4"></path>
+                                            <path d="M20 8h-5"></path>
+                                            <path d="M15 10V6.5a2.5 2.5 0 0 1 5 0V10"></path>
+                                            <path d="M15 14h5l-5 6h5"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
                             <p id="radio-favorites-status" role="status" style="color: var(--text-secondary); font-size: 0.85rem;"></p>
                             <div id="radio-favorites-grid" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px;"></div>
                         </section>
@@ -8858,9 +9085,11 @@
             }
 
             if (isRadio && window.currentRadioStation) {
-                const stationName = typeof formatRadioStationName === 'function'
-                    ? formatRadioStationName(window.currentRadioStation.name)
-                    : (window.currentRadioStation.name || 'Радио');
+                const stationName = typeof getRadioStationDisplayName === 'function'
+                    ? getRadioStationDisplayName(window.currentRadioStation)
+                    : (typeof formatRadioStationName === 'function'
+                        ? formatRadioStationName(window.currentRadioStation.name)
+                        : (window.currentRadioStation.name || 'Радио'));
                 if (titleEl) titleEl.innerText = window.currentRadioSongTitle || stationName;
                 if (extraEl) extraEl.innerHTML = '<span class="radio-live-badge">● LIVE</span>';
                 if (artistEl) artistEl.innerText = '';
@@ -13633,19 +13862,29 @@
                             lastPlayedAt: rawPlayed ? new Date(rawPlayed) : null
                         };
                     }),
-                    ...albums.map(a => ({
-                        type: 'album',
-                        id: a.id,
-                        name: a.title || a.name,
-                        coverUrl: a.coverUrl || a.cover_url,
-                        createdAt: (a.createdAt || a.created_at) ? new Date(a.createdAt || a.created_at) : new Date(parseInt(a.id) || 0),
-                        lastPlayedAt: (a.last_played_at || a.lastPlayedAt) ? new Date(a.last_played_at || a.lastPlayedAt) : null
-                    })),
+                    ...albums.map(a => {
+                        const firstSongId = (Array.isArray(a.songIds) && a.songIds[0])
+                            || (songs.find(s => s.albumId === a.id)?.id)
+                            || null;
+                        const firstSongFallback = firstSongId ? `https://img.youtube.com/vi/${firstSongId}/mqdefault.jpg` : '';
+                        const rawCover = a.coverUrl || a.cover_url || '';
+                        const isValidCover = rawCover && !rawCover.includes('placeholder');
+                        return {
+                            type: 'album',
+                            id: a.id,
+                            name: a.title || a.name,
+                            coverUrl: isValidCover ? rawCover : firstSongFallback,
+                            fallbackCoverUrl: firstSongFallback,
+                            createdAt: (a.createdAt || a.created_at) ? new Date(a.createdAt || a.created_at) : new Date(parseInt(a.id) || 0),
+                            lastPlayedAt: (a.last_played_at || a.lastPlayedAt) ? new Date(a.last_played_at || a.lastPlayedAt) : null
+                        };
+                    }),
                     ...songs.map(s => ({
                         type: 'song',
                         id: s.id,
                         name: s.title,
                         artistName: s.artistName,
+                        albumId: s.albumId || null,
                         coverUrl: s.coverUrl || s.thumbnail || `https://img.youtube.com/vi/${s.id}/mqdefault.jpg`,
                         createdAt: (s.createdAt || s.created_at || s.addedAt) ? new Date(s.createdAt || s.created_at || s.addedAt) : new Date(0),
                         lastPlayedAt: (s.last_played_at || s.lastPlayedAt) ? new Date(s.last_played_at || s.lastPlayedAt) : null
@@ -13676,10 +13915,25 @@
                 };
 
                 // 1. Recently Added (15 last added items - filtered by active chip)
+                // Треки, входящие в добавленный альбом, не дублируем по отдельности — вместо них показываем карточку самого альбома
                 if (addedContainer) {
                     const activeAddedType = window.homeAddedFilter || "song";
+                    const realAlbumIds = new Set(albums.map(a => a.id));
+                    const albumSongIds = new Set();
+                    albums.forEach(a => {
+                        if (Array.isArray(a.songIds)) {
+                            a.songIds.forEach(sid => {
+                                if (sid) albumSongIds.add(sid);
+                            });
+                        }
+                    });
                     const sortedAdded = [...unifiedItems].filter(item => {
                         if (item.type !== activeAddedType) return false;
+                        if (activeAddedType === "song") {
+                            if ((item.albumId && realAlbumIds.has(item.albumId)) || albumSongIds.has(item.id)) {
+                                return false;
+                            }
+                        }
                         if (!item.createdAt) return false;
                         const time = item.createdAt.getTime();
                         return !isNaN(time) && time > 0;
@@ -13787,10 +14041,18 @@
             if (!item) return '';
             try {
                 let coverImgHtml = '';
-                if (item.coverUrl) {
-                    coverImgHtml = `<img src="${item.coverUrl}" style="width: 100%; height: 100%; object-fit: cover;">`;
-                } else if (item.type === 'playlist' && item.firstVideoId) {
-                    coverImgHtml = `<img src="https://img.youtube.com/vi/${item.firstVideoId}/mqdefault.jpg" style="width: 100%; height: 100%; object-fit: cover;">`;
+                const rawCover = (item.coverUrl && !String(item.coverUrl).includes('placeholder')) ? item.coverUrl : '';
+                const fallbackCover = item.fallbackCoverUrl
+                    || (item.type === 'playlist' && item.firstVideoId ? `https://img.youtube.com/vi/${item.firstVideoId}/mqdefault.jpg` : '')
+                    || (item.type === 'song' && item.id ? `https://img.youtube.com/vi/${item.id}/mqdefault.jpg` : '');
+                const primaryCover = rawCover || fallbackCover;
+                if (primaryCover) {
+                    const safePrimary = escapeHtml(primaryCover);
+                    const safeFallback = (fallbackCover && fallbackCover !== primaryCover) ? escapeHtml(fallbackCover) : '';
+                    const onErrorAttr = safeFallback
+                        ? `onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${safeFallback}';}else{this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';}"`
+                        : `onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';"`;
+                    coverImgHtml = `<img src="${safePrimary}" referrerpolicy="no-referrer" style="width: 100%; height: 100%; object-fit: cover;" ${onErrorAttr}><div style="width: 100%; height: 100%; display: none; align-items: center; justify-content: center; background: var(--hover-bg); font-size: 2.5rem; color: var(--text-secondary);">🎵</div>`;
                 } else {
                     coverImgHtml = `<div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: var(--hover-bg); font-size: 2.5rem; color: var(--text-secondary);">🎵</div>`;
                 }
@@ -16018,9 +16280,15 @@
             card.setAttribute('data-album-id', album.id);
             card.onclick = () => window.location.hash = '#album-details?id=' + album.id;
 
+            const albumFirstSongId = (Array.isArray(album.songIds) && album.songIds[0])
+                || ((window.musicSongs || []).find(s => s.albumId === album.id)?.id)
+                || null;
+            const albumFallbackCover = albumFirstSongId ? `https://img.youtube.com/vi/${albumFirstSongId}/mqdefault.jpg` : '';
+            const albumPrimaryCover = (album.coverUrl && !album.coverUrl.includes('placeholder')) ? album.coverUrl : albumFallbackCover;
+
             card.innerHTML = `
                 <div class="album-cover-wrapper">
-                    <img class="album-cover" src="${album.coverUrl || 'https://via.placeholder.com/200'}" loading="lazy">
+                    <img class="album-cover" src="${albumPrimaryCover || ''}" referrerpolicy="no-referrer" loading="lazy" onerror="${albumFallbackCover && albumFallbackCover !== albumPrimaryCover ? `if(!this.dataset.fb){this.dataset.fb='1';this.src='${albumFallbackCover}';}else{this.style.display='none';}` : `this.style.display='none';`}">
                     <div class="album-hover-play">
                         <div class="play-btn-circle" onclick="playAlbumDirect(event, '${album.id}')" aria-label="${isPlayingCurrent ? 'Пауза' : 'Воспроизвести альбом'}">
                             <svg class="album-play-icon" viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
@@ -18510,7 +18778,7 @@
                 const subEl = document.getElementById('playbar-track-subtitle');
                 const coverEl = document.getElementById('playbar-track-cover');
 
-                const cleanStationName = formatRadioStationName(window.currentRadioStation.name);
+                const cleanStationName = getRadioStationDisplayName(window.currentRadioStation);
 
                 if (titleEl) {
                     titleEl.innerText = window.currentRadioSongTitle || cleanStationName;
@@ -18518,7 +18786,7 @@
                 if (subEl) {
                     subEl.innerText = window.currentRadioSongTitle
                         ? `${cleanStationName} • Прямой эфир`
-                        : `Прямой эфир • ${window.currentRadioStation.genre || 'Радио'}`;
+                        : `Прямой эфир • ${(window.currentRadioStation.description && window.currentRadioStation.description.trim()) || window.currentRadioStation.genre || 'Радио'}`;
                 }
                 if (coverEl) {
                     coverEl.style.backgroundImage = `url('${window.currentRadioStation.logo || "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=500&q=80"}')`;
@@ -18617,6 +18885,7 @@
                     stations.push(s);
                 }
             });
+            stations = stations.slice(0, 9);
 
             // 1. Мгновенно рендерим встроенные быстрые станции без ожидания сети
             const renderCards = (list) => {
@@ -18702,12 +18971,195 @@
             return `<button type="button" class="radio-favorite-btn" data-radio-station="${encoded}" aria-label="${label}" title="${label}" aria-pressed="${saved}" ${radioFavoritePending.has(station.streamUrl) ? 'disabled' : ''} onclick="event.stopPropagation(); toggleRadioFavorite(JSON.parse(decodeURIComponent(this.dataset.radioStation)))"><svg viewBox="0 0 24 24" fill="${saved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.3.9-4.6 4.5 1.1 6.3-5.6-3-5.6 3 1.1-6.3L3 9.6l6.2-.9Z"/></svg></button>`;
         }
 
+        let radioFavoritesSortMode = (() => {
+            try {
+                const saved = localStorage.getItem('music-radio-favorites-sort');
+                return (saved === 'alpha' || saved === 'recent') ? saved : 'recent';
+            } catch (e) {
+                return 'recent';
+            }
+        })();
+
+        function getRadioLastPlayedMap() {
+            try {
+                const raw = localStorage.getItem('music-radio-last-played');
+                const parsed = raw ? JSON.parse(raw) : {};
+                return (parsed && typeof parsed === 'object') ? parsed : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function recordRadioLastPlayed(station) {
+            if (!station || !station.streamUrl) return;
+            const now = Date.now();
+            try {
+                const map = getRadioLastPlayedMap();
+                map[station.streamUrl] = now;
+                localStorage.setItem('music-radio-last-played', JSON.stringify(map));
+            } catch (e) { }
+
+            const fav = radioFavorites.get(station.streamUrl);
+            if (fav) {
+                fav.lastPlayedAt = now;
+                if (window.currentUser && window.db && window.doc && window.setDoc) {
+                    const uid = window.currentUser.uid;
+                    crypto.subtle.digest('SHA-256', new TextEncoder().encode(station.streamUrl))
+                        .then(digest => {
+                            const docId = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+                            const ref = window.doc(window.db, 'users', uid, 'music_radio_favorites', docId);
+                            return window.setDoc(ref, { lastPlayedAt: now }, { merge: true });
+                        })
+                        .catch(() => { });
+                }
+            }
+            if (radioFavoritesSortMode === 'recent') {
+                refreshRadioFavorites();
+            }
+        }
+
+        let radioSortDragState = null;
+
+        function initRadioSortPillDrag() {
+            const pill = document.getElementById('radioFavoritesSortPill');
+            if (!pill || pill.dataset.dragBound) return;
+            pill.dataset.dragBound = '1';
+
+            const onDown = (e) => {
+                if (e.type === 'pointerdown' && e.pointerType === 'touch') return;
+                if (e.button && e.button !== 0) return;
+                const indicator = document.getElementById('radioFavoritesSortIndicator');
+                const btnRecent = document.getElementById('btnRadioSortRecent');
+                const btnAlpha = document.getElementById('btnRadioSortAlpha');
+                if (!indicator || !btnRecent || !btnAlpha) return;
+                const rect = pill.getBoundingClientRect();
+                if (!rect || !rect.width) return;
+
+                const cx = e.touches ? e.touches[0].clientX : e.clientX;
+                const cy = e.touches ? e.touches[0].clientY : e.clientY;
+                radioSortDragState = {
+                    pill,
+                    indicator,
+                    btns: [btnRecent, btnAlpha],
+                    rect,
+                    startX: cx,
+                    startY: cy,
+                    currentX: cx,
+                    hasMoved: false
+                };
+            };
+
+            pill.addEventListener('touchstart', onDown, { passive: true });
+            pill.addEventListener('pointerdown', onDown);
+
+            if (!window._radioSortPillGlobalDragBound) {
+                window._radioSortPillGlobalDragBound = true;
+
+                const onMove = (e) => {
+                    const st = radioSortDragState;
+                    if (!st) return;
+                    const cx = e.touches ? e.touches[0].clientX : e.clientX;
+                    const cy = e.touches ? e.touches[0].clientY : e.clientY;
+                    const dx = Math.abs(cx - st.startX);
+                    const dy = Math.abs(cy - st.startY);
+
+                    if (!st.hasMoved) {
+                        if (dx > 4 && dx >= dy) {
+                            st.hasMoved = true;
+                            st.indicator.classList.add('dragging');
+                            st.pill.classList.add('is-dragging');
+                        } else if (dy > 6) {
+                            radioSortDragState = null;
+                            return;
+                        }
+                    }
+
+                    if (st.hasMoved) {
+                        if (e.cancelable) e.preventDefault();
+                        st.currentX = cx;
+                        const count = st.btns.length;
+                        const touchX = st.currentX - st.rect.left;
+                        const tabW = st.rect.width / count;
+                        let fraction = (touchX - (tabW / 2)) / tabW;
+                        fraction = Math.max(0, Math.min(count - 1, fraction));
+                        st.indicator.style.transform = `translateX(${fraction * 100}%)`;
+
+                        const hovered = Math.max(0, Math.min(count - 1, Math.round(fraction)));
+                        st.btns.forEach((b, i) => b.classList.toggle('active', i === hovered));
+                    }
+                };
+
+                const onEnd = () => {
+                    const st = radioSortDragState;
+                    if (!st) return;
+                    radioSortDragState = null;
+                    if (!st.hasMoved) return;
+
+                    st.indicator.classList.remove('dragging');
+                    st.pill.classList.remove('is-dragging');
+                    const count = st.btns.length;
+                    const touchX = st.currentX - st.rect.left;
+                    const targetIndex = Math.max(0, Math.min(count - 1, Math.floor((touchX / st.rect.width) * count)));
+                    setRadioFavoritesSort(targetIndex === 1 ? 'alpha' : 'recent');
+
+                    const preventClick = (ev) => {
+                        ev.preventDefault();
+                        ev.stopPropagation();
+                        window.removeEventListener('click', preventClick, true);
+                    };
+                    window.addEventListener('click', preventClick, true);
+                    setTimeout(() => window.removeEventListener('click', preventClick, true), 100);
+                };
+
+                window.addEventListener('touchmove', onMove, { passive: false });
+                window.addEventListener('touchend', onEnd);
+                window.addEventListener('touchcancel', onEnd);
+                window.addEventListener('pointermove', onMove);
+                window.addEventListener('pointerup', onEnd);
+                window.addEventListener('pointercancel', onEnd);
+            }
+        }
+
+        function syncRadioFavoritesSortUI() {
+            initRadioSortPillDrag();
+            const indicator = document.getElementById('radioFavoritesSortIndicator');
+            const btnRecent = document.getElementById('btnRadioSortRecent');
+            const btnAlpha = document.getElementById('btnRadioSortAlpha');
+            if (!indicator || !btnRecent || !btnAlpha) return;
+            const isAlpha = radioFavoritesSortMode === 'alpha';
+            btnRecent.classList.toggle('active', !isAlpha);
+            btnRecent.setAttribute('aria-selected', String(!isAlpha));
+            btnAlpha.classList.toggle('active', isAlpha);
+            btnAlpha.setAttribute('aria-selected', String(isAlpha));
+            indicator.style.transform = isAlpha ? 'translateX(100%)' : 'translateX(0)';
+        }
+
+        function setRadioFavoritesSort(mode) {
+            if (mode !== 'recent' && mode !== 'alpha') return;
+            radioFavoritesSortMode = mode;
+            try {
+                localStorage.setItem('music-radio-favorites-sort', mode);
+            } catch (e) { }
+            syncRadioFavoritesSortUI();
+            refreshRadioFavorites();
+        }
+
         function refreshRadioFavorites() {
+            syncRadioFavoritesSortUI();
             const grid = document.getElementById('radio-favorites-grid');
             const status = document.getElementById('radio-favorites-status');
             const homeFavContainer = document.getElementById('home-favorite-radio-container');
-            const favorites = [...visibleRadioFavorites().values()].sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
-            if (grid) grid.innerHTML = favorites.map(renderRadioStationCard).join('');
+            const lastPlayedMap = getRadioLastPlayedMap();
+            const favorites = [...visibleRadioFavorites().values()].sort((a, b) => {
+                if (radioFavoritesSortMode === 'alpha') {
+                    return getRadioStationDisplayName(a).localeCompare(getRadioStationDisplayName(b), 'ru', { sensitivity: 'base' });
+                }
+                const aPlayed = Math.max(a.lastPlayedAt || 0, lastPlayedMap[a.streamUrl] || 0);
+                const bPlayed = Math.max(b.lastPlayedAt || 0, lastPlayedMap[b.streamUrl] || 0);
+                if (bPlayed !== aPlayed) return bPlayed - aPlayed;
+                return (b.savedAt || 0) - (a.savedAt || 0);
+            });
+            if (grid) grid.innerHTML = favorites.map(station => renderRadioStationCard(station, true)).join('');
             if (status) {
                 status.textContent = !window.currentUser ? 'Войдите в аккаунт, чтобы сохранять радиостанции.'
                     : radioFavoritesError ? 'Не удалось загрузить избранное. Проверьте подключение и обновите страницу.'
@@ -18727,7 +19179,7 @@
                 } else {
                     homeFavContainer.innerHTML = favorites.map(station => `
                         <div style="width: 280px; flex-shrink: 0;">
-                            ${renderRadioStationCard(station)}
+                            ${renderRadioStationCard(station, true)}
                         </div>
                     `).join('');
                 }
@@ -18757,6 +19209,7 @@
                     }
                 } catch (e) { }
             });
+            renderRecentRadioStations();
         }
 
         function subscribeRadioFavorites(user) {
@@ -18828,17 +19281,40 @@
             }
         }
 
-        function renderRadioStationCard(station) {
-            const isCurrentPlaying = window.currentRadioStation && window.currentRadioStation.streamUrl === station.streamUrl && window.isRadioPlaying;
-            const displayName = escapeRadioHTML(formatRadioStationName(station.name));
-            const encodedStation = encodeURIComponent(JSON.stringify(station)).replace(/'/g, '%27');
+        function getRadioStationDisplayName(station) {
+            if (!station) return 'Радио';
+            if (station.isEdited && station.name) return String(station.name).trim() || 'Радио';
+            return formatRadioStationName(station.name);
+        }
+
+        function getRadioStationDefaultSubtitle(station) {
+            if (!station) return 'Радио';
             const subtitleParts = [];
             if (station.genre) subtitleParts.push(station.genre);
             const metaBit = [station.country, station.bitrate || '128k'].filter(Boolean).join(' • ');
             if (metaBit) subtitleParts.push(metaBit);
-            const subtitle = escapeRadioHTML(subtitleParts.join(' · ') || 'Радио');
+            return subtitleParts.join(' · ') || 'Радио';
+        }
+
+        function getRadioStationSubtitle(station) {
+            if (!station) return 'Радио';
+            if (typeof station.description === 'string' && station.description.trim()) {
+                return station.description.trim();
+            }
+            return getRadioStationDefaultSubtitle(station);
+        }
+
+        function renderRadioStationCard(station, isFavoriteCard = false) {
+            const isCurrentPlaying = window.currentRadioStation && window.currentRadioStation.streamUrl === station.streamUrl && window.isRadioPlaying;
+            const displayName = escapeRadioHTML(getRadioStationDisplayName(station));
+            const encodedStation = encodeURIComponent(JSON.stringify(station)).replace(/'/g, '%27');
+            const subtitle = escapeRadioHTML(getRadioStationSubtitle(station));
+            const encodedStreamUrl = encodeURIComponent(station.streamUrl || '').replace(/'/g, '%27');
+            const contextAttr = isFavoriteCard === true
+                ? ` oncontextmenu="openRadioFavoriteContextMenu(event, '${encodedStreamUrl}')"`
+                : '';
             return `
-                    <div class="radio-card ${isCurrentPlaying ? 'playing' : ''}" data-stream="${escapeRadioHTML(station.streamUrl)}" onclick="handleRadioCardClick('${encodedStation}')">
+                    <div class="radio-card ${isCurrentPlaying ? 'playing' : ''}" data-stream="${escapeRadioHTML(station.streamUrl)}" onclick="handleRadioCardClick('${encodedStation}')"${contextAttr}>
                         <div class="radio-card-cover">
                             ${station.logo ? `<img class="radio-card-img" src="${escapeRadioHTML(station.logo)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">` : ''}
                             <div class="radio-card-logo-fallback" style="${station.logo ? 'display:none;' : 'display:flex;'}">
@@ -18868,6 +19344,449 @@
                 `;
         }
 
+        function openRadioFavoriteContextMenu(event, encodedStreamUrl) {
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            const streamUrl = decodeURIComponent(encodedStreamUrl || '');
+            if (!streamUrl || !visibleRadioFavorites().has(streamUrl)) return;
+
+            const existing = document.getElementById('radio-favorite-context-menu');
+            if (existing) existing.remove();
+
+            const menu = document.createElement('div');
+            menu.id = 'radio-favorite-context-menu';
+            menu.className = 'song-context-menu';
+            menu.style.position = 'fixed';
+            menu.innerHTML = `
+                <div class="dropdown-item" id="radio-ctx-edit-btn">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 20h9"></path>
+                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                    </svg>
+                    <span>Редактировать</span>
+                </div>
+            `;
+
+            document.body.appendChild(menu);
+
+            const menuRect = menu.getBoundingClientRect();
+            let left = event.clientX;
+            let top = event.clientY;
+            if (left + menuRect.width > window.innerWidth - 8) {
+                left = window.innerWidth - menuRect.width - 8;
+            }
+            if (top + menuRect.height > window.innerHeight - 8) {
+                top = window.innerHeight - menuRect.height - 8;
+            }
+            menu.style.left = `${Math.max(8, left)}px`;
+            menu.style.top = `${Math.max(8, top)}px`;
+
+            const closeMenu = () => {
+                menu.remove();
+                document.removeEventListener('click', closeMenu);
+                document.removeEventListener('contextmenu', closeMenu);
+                window.removeEventListener('scroll', closeMenu, true);
+                document.removeEventListener('keydown', onKeyDown);
+            };
+            const onKeyDown = (e) => {
+                if (e.key === 'Escape') closeMenu();
+            };
+
+            const editBtn = menu.querySelector('#radio-ctx-edit-btn');
+            if (editBtn) {
+                editBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    closeMenu();
+                    openEditRadioStationModal(streamUrl);
+                };
+            }
+
+            setTimeout(() => {
+                document.addEventListener('click', closeMenu);
+                document.addEventListener('contextmenu', closeMenu);
+                window.addEventListener('scroll', closeMenu, true);
+                document.addEventListener('keydown', onKeyDown);
+            }, 0);
+        }
+
+        let activeEditRadioStreamUrl = null;
+        let radioEditDraftLogo = null;
+        let isRadioImageUploading = false;
+
+        function updateEditRadioCoverPreview(logoUrl, nameText) {
+            const imgEl = document.getElementById('editRadioCoverImg');
+            const fallbackEl = document.getElementById('editRadioCoverFallback');
+            if (!imgEl || !fallbackEl) return;
+
+            const fallbackLetters = (String(nameText || 'РА').trim().substring(0, 2) || 'РА').toUpperCase();
+            fallbackEl.textContent = fallbackLetters;
+
+            if (logoUrl) {
+                imgEl.onload = () => {
+                    imgEl.style.display = 'block';
+                    fallbackEl.style.display = 'none';
+                };
+                imgEl.onerror = () => {
+                    imgEl.style.display = 'none';
+                    fallbackEl.style.display = 'flex';
+                };
+                imgEl.src = logoUrl;
+                imgEl.style.display = 'block';
+                fallbackEl.style.display = 'none';
+            } else {
+                imgEl.removeAttribute('src');
+                imgEl.style.display = 'none';
+                fallbackEl.style.display = 'flex';
+            }
+        }
+
+        function openEditRadioStationModal(streamUrl) {
+            const station = visibleRadioFavorites().get(streamUrl);
+            if (!station) return;
+
+            activeEditRadioStreamUrl = streamUrl;
+            radioEditDraftLogo = station.logo || null;
+
+            const modal = document.getElementById('editRadioStationModal');
+            const nameInput = document.getElementById('editRadioNameInput');
+            const descInput = document.getElementById('editRadioDescInput');
+            const saveBtn = document.getElementById('btnSaveRadioStation');
+
+            const initialName = getRadioStationDisplayName(station);
+            const initialDesc = typeof station.description === 'string'
+                ? station.description
+                : getRadioStationDefaultSubtitle(station);
+
+            if (nameInput) {
+                nameInput.value = initialName;
+                nameInput.oninput = () => updateEditRadioCoverPreview(radioEditDraftLogo, nameInput.value);
+            }
+            if (descInput) {
+                descInput.value = initialDesc;
+            }
+            if (saveBtn) {
+                saveBtn.disabled = false;
+                saveBtn.textContent = 'Сохранить';
+            }
+
+            updateEditRadioCoverPreview(radioEditDraftLogo, initialName);
+
+            if (modal) {
+                modal.classList.add('active');
+                setTimeout(() => {
+                    if (nameInput) nameInput.focus();
+                }, 50);
+            }
+        }
+
+        function closeEditRadioStationModal() {
+            const modal = document.getElementById('editRadioStationModal');
+            if (modal) modal.classList.remove('active');
+            closeRadioImagePickerModal();
+            activeEditRadioStreamUrl = null;
+            radioEditDraftLogo = null;
+        }
+
+        async function saveEditRadioStation() {
+            const user = window.currentUser;
+            if (!user) {
+                showAlertModal('Войдите в аккаунт', 'Чтобы сохранять изменения радиостанции, войдите в аккаунт.');
+                return;
+            }
+            if (!activeEditRadioStreamUrl) return;
+            if (isRadioImageUploading) {
+                showAlertModal('Идёт загрузка', 'Дождитесь завершения загрузки изображения.');
+                return;
+            }
+
+            const existing = visibleRadioFavorites().get(activeEditRadioStreamUrl);
+            if (!existing) {
+                closeEditRadioStationModal();
+                return;
+            }
+
+            const nameInput = document.getElementById('editRadioNameInput');
+            const descInput = document.getElementById('editRadioDescInput');
+            const saveBtn = document.getElementById('btnSaveRadioStation');
+
+            const newName = (nameInput ? nameInput.value : '').trim();
+            if (!newName) {
+                if (nameInput) nameInput.focus();
+                return;
+            }
+            const newDescription = (descInput ? descInput.value : '').trim();
+
+            const updatedStation = {
+                ...existing,
+                name: newName,
+                description: newDescription,
+                logo: radioEditDraftLogo || null,
+                isEdited: true,
+                updatedAt: Date.now()
+            };
+
+            if (saveBtn) {
+                saveBtn.disabled = true;
+                saveBtn.textContent = 'Сохранение...';
+            }
+
+            const streamUrl = activeEditRadioStreamUrl;
+            const session = radioFavoritesSession;
+            try {
+                const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(streamUrl));
+                if (session !== radioFavoritesSession) return;
+                const docId = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+                const ref = window.doc(window.db, 'users', user.uid, 'music_radio_favorites', docId);
+                await window.setDoc(ref, updatedStation, { merge: true });
+                if (session !== radioFavoritesSession) return;
+
+                radioFavorites.set(streamUrl, updatedStation);
+                refreshRadioFavorites();
+
+                if (window.currentRadioStation && window.currentRadioStation.streamUrl === streamUrl) {
+                    window.currentRadioStation = {
+                        ...window.currentRadioStation,
+                        name: updatedStation.name,
+                        description: updatedStation.description,
+                        logo: updatedStation.logo,
+                        isEdited: true
+                    };
+                    updateRadioUIState();
+                }
+
+                closeEditRadioStationModal();
+            } catch (error) {
+                console.error('Failed to update radio station:', error);
+                showAlertModal('Не удалось сохранить', 'Изменения радиостанции не сохранены. Проверьте подключение и попробуйте ещё раз.');
+                if (saveBtn) {
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = 'Сохранить';
+                }
+            }
+        }
+
+        function openRadioImagePickerModal() {
+            const modal = document.getElementById('radioImagePickerModal');
+            const urlInput = document.getElementById('radioImageUrlInput');
+            if (urlInput) {
+                urlInput.value = (radioEditDraftLogo && /^https?:\/\//i.test(radioEditDraftLogo)) ? radioEditDraftLogo : '';
+            }
+            switchRadioImagePickerTab('file');
+            if (modal) modal.style.display = 'flex';
+        }
+
+        function closeRadioImagePickerModal() {
+            const modal = document.getElementById('radioImagePickerModal');
+            if (modal) modal.style.display = 'none';
+        }
+
+        function switchRadioImagePickerTab(tab) {
+            document.querySelectorAll('#radioImagePickerModal .music-wp-picker-tab').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.radiotab === tab);
+            });
+            const filePane = document.getElementById('radioImagePickerTabFile');
+            const urlPane = document.getElementById('radioImagePickerTabUrl');
+            if (filePane) filePane.style.display = tab === 'file' ? 'block' : 'none';
+            if (urlPane) urlPane.style.display = tab === 'url' ? 'block' : 'none';
+            if (tab === 'url') {
+                const urlInput = document.getElementById('radioImageUrlInput');
+                if (urlInput) setTimeout(() => urlInput.focus(), 50);
+            }
+        }
+
+        function cropAndResizeRadioImageTo256(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('Не удалось прочитать файл'));
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onerror = () => reject(new Error('Не удалось декодировать изображение'));
+                    img.onload = () => {
+                        const targetSize = 256;
+                        const canvas = document.createElement('canvas');
+                        canvas.width = targetSize;
+                        canvas.height = targetSize;
+                        const ctx = canvas.getContext('2d');
+                        const srcW = img.naturalWidth || img.width;
+                        const srcH = img.naturalHeight || img.height;
+                        const srcSize = Math.min(srcW, srcH);
+                        const sx = Math.floor((srcW - srcSize) / 2);
+                        const sy = Math.floor((srcH - srcSize) / 2);
+
+                        ctx.imageSmoothingEnabled = true;
+                        ctx.imageSmoothingQuality = 'high';
+                        ctx.clearRect(0, 0, targetSize, targetSize);
+                        ctx.drawImage(img, sx, sy, srcSize, srcSize, 0, 0, targetSize, targetSize);
+
+                        let dataUrl = canvas.toDataURL('image/webp', 0.9);
+                        if (!dataUrl.startsWith('data:image/webp')) {
+                            dataUrl = canvas.toDataURL('image/png');
+                        }
+                        resolve(dataUrl);
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function processRadioImageFile(file) {
+            if (!file || !file.type || !file.type.startsWith('image/') || isRadioImageUploading) return;
+            isRadioImageUploading = true;
+
+            const dropText = document.getElementById('radioImageDropzoneText');
+            const selectBtn = document.getElementById('btnRadioSelectImageFile');
+            if (dropText) dropText.textContent = 'Обрезка 256×256 и загрузка...';
+            if (selectBtn) {
+                selectBtn.disabled = true;
+                selectBtn.textContent = 'Загрузка...';
+            }
+
+            try {
+                const croppedDataUrl = await cropAndResizeRadioImageTo256(file);
+                let finalUrl = croppedDataUrl;
+                try {
+                    const cleanBase64 = croppedDataUrl.split(',')[1];
+                    const formData = new FormData();
+                    formData.append('image', cleanBase64);
+                    const resp = await fetch('https://api.imgbb.com/1/upload?key=fbd88ce7045582e4c4176c67de93ceee', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const json = await resp.json();
+                    if (json && json.success && json.data && json.data.url) {
+                        finalUrl = json.data.url;
+                    }
+                } catch (uploadErr) {
+                    console.warn('ImgBB radio image upload failed, using cropped local image:', uploadErr);
+                }
+
+                radioEditDraftLogo = finalUrl;
+                const nameInput = document.getElementById('editRadioNameInput');
+                updateEditRadioCoverPreview(radioEditDraftLogo, nameInput ? nameInput.value : '');
+                closeRadioImagePickerModal();
+            } catch (err) {
+                console.error('Failed to process radio image:', err);
+                showAlertModal('Ошибка изображения', 'Не удалось обработать выбранный файл.');
+            } finally {
+                isRadioImageUploading = false;
+                if (dropText) dropText.textContent = 'Кликните для выбора файла или перетащите его сюда';
+                if (selectBtn) {
+                    selectBtn.disabled = false;
+                    selectBtn.textContent = 'Выбрать файл...';
+                }
+            }
+        }
+
+        function handleRadioImageFileSelect(event) {
+            const file = event.target && event.target.files ? event.target.files[0] : null;
+            if (file) processRadioImageFile(file);
+            if (event.target) event.target.value = '';
+        }
+
+        function applyRadioImageFromUrl() {
+            const urlInput = document.getElementById('radioImageUrlInput');
+            const val = urlInput ? urlInput.value.trim() : '';
+            if (!val) return;
+            radioEditDraftLogo = val;
+            const nameInput = document.getElementById('editRadioNameInput');
+            updateEditRadioCoverPreview(radioEditDraftLogo, nameInput ? nameInput.value : '');
+            closeRadioImagePickerModal();
+        }
+
+        function removeRadioEditImage() {
+            radioEditDraftLogo = null;
+            const nameInput = document.getElementById('editRadioNameInput');
+            updateEditRadioCoverPreview(null, nameInput ? nameInput.value : '');
+            closeRadioImagePickerModal();
+        }
+
+        function initRadioImagePickerInteractions() {
+            const dropzone = document.getElementById('radioImageDropzone');
+            if (dropzone && !dropzone.dataset.bound) {
+                dropzone.dataset.bound = '1';
+                ['dragenter', 'dragover'].forEach(ev => {
+                    dropzone.addEventListener(ev, e => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        dropzone.classList.add('dragover');
+                    });
+                });
+                ['dragleave', 'drop'].forEach(ev => {
+                    dropzone.addEventListener(ev, e => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        dropzone.classList.remove('dragover');
+                    });
+                });
+                dropzone.addEventListener('drop', e => {
+                    const file = e.dataTransfer && e.dataTransfer.files ? e.dataTransfer.files[0] : null;
+                    if (file) processRadioImageFile(file);
+                });
+            }
+
+            const urlInput = document.getElementById('radioImageUrlInput');
+            if (urlInput && !urlInput.dataset.bound) {
+                urlInput.dataset.bound = '1';
+                urlInput.addEventListener('keydown', e => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        applyRadioImageFromUrl();
+                    }
+                });
+            }
+
+            const nameInput = document.getElementById('editRadioNameInput');
+            if (nameInput && !nameInput.dataset.boundEnter) {
+                nameInput.dataset.boundEnter = '1';
+                nameInput.addEventListener('keydown', e => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        saveEditRadioStation();
+                    }
+                });
+            }
+
+            if (!window._radioImagePickerGlobalBound) {
+                window._radioImagePickerGlobalBound = true;
+                document.addEventListener('paste', e => {
+                    const pickerModal = document.getElementById('radioImagePickerModal');
+                    if (!pickerModal || pickerModal.style.display !== 'flex') return;
+                    const items = e.clipboardData && e.clipboardData.items ? e.clipboardData.items : [];
+                    for (let i = 0; i < items.length; i++) {
+                        if (items[i].type && items[i].type.startsWith('image/')) {
+                            const file = items[i].getAsFile();
+                            if (file) {
+                                processRadioImageFile(file);
+                                break;
+                            }
+                        }
+                    }
+                });
+
+                document.addEventListener('keydown', e => {
+                    if (e.key !== 'Escape') return;
+                    const pickerModal = document.getElementById('radioImagePickerModal');
+                    if (pickerModal && pickerModal.style.display === 'flex') {
+                        closeRadioImagePickerModal();
+                        return;
+                    }
+                    const editModal = document.getElementById('editRadioStationModal');
+                    if (editModal && editModal.classList.contains('active')) {
+                        closeEditRadioStationModal();
+                    }
+                });
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initRadioImagePickerInteractions);
+        } else {
+            initRadioImagePickerInteractions();
+        }
+
         function getRecentRadioStations() {
             try {
                 const stored = localStorage.getItem('music-recent-radio-stations');
@@ -18879,13 +19798,20 @@
 
         function addToRecentRadioStations(station) {
             if (!station || !station.streamUrl) return;
+            recordRadioLastPlayed(station);
             try {
                 let recents = getRecentRadioStations();
-                // Удаляем дубликат, если станция уже есть в списке
-                recents = recents.filter(s => s.streamUrl !== station.streamUrl && s.id !== station.id);
+                // Удаляем дубликат, если станция уже есть в списке (id сравниваем только если непустой)
+                recents = recents.filter(s => s && s.streamUrl !== station.streamUrl && !(station.id && s.id && s.id === station.id));
+                // Избранные станции не добавляем в «Недавние»
+                if (visibleRadioFavorites().has(station.streamUrl)) {
+                    localStorage.setItem('music-recent-radio-stations', JSON.stringify(recents));
+                    renderRecentRadioStations();
+                    return;
+                }
                 // Добавляем станцию в начало
                 recents.unshift({
-                    id: station.id,
+                    id: station.id || '',
                     name: station.name,
                     genre: station.genre || 'Радио',
                     streamUrl: station.streamUrl,
@@ -18912,7 +19838,8 @@
             const grid = document.getElementById('radio-recent-grid');
             if (!section || !grid) return;
 
-            const recents = getRecentRadioStations();
+            const favs = visibleRadioFavorites();
+            const recents = getRecentRadioStations().filter(s => s && s.streamUrl && !favs.has(s.streamUrl));
             if (recents.length === 0) {
                 section.style.display = 'none';
                 grid.innerHTML = '';
@@ -19818,6 +20745,87 @@
                         </div>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно редактирования радиостанции -->
+    <div id="editRadioStationModal" class="modal-overlay" style="z-index: 2200;" onclick="if(event.target === this) closeEditRadioStationModal()">
+        <div class="modal-card edit-radio-modal-card">
+            <div class="edit-radio-content">
+                <div class="edit-radio-cover-wrap" id="editRadioCoverWrap" onclick="openRadioImagePickerModal()" title="Изменить изображение">
+                    <img id="editRadioCoverImg" class="edit-radio-cover-img" src="" alt="" style="display: none;">
+                    <div id="editRadioCoverFallback" class="edit-radio-cover-fallback">РА</div>
+                    <button type="button" class="edit-radio-cover-edit-btn" onclick="event.stopPropagation(); openRadioImagePickerModal()" aria-label="Изменить изображение" title="Изменить изображение">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 20h9"></path>
+                            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                        </svg>
+                    </button>
+                </div>
+                <div class="edit-radio-fields">
+                    <div class="modal-field">
+                        <label for="editRadioNameInput">Название</label>
+                        <input type="text" id="editRadioNameInput" class="modal-input" placeholder="Название радиостанции" autocomplete="off">
+                    </div>
+                    <div class="modal-field">
+                        <label for="editRadioDescInput">Описание</label>
+                        <textarea id="editRadioDescInput" class="modal-input edit-radio-textarea" rows="3" placeholder="Жанр, описание или заметка..."></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="edit-radio-footer">
+                <button type="button" class="btn-modal btn-modal-cancel" onclick="closeEditRadioStationModal()">Отмена</button>
+                <button type="button" class="btn-modal btn-modal-submit" id="btnSaveRadioStation" onclick="saveEditRadioStation()">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Стандартное окно выбора изображения для радиостанции -->
+    <div class="music-wp-picker-overlay" id="radioImagePickerModal" style="z-index: 100060;" onclick="if(event.target === this) closeRadioImagePickerModal()">
+        <div class="music-wp-picker-card">
+            <h3 class="music-wp-picker-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                    <polyline points="21 15 16 10 5 21"></polyline>
+                </svg>
+                <span>Изображение радиостанции</span>
+            </h3>
+            <div class="music-wp-picker-tabs">
+                <button type="button" class="music-wp-picker-tab active" data-radiotab="file" onclick="switchRadioImagePickerTab('file')">Из файла</button>
+                <button type="button" class="music-wp-picker-tab" data-radiotab="url" onclick="switchRadioImagePickerTab('url')">По ссылке</button>
+            </div>
+
+            <input type="file" id="radioImageFileInput" accept="image/*" style="display: none;" onchange="handleRadioImageFileSelect(event)">
+
+            <div id="radioImagePickerTabFile">
+                <p style="font-size: 0.84rem; color: var(--text-secondary); margin: 0 0 14px 0; line-height: 1.45;">
+                    Загрузите изображение, вставьте из буфера обмена (Ctrl + V) или перетащите файл в область ниже. При загрузке на ImgBB картинка обрезается до 256×256.
+                </p>
+                <div class="music-wp-dropzone" id="radioImageDropzone" onclick="document.getElementById('radioImageFileInput').click()">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 8px; opacity: 0.8;">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <div id="radioImageDropzoneText" style="font-size: 0.86rem; font-weight: 600; color: var(--text); line-height: 1.35;">
+                        Кликните для выбора файла или перетащите его сюда
+                    </div>
+                </div>
+                <button type="button" class="music-wp-picker-btn music-wp-picker-btn-primary" id="btnRadioSelectImageFile" onclick="document.getElementById('radioImageFileInput').click()">Выбрать файл...</button>
+                <button type="button" class="music-wp-picker-btn music-wp-picker-btn-danger" onclick="removeRadioEditImage()">Удалить картинку</button>
+                <button type="button" class="music-wp-picker-btn music-wp-picker-btn-cancel" onclick="closeRadioImagePickerModal()">Отмена</button>
+            </div>
+
+            <div id="radioImagePickerTabUrl" style="display: none;">
+                <p style="font-size: 0.84rem; color: var(--text-secondary); margin: 0 0 12px 0; line-height: 1.45;">
+                    Вставьте прямую ссылку на изображение:
+                </p>
+                <input type="url" id="radioImageUrlInput" class="music-wp-url-input" placeholder="https://example.com/logo.png" autocomplete="off">
+                <button type="button" class="music-wp-picker-btn music-wp-picker-btn-primary" onclick="applyRadioImageFromUrl()">Применить</button>
+                <button type="button" class="music-wp-picker-btn music-wp-picker-btn-danger" onclick="removeRadioEditImage()">Удалить картинку</button>
+                <button type="button" class="music-wp-picker-btn music-wp-picker-btn-cancel" onclick="closeRadioImagePickerModal()">Отмена</button>
             </div>
         </div>
     </div>

@@ -456,11 +456,50 @@ body.dark .published .change {
 }
 
 .filters-tabs {
-    display: flex;
-    gap: 10px;
-    background: transparent;
-    padding: 0;
-    flex-wrap: wrap;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    background: var(--ch-card-bg);
+    border: 1px solid var(--ch-border);
+    border-radius: 10px;
+    padding: 3px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    flex-wrap: nowrap;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: pan-y;
+}
+
+.filters-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.filters-tabs-indicator {
+    position: absolute;
+    left: 0;
+    top: 3px;
+    bottom: 3px;
+    border-radius: 7px;
+    background: var(--ch-purple);
+    box-shadow: 0 1px 4px rgba(55, 112, 177, 0.25);
+    transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.18s ease;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0;
+}
+
+.filters-tabs-indicator.active {
+    opacity: 1;
+}
+
+.filters-tabs-indicator.dragging {
+    transition: width 0.16s ease, opacity 0.18s ease !important;
 }
 
 @container (max-width: 750px) {
@@ -473,21 +512,27 @@ body.dark .published .change {
 }
 
 .tab-btn {
-    background: var(--ch-card-bg);
-    border: 1px solid var(--ch-border);
-    padding: 8px 18px;
-    font-size: 0.85rem;
+    position: relative;
+    z-index: 2;
+    background: transparent;
+    border: none;
+    padding: 0 11px;
+    height: 28px;
+    box-sizing: border-box;
+    font-size: 0.82rem;
     font-weight: 500;
+    line-height: 1;
     color: var(--ch-text-gray);
-    border-radius: 12px;
-    /* Уменьшенный радиус скругления */
+    border-radius: 7px;
     cursor: pointer;
-    transition: all 0.2s ease;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    transition: color 0.18s ease, background-color 0.15s ease;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     white-space: nowrap;
+    flex-shrink: 0;
+    user-select: none;
+    -webkit-user-drag: none;
 }
 
 .tab-icon {
@@ -498,23 +543,30 @@ body.dark .published .change {
 
 .tab-btn:hover {
     color: var(--ch-text-dark);
-    border-color: var(--ch-text-gray);
+    background: rgba(15, 23, 42, 0.05);
+}
+
+body.dark .tab-btn:hover {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.filters-tabs.is-dragging .tab-btn:hover:not(.active) {
+    background: transparent;
 }
 
 .tab-btn.active {
-    background: #3770b1;
+    background: transparent;
     color: #ffffff;
-    border-color: #4d7db3;
+    font-weight: 600;
 }
 
 .tab-btn.active:hover {
-    background: #2b588c;
-    border-color: #2b588c;
+    background: transparent;
     color: #ffffff;
 }
 
 .tab-btn-trash {
-    padding: 6px 10px !important;
+    padding: 0 8px !important;
     display: inline-flex !important;
     align-items: center;
     justify-content: center;
@@ -1494,14 +1546,19 @@ body.dark .btn-add-tag:hover {
     }
 
     .filters-tabs {
-        flex-wrap: wrap !important;
-        gap: 8px !important;
-        width: 100% !important;
+        flex-wrap: nowrap !important;
+        gap: 2px !important;
+        padding: 3px !important;
+        width: auto !important;
+        max-width: 100% !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
     }
 
     .tab-btn {
-        padding: 6px 12px !important;
-        font-size: 0.8rem !important;
+        padding: 0 9px !important;
+        height: 26px !important;
+        font-size: 0.78rem !important;
     }
 
     .sidebar-overlay {
@@ -3854,11 +3911,12 @@ body.dark .video-drag-placeholder {
 .tab-count {
     background-color: var(--ch-border);
     color: var(--ch-text-gray);
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     font-weight: 700;
-    padding: 2px 6px;
-    border-radius: 6px;
-    margin-left: 6px;
+    padding: 1px 5px;
+    border-radius: 5px;
+    margin-left: 1px;
+    line-height: 1.2;
     transition: all 0.2s ease;
     display: inline-flex;
     align-items: center;

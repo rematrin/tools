@@ -1111,6 +1111,9 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
+    initFiltersTabsDragGesture();
+    requestAnimationFrame(() => updateFiltersTabsIndicator());
+
     // Слушатели переключения детальных вкладок
     detailTabButtons.forEach(btn => {
         btn.addEventListener("click", () => {
@@ -2492,6 +2495,7 @@ function handleHashRoute() {
             btn.classList.remove("active");
         }
     });
+    requestAnimationFrame(() => updateFiltersTabsIndicator());
 
     // Update channel switcher UI state
     renderChannelSwitcher();
@@ -6606,6 +6610,152 @@ function updateTabCounts() {
             btn.innerHTML = `${iconHtml}<span>${tabLabels[filterVal]}</span> <span class="tab-count">${countMap[filterVal]}</span>`;
         }
     });
+    requestAnimationFrame(() => updateFiltersTabsIndicator());
+}
+
+// Плавный индикатор и перетаскивание курсором для вкладок статусов (как в шапке todo)
+function updateFiltersTabsIndicator(targetBtn) {
+    const tabsEl = document.getElementById("filtersTabs");
+    const indicator = document.getElementById("filtersTabsIndicator");
+    if (!tabsEl || !indicator) return;
+    if (indicator.classList.contains("dragging")) return;
+
+    const activeEl = targetBtn !== undefined ? targetBtn : tabsEl.querySelector(".tab-btn.active");
+    if (!activeEl || tabsEl.offsetParent === null) {
+        indicator.classList.remove("active");
+        return;
+    }
+
+    indicator.style.width = `${activeEl.offsetWidth}px`;
+    indicator.style.transform = `translateX(${activeEl.offsetLeft}px)`;
+    indicator.classList.add("active");
+}
+
+function initFiltersTabsDragGesture() {
+    const tabsEl = document.getElementById("filtersTabs");
+    const indicator = document.getElementById("filtersTabsIndicator");
+    if (!tabsEl || !indicator) return;
+
+    let isDragging = false;
+    let hasMoved = false;
+    let startX = 0;
+    let startY = 0;
+    let currentX = 0;
+    let tabsRect = null;
+    let items = [];
+    let hoveredItem = null;
+
+    tabsEl.addEventListener("dragstart", (e) => e.preventDefault());
+
+    function findItemByClientX(clientX) {
+        if (!items.length) return null;
+        let closest = items[0];
+        let minDist = Infinity;
+        for (const item of items) {
+            const r = item.getBoundingClientRect();
+            if (clientX >= r.left && clientX <= r.right) return item;
+            const center = r.left + r.width / 2;
+            const dist = Math.abs(clientX - center);
+            if (dist < minDist) {
+                minDist = dist;
+                closest = item;
+            }
+        }
+        return closest;
+    }
+
+    function onPointerDown(e) {
+        if (e.button && e.button !== 0) return;
+        items = Array.from(tabsEl.querySelectorAll(".tab-btn")).filter(el => el.offsetParent !== null);
+        if (items.length < 2) return;
+
+        tabsRect = tabsEl.getBoundingClientRect();
+        if (!tabsRect || !tabsRect.width) return;
+
+        isDragging = true;
+        hasMoved = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        currentX = e.clientX;
+        hoveredItem = findItemByClientX(currentX);
+    }
+
+    function onPointerMove(e) {
+        if (!isDragging) return;
+        const dx = Math.abs(e.clientX - startX);
+        const dy = Math.abs(e.clientY - startY);
+
+        if (!hasMoved) {
+            if (dx > 5 && dx >= dy) {
+                hasMoved = true;
+                indicator.classList.add("dragging", "active");
+                tabsEl.classList.add("is-dragging");
+            } else if (dy > 8) {
+                isDragging = false;
+                return;
+            }
+        }
+
+        if (hasMoved) {
+            e.preventDefault();
+            currentX = e.clientX;
+            const target = findItemByClientX(currentX);
+            if (target) {
+                hoveredItem = target;
+                items.forEach(it => it.classList.toggle("active", it === target));
+                const w = target.offsetWidth;
+                const relX = (currentX - tabsRect.left + tabsEl.scrollLeft) - (w / 2);
+                const minX = items[0].offsetLeft;
+                const lastItem = items[items.length - 1];
+                const maxX = lastItem.offsetLeft + lastItem.offsetWidth - w;
+                const clampedX = Math.max(minX, Math.min(maxX, relX));
+                indicator.style.width = `${w}px`;
+                indicator.style.transform = `translateX(${clampedX}px)`;
+            }
+        }
+    }
+
+    function onPointerEnd() {
+        if (!isDragging) return;
+        isDragging = false;
+        if (!hasMoved) return;
+
+        indicator.classList.remove("dragging");
+        tabsEl.classList.remove("is-dragging");
+        const target = hoveredItem || findItemByClientX(currentX);
+        if (target) {
+            const filterVal = target.dataset.filter;
+            updateFiltersTabsIndicator(target);
+            if (filterVal && currentFilter !== filterVal) {
+                updateHashRoute(filterVal, currentChannelId);
+            }
+        } else {
+            items.forEach(it => it.classList.toggle("active", it.dataset.filter === currentFilter));
+            updateFiltersTabsIndicator();
+        }
+
+        const preventClick = (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            window.removeEventListener("click", preventClick, true);
+        };
+        window.addEventListener("click", preventClick, true);
+        setTimeout(() => window.removeEventListener("click", preventClick, true), 120);
+    }
+
+    tabsEl.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerEnd);
+    window.addEventListener("pointercancel", onPointerEnd);
+
+    if (typeof ResizeObserver !== "undefined") {
+        const ro = new ResizeObserver(() => updateFiltersTabsIndicator());
+        ro.observe(tabsEl);
+    }
+    window.addEventListener("resize", () => updateFiltersTabsIndicator());
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => updateFiltersTabsIndicator());
+    }
 }
 
 function renderTags() {

@@ -235,7 +235,8 @@
                             style="font-size: 0.8rem; font-weight: 600; color: var(--ch-text-gray); user-select: none; cursor: pointer;"
                             onclick="document.getElementById('bulkSelectAllCheckbox').click();">Все</span>
                     </div>
-                    <div class="filters-tabs">
+                    <div class="filters-tabs" id="filtersTabs">
+                        <div class="filters-tabs-indicator" id="filtersTabsIndicator"></div>
                         <button class="tab-btn" data-filter="idea">Идеи</button>
                         <button class="tab-btn" data-filter="in_progress">Черновик</button>
                         <button class="tab-btn" data-filter="editing">В процессе</button>

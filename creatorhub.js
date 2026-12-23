@@ -2614,16 +2614,32 @@ function updateStatsCounters() {
         const publishedVideos = activeVideos.filter(v => v.status === "published" && v.publishDate);
         if (publishedVideos.length > 0) {
             let latestDate = null;
+            let latestVideos = [];
             publishedVideos.forEach(v => {
                 const d = new Date(v.publishDate);
                 if (!isNaN(d.getTime())) {
                     if (!latestDate || d > latestDate) {
                         latestDate = d;
+                        latestVideos = [v];
+                    } else if (d.getTime() === latestDate.getTime()) {
+                        latestVideos.push(v);
                     }
                 }
             });
 
             if (latestDate) {
+                const isVideoShorts = (v) => !!(
+                    v && (
+                        v.isShorts ||
+                        v.type === "shorts" ||
+                        v.format === "shorts" ||
+                        (typeof v.title === "string" && v.title.trim().startsWith("*")) ||
+                        (typeof v.youtubeUrl === "string" && v.youtubeUrl.includes("/shorts/"))
+                    )
+                );
+                const latestIsShorts = latestVideos.length > 0 && latestVideos.every(isVideoShorts);
+                const shortsSuffix = latestIsShorts ? " (Shorts)" : "";
+
                 const today = new Date();
                 today.setHours(0, 0, 0, 0);
                 latestDate.setHours(0, 0, 0, 0);
@@ -2632,10 +2648,10 @@ function updateStatsCounters() {
 
                 let text = "";
                 if (diffDays === 0) {
-                    text = "Последнее видео опубликовано сегодня";
+                    text = `Последнее видео опубликовано сегодня${shortsSuffix}`;
                 } else {
                     const daysWord = getDaysWord(diffDays);
-                    text = `С последнего опубликованного видео прошло ${diffDays} ${daysWord}`;
+                    text = `С последнего опубликованного видео прошло ${diffDays} ${daysWord}${shortsSuffix}`;
                 }
                 lastVideoBannerText.textContent = text;
                 lastVideoBanner.style.display = "flex";

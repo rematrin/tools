@@ -919,6 +919,8 @@ document.addEventListener("DOMContentLoaded", () => {
             setViewMode("grid");
         });
     }
+    initViewTogglesDragGesture();
+    requestAnimationFrame(() => updateViewTogglesIndicator());
 
     // Группировка списка
     if (btnGroupList) {
@@ -1113,6 +1115,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
     initFiltersTabsDragGesture();
     requestAnimationFrame(() => updateFiltersTabsIndicator());
+
+    // Горизонтальный скролл каналов колесом мыши
+    const channelsRowEl = document.getElementById("channelsSwitcherRow");
+    if (channelsRowEl) {
+        channelsRowEl.addEventListener("wheel", (e) => {
+            if (channelsRowEl.scrollWidth > channelsRowEl.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                e.preventDefault();
+                channelsRowEl.scrollLeft += e.deltaY;
+            }
+        }, { passive: false });
+    }
 
     // Слушатели переключения детальных вкладок
     detailTabButtons.forEach(btn => {
@@ -7144,6 +7157,142 @@ function setViewMode(mode) {
         if (btnList) btnList.classList.add("active");
         if (btnGrid) btnGrid.classList.remove("active");
     }
+    requestAnimationFrame(() => updateViewTogglesIndicator());
+}
+
+// Плавный индикатор и перетаскивание курсором для переключателя вида (Список / Сетка)
+function updateViewTogglesIndicator(targetBtn) {
+    const togglesEl = document.getElementById("viewToggles");
+    const indicator = document.getElementById("viewTogglesIndicator");
+    if (!togglesEl || !indicator) return;
+    if (indicator.classList.contains("dragging")) return;
+
+    const activeEl = targetBtn !== undefined ? targetBtn : togglesEl.querySelector(".view-btn.active");
+    if (!activeEl || togglesEl.offsetParent === null) {
+        indicator.classList.remove("active");
+        return;
+    }
+
+    indicator.style.width = `${activeEl.offsetWidth}px`;
+    indicator.style.transform = `translateX(${activeEl.offsetLeft}px)`;
+    indicator.classList.add("active");
+}
+
+function initViewTogglesDragGesture() {
+    const togglesEl = document.getElementById("viewToggles");
+    const indicator = document.getElementById("viewTogglesIndicator");
+    if (!togglesEl || !indicator) return;
+
+    let isDragging = false;
+    let hasMoved = false;
+    let startX = 0;
+    let startY = 0;
+    let currentX = 0;
+    let togglesRect = null;
+    let items = [];
+    let hoveredItem = null;
+
+    togglesEl.addEventListener("dragstart", (e) => e.preventDefault());
+
+    function findItemByClientX(clientX) {
+        if (!items.length) return null;
+        let closest = items[0];
+        let minDist = Infinity;
+        for (const item of items) {
+            const r = item.getBoundingClientRect();
+            if (clientX >= r.left && clientX <= r.right) return item;
+            const center = r.left + r.width / 2;
+            const dist = Math.abs(clientX - center);
+            if (dist < minDist) {
+                minDist = dist;
+                closest = item;
+            }
+        }
+        return closest;
+    }
+
+    function onPointerDown(e) {
+        if (e.button && e.button !== 0) return;
+        items = Array.from(togglesEl.querySelectorAll(".view-btn")).filter(el => el.offsetParent !== null);
+        if (items.length < 2) return;
+
+        togglesRect = togglesEl.getBoundingClientRect();
+        if (!togglesRect || !togglesRect.width) return;
+
+        isDragging = true;
+        hasMoved = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        currentX = e.clientX;
+        hoveredItem = findItemByClientX(currentX);
+    }
+
+    function onPointerMove(e) {
+        if (!isDragging) return;
+        const dx = Math.abs(e.clientX - startX);
+        const dy = Math.abs(e.clientY - startY);
+
+        if (!hasMoved) {
+            if (dx > 4 && dx >= dy) {
+                hasMoved = true;
+                indicator.classList.add("dragging", "active");
+                if (typeof hideTip === "function") hideTip();
+            } else if (dy > 8) {
+                isDragging = false;
+                return;
+            }
+        }
+
+        if (hasMoved) {
+            e.preventDefault();
+            currentX = e.clientX;
+            const target = findItemByClientX(currentX);
+            if (target) {
+                hoveredItem = target;
+                items.forEach(it => it.classList.toggle("active", it === target));
+                const w = target.offsetWidth;
+                const relX = (currentX - togglesRect.left) - (w / 2);
+                const minX = items[0].offsetLeft;
+                const lastItem = items[items.length - 1];
+                const maxX = lastItem.offsetLeft + lastItem.offsetWidth - w;
+                const clampedX = Math.max(minX, Math.min(maxX, relX));
+                indicator.style.width = `${w}px`;
+                indicator.style.transform = `translateX(${clampedX}px)`;
+            }
+        }
+    }
+
+    function onPointerEnd() {
+        if (!isDragging) return;
+        isDragging = false;
+        if (!hasMoved) return;
+
+        indicator.classList.remove("dragging");
+        const target = hoveredItem || findItemByClientX(currentX);
+        if (target) {
+            const mode = target.dataset.mode || (target.id === "btnGridView" ? "grid" : "list");
+            updateViewTogglesIndicator(target);
+            if (currentViewMode !== mode) {
+                setViewMode(mode);
+            }
+        } else {
+            updateViewTogglesIndicator();
+        }
+
+        const preventClick = (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            window.removeEventListener("click", preventClick, true);
+        };
+        window.addEventListener("click", preventClick, true);
+        setTimeout(() => window.removeEventListener("click", preventClick, true), 120);
+    }
+
+    togglesEl.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerEnd);
+    window.addEventListener("pointercancel", onPointerEnd);
+    window.addEventListener("resize", () => updateViewTogglesIndicator());
 }
 
 /* ================= TOOLTIPS SYSTEM ================= */
@@ -7937,6 +8086,7 @@ function closeChannelPage(updateHash = true) {
 
 function renderChannelSwitcher() {
     const row = document.getElementById("channelsSwitcherRow");
+    const headerChannelsWrap = document.getElementById("chHeaderChannels");
     if (!row) return;
     row.innerHTML = "";
 
@@ -7945,9 +8095,11 @@ function renderChannelSwitcher() {
 
     if (visibleChannels.length === 0 && !hasVideosWithoutChannel) {
         row.style.display = "none";
+        if (headerChannelsWrap) headerChannelsWrap.style.display = "none";
         return;
     }
     row.style.display = "flex";
+    if (headerChannelsWrap) headerChannelsWrap.style.display = "block";
 
     // Если текущий выбранный канал стал скрытым или не найден среди видимых
     if (currentChannelId && currentChannelId !== "no_channel") {

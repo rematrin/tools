@@ -198,10 +198,8 @@
                     document.documentElement.classList.add('custom-wallpaper-mobile-enabled');
                     if (document.body) document.body.classList.add('custom-wallpaper-mobile-enabled');
                 }
-                var navLoc = localStorage.getItem('todo_pref_nav_location') || 'sidebar';
-                if (navLoc !== 'sidebar') {
-                    document.documentElement.classList.add('nav-in-header');
-                }
+                document.documentElement.classList.add('nav-in-header');
+                if (document.body) document.body.classList.add('nav-in-header');
                 var earlyHash = (window.location.hash || '').replace('#', '');
                 if (earlyHash === 'calendar') {
                     document.documentElement.classList.add('route-calendar');
@@ -1003,6 +1001,9 @@
                     </div>
                 </div>
 
+                <!-- Прокручиваемая область основного контента (для экспериментального оконного режима) -->
+                <div class="todo-main-scroll-body" id="todoMainScrollBody">
+
                 <!-- Баннер Корзины -->
                 <div class="trash-notice-banner" id="trashNoticeBanner" style="display: none;">
                     <span>Объекты в корзине хранятся 30 дней — потом удаляются навсегда.</span>
@@ -1216,6 +1217,25 @@
                     </div>
                 </div>
 
+                <!-- Секция выполненных задач -->
+                <div class="completed-section" id="completedSection" style="display:none">
+                    <div class="completed-header">
+                        <button class="completed-toggle" id="completedToggle" type="button"
+                            aria-label="Свернуть/развернуть выполненные">
+                            <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.2" width="16" height="16">
+                                <polyline points="18 15 12 9 6 15"></polyline>
+                            </svg>
+                            <span id="completedToggleText">Выполненные</span>
+                        </button>
+                        <button class="completed-clear-btn" id="completedClearBtn" type="button">Очистить
+                            список</button>
+                    </div>
+                    <div class="completed-tasks-container" id="completedTasksContainer"></div>
+                </div>
+
+                </div> <!-- /.todo-main-scroll-body -->
+
                 <!-- Блок Календаря -->
                 <div id="calendarContainer" class="calendar-view-wrapper"
                     style="display: none; flex-direction: row; width: 100%; flex: 1; gap: 16px;">
@@ -1304,23 +1324,6 @@
                             <!-- Динамическая сетка календаря -->
                         </div>
                     </div>
-                </div>
-
-                <!-- Секция выполненных задач -->
-                <div class="completed-section" id="completedSection" style="display:none">
-                    <div class="completed-header">
-                        <button class="completed-toggle" id="completedToggle" type="button"
-                            aria-label="Свернуть/развернуть выполненные">
-                            <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2.2" width="16" height="16">
-                                <polyline points="18 15 12 9 6 15"></polyline>
-                            </svg>
-                            <span id="completedToggleText">Выполненные</span>
-                        </button>
-                        <button class="completed-clear-btn" id="completedClearBtn" type="button">Очистить
-                            список</button>
-                    </div>
-                    <div class="completed-tasks-container" id="completedTasksContainer"></div>
                 </div>
 
             </div>
@@ -1425,14 +1428,6 @@
                         </svg>
                         <span>Основное</span>
                     </button>
-                    <button class="settings-menu-item" data-tab="appearance">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16"
-                            height="16">
-                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                            <line x1="9" y1="3" x2="9" y2="21"></line>
-                        </svg>
-                        <span>Боковая панель и меню</span>
-                    </button>
                     <button class="settings-menu-item" data-tab="wallpaper">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                             stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
@@ -1533,19 +1528,6 @@
                             </select>
                         </div>
                         <div class="settings-field"
-                            style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-top: 1px solid var(--border);">
-                            <div class="settings-field-info">
-                                <label
-                                    style="display: block; font-weight: 600; font-size: 0.95rem; color: var(--text); margin-bottom: 2px;">Расположение меню на ПК <span style="font-size: 0.72rem; font-weight: 600; color: #4b84d1; background: rgba(75, 132, 209, 0.12); padding: 1px 6px; border-radius: 8px; margin-left: 4px;">Эксперимент</span></label>
-                                <span style="font-size: 0.82rem; color: var(--text-secondary);">Отображать меню слева в панели или по центру в шапке</span>
-                            </div>
-                            <select id="prefNavLocationSelect"
-                                style="background: var(--hover-bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; font-weight: 600; outline: none; cursor: pointer;">
-                                <option value="sidebar">Слева в панели (стандартно)</option>
-                                <option value="header-center">В шапке (по центру)</option>
-                            </select>
-                        </div>
-                        <div class="settings-field"
                             style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-top: 1px solid var(--border); position: relative;">
                             <div class="settings-field-info">
                                 <label
@@ -1573,148 +1555,6 @@
                                         <!-- Сюда будут рендериться варианты динамически -->
                                     </div>
                                 </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Вкладка: Боковая панель (Appearance) -->
-                <div class="settings-tab-pane" id="tab-appearance" style="display: none;">
-                    <h3 style="margin-top: 0; font-size: 1.1rem; font-weight: 600; color: var(--text);">Количество задач
-                        в боковой панели</h3>
-                    <div class="appearance-settings-grid">
-                        <div class="appearance-card" id="pref-counters-show">
-                            <div class="appearance-card-preview">
-                                <div class="preview-item">
-                                    <span class="preview-icon">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                                            stroke-linecap="round" stroke-linejoin="round"
-                                            style="width: 14px; height: 14px; display: block;">
-                                            <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline>
-                                            <path
-                                                d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z">
-                                            </path>
-                                        </svg>
-                                    </span>
-                                    <span class="preview-text">Входящие</span>
-                                    <span class="preview-counter">16</span>
-                                </div>
-                                <div class="preview-item">
-                                    <span class="preview-icon">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                                            stroke-linecap="round" stroke-linejoin="round"
-                                            style="width: 14px; height: 14px; display: block;">
-                                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                                            <line x1="16" y1="2" x2="16" y2="6"></line>
-                                            <line x1="8" y1="2" x2="8" y2="6"></line>
-                                            <line x1="3" y1="10" x2="21" y2="10"></line>
-                                        </svg>
-                                    </span>
-                                    <span class="preview-text">Сегодня</span>
-                                    <span class="preview-counter">3</span>
-                                </div>
-                            </div>
-                            <div class="appearance-card-label">Показать (Все)</div>
-                            <div class="appearance-card-check">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" width="10"
-                                    height="10">
-                                    <polyline points="20 6 9 17 4 12"></polyline>
-                                </svg>
-                            </div>
-                        </div>
-                        <div class="appearance-card" id="pref-counters-hide">
-                            <div class="appearance-card-preview">
-                                <div class="preview-item">
-                                    <span class="preview-icon">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                                            stroke-linecap="round" stroke-linejoin="round"
-                                            style="width: 14px; height: 14px; display: block;">
-                                            <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline>
-                                            <path
-                                                d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z">
-                                            </path>
-                                        </svg>
-                                    </span>
-                                    <span class="preview-text">Входящие</span>
-                                    <span class="preview-counter" style="visibility: hidden;">16</span>
-                                </div>
-                                <div class="preview-item">
-                                    <span class="preview-icon">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                                            stroke-linecap="round" stroke-linejoin="round"
-                                            style="width: 14px; height: 14px; display: block;">
-                                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                                            <line x1="16" y1="2" x2="16" y2="6"></line>
-                                            <line x1="8" y1="2" x2="8" y2="6"></line>
-                                            <line x1="3" y1="10" x2="21" y2="10"></line>
-                                        </svg>
-                                    </span>
-                                    <span class="preview-text">Сегодня</span>
-                                    <span class="preview-counter" style="visibility: hidden;">3</span>
-                                </div>
-                            </div>
-                            <div class="appearance-card-label">Скрыть (Все)</div>
-                            <div class="appearance-card-check">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" width="10"
-                                    height="10">
-                                    <polyline points="20 6 9 17 4 12"></polyline>
-                                </svg>
-                            </div>
-                        </div>
-                    </div>
-
-                    <h3 style="margin-top: 28px; font-size: 1.1rem; font-weight: 600; color: var(--text);">
-                        Расположение меню на ПК <span style="font-size: 0.72rem; font-weight: 600; color: #4b84d1; background: rgba(75, 132, 209, 0.12); padding: 2px 7px; border-radius: 10px; margin-left: 6px;">Эксперимент</span>
-                    </h3>
-                    <div class="appearance-settings-grid" id="prefNavLocationGrid">
-                        <div class="appearance-card" id="pref-nav-sidebar" data-nav="sidebar">
-                            <div class="pref-nav-preview-box">
-                                <div class="preview-nav-header-bar">
-                                    <span style="width: 12px; height: 5px; border-radius: 2px; background: #94a3b8;"></span>
-                                </div>
-                                <div class="preview-nav-body-area">
-                                    <div class="preview-nav-sidebar-box">
-                                        <span class="preview-mini-line active"></span>
-                                        <span class="preview-mini-line"></span>
-                                        <span class="preview-mini-line"></span>
-                                    </div>
-                                    <div class="preview-nav-content-box"></div>
-                                </div>
-                            </div>
-                            <div class="appearance-card-label">В меню слева</div>
-                            <div style="font-size: 0.75rem; color: var(--text-secondary); text-align: center; margin-top: 2px;">Стандартно</div>
-                            <div class="appearance-card-check">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" width="10"
-                                    height="10">
-                                    <polyline points="20 6 9 17 4 12"></polyline>
-                                </svg>
-                            </div>
-                        </div>
-
-                        <div class="appearance-card" id="pref-nav-header-center" data-nav="header-center">
-                            <div class="pref-nav-preview-box">
-                                <div class="preview-nav-header-bar" style="justify-content: center; gap: 3px; position: relative;">
-                                    <span style="width: 10px; height: 5px; border-radius: 2px; background: #94a3b8; position: absolute; left: 8px;"></span>
-                                    <span class="preview-mini-pill active"></span>
-                                    <span class="preview-mini-pill"></span>
-                                    <span class="preview-mini-pill"></span>
-                                    <span style="width: 5px; height: 5px; border-radius: 50%; background: #94a3b8; position: absolute; right: 8px;"></span>
-                                </div>
-                                <div class="preview-nav-body-area">
-                                    <div class="preview-nav-sidebar-box">
-                                        <span class="preview-mini-line"></span>
-                                        <span class="preview-mini-line"></span>
-                                    </div>
-                                    <div class="preview-nav-content-box"></div>
-                                </div>
-                            </div>
-                            <div class="appearance-card-label">В шапке</div>
-                            <div style="font-size: 0.75rem; color: var(--text-secondary); text-align: center; margin-top: 2px;">По центру</div>
-                            <div class="appearance-card-check">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" width="10"
-                                    height="10">
-                                    <polyline points="20 6 9 17 4 12"></polyline>
-                                </svg>
                             </div>
                         </div>
                     </div>

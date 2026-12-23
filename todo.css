@@ -11826,10 +11826,10 @@ body.route-calendar {
 }
 
 body.route-calendar:not(.calendar-fullscreen) .todo-app {
-    height: calc(100vh - 90px) !important;
-    height: calc(100dvh - 90px) !important;
-    max-height: calc(100vh - 90px) !important;
-    max-height: calc(100dvh - 90px) !important;
+    height: calc(100vh - 82px) !important;
+    height: calc(100dvh - 82px) !important;
+    max-height: calc(100vh - 82px) !important;
+    max-height: calc(100dvh - 82px) !important;
     overflow: hidden !important;
     border-radius: 12px !important;
 }
@@ -12174,7 +12174,7 @@ body.dark .ios-slider::-webkit-slider-thumb {
 
     body {
         position: relative !important;
-        padding-top: 76px !important;
+        padding-top: 70px !important;
         background-color: var(--bg) !important;
     }
 
@@ -12197,11 +12197,11 @@ body.dark .ios-slider::-webkit-slider-thumb {
     /* Плавающая островная шапка на ПК (ровно по границам блоков, не едет при скролле) */
     .vk-header {
         position: absolute !important;
-        top: 12px !important;
+        top: 8px !important;
         left: 50% !important;
         transform: translateX(-50%) !important;
         width: calc(100% - 40px) !important;
-        max-width: 1040px !important;
+        max-width: 1020px !important;
         height: 50px !important;
         border-radius: 12px !important;
         border: 1px solid var(--border) !important;
@@ -12225,12 +12225,12 @@ body.dark .ios-slider::-webkit-slider-thumb {
 
     /* Главный контейнер точно по ширине контента шапки */
     .todo-app {
-        max-width: 1080px !important;
+        max-width: 1060px !important;
         margin: 0 auto 40px auto !important;
         padding: 0 20px !important;
         box-sizing: border-box !important;
         display: flex !important;
-        gap: 20px !important;
+        gap: 15px !important;
         align-items: flex-start !important;
         min-height: calc(100vh - 116px) !important;
         align-items: stretch !important;
@@ -12530,19 +12530,6 @@ body.dark .ios-slider::-webkit-slider-thumb {
         margin-bottom: 16px !important;
     }
 
-    .todo-main-layout:has(.subprojects-project-section),
-    .todo-main-layout:has(.subprojects-grid) {
-        padding-bottom: 32px !important;
-    }
-
-    .todo-main-layout:has(.countdown-grid) {
-        padding-bottom: 24px !important;
-    }
-
-    .todo-main-layout:has(#completedSection[style*="display: block"]) {
-        padding-bottom: 24px !important;
-    }
-
     body.dark .todo-main-layout {
         background: var(--card-bg, #202022) !important;
         border-color: var(--border, rgba(255, 255, 255, 0.08)) !important;
@@ -12718,6 +12705,11 @@ body.dark .ios-slider::-webkit-slider-thumb {
         border-radius: 0 !important;
         box-shadow: none !important;
         overflow: visible !important;
+    }
+
+    .completed-tasks-container.collapsed {
+        overflow: hidden !important;
+        max-height: 0 !important;
     }
 
     .completed-tasks-container>.task-item:last-child {
@@ -13838,13 +13830,13 @@ html.dark .vk-scroll-top:hover .vk-scroll-top-inner {
     html.route-calendar body.nav-in-header:not(.calendar-fullscreen) .todo-app,
     body.route-calendar:not(.calendar-fullscreen) .todo-app {
         width: calc(100% - 40px) !important;
-        max-width: 1040px !important;
+        max-width: 1020px !important;
         padding: 0 !important;
         margin: 0 auto !important;
-        height: calc(100vh - 90px) !important;
-        height: calc(100dvh - 90px) !important;
-        max-height: calc(100vh - 90px) !important;
-        max-height: calc(100dvh - 90px) !important;
+        height: calc(100vh - 82px) !important;
+        height: calc(100dvh - 82px) !important;
+        max-height: calc(100vh - 82px) !important;
+        max-height: calc(100dvh - 82px) !important;
         border-radius: 12px !important;
         overflow: hidden !important;
     }
@@ -14144,112 +14136,6 @@ body.calendar-fullscreen .cal-week-container {
     flex: 1 !important;
 }
 
-/* --- Превью карточек настройки расположения меню --- */
-#prefNavLocationGrid {
-    display: flex !important;
-    gap: 16px !important;
-    margin-top: 14px !important;
-}
-
-#prefNavLocationGrid .appearance-card {
-    width: 200px !important;
-    padding: 14px !important;
-    box-sizing: border-box !important;
-}
-
-.pref-nav-preview-box {
-    background: #f8f9fa;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    height: 60px;
-    padding: 5px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    margin-bottom: 8px;
-    box-sizing: border-box;
-    overflow: hidden;
-}
-
-body.dark .pref-nav-preview-box {
-    background: #252525;
-}
-
-.preview-nav-header-bar {
-    height: 14px;
-    border-radius: 4px;
-    background: var(--card-bg, #ffffff);
-    border: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    padding: 0 4px;
-    gap: 2.5px;
-    box-sizing: border-box;
-    overflow: hidden;
-}
-
-body.dark .preview-nav-header-bar {
-    background: #1e1e1e;
-}
-
-.preview-nav-body-area {
-    flex: 1;
-    display: flex;
-    gap: 4px;
-    min-height: 0;
-}
-
-.preview-nav-sidebar-box {
-    width: 28%;
-    border-radius: 4px;
-    background: var(--card-bg, #ffffff);
-    border: 1px solid var(--border);
-    padding: 3px;
-    display: flex;
-    flex-direction: column;
-    gap: 2.5px;
-    box-sizing: border-box;
-}
-
-body.dark .preview-nav-sidebar-box {
-    background: #1e1e1e;
-}
-
-.preview-nav-content-box {
-    flex: 1;
-    border-radius: 4px;
-    background: var(--card-bg, #ffffff);
-    border: 1px solid var(--border);
-    box-sizing: border-box;
-}
-
-body.dark .preview-nav-content-box {
-    background: #1e1e1e;
-}
-
-.preview-mini-pill {
-    height: 5px;
-    border-radius: 3px;
-    background: #cbd5e1;
-    width: 12px;
-    flex-shrink: 0;
-}
-
-.preview-mini-pill.active {
-    background: #4b84d1;
-}
-
-.preview-mini-line {
-    height: 4px;
-    border-radius: 2px;
-    background: #cbd5e1;
-    width: 100%;
-}
-
-.preview-mini-line.active {
-    background: #4b84d1;
-}
-
 /* ==========================================================================
    СОСТОЯНИЕ НЕАВТОРИЗОВАННОГО ПОЛЬЗОВАТЕЛЯ
    - Скрываем меню и проекты слева (весь сайдбар)
@@ -14454,4 +14340,165 @@ body.not-authenticated .todo-main-layout {
 
 .gcal-popover-open-link:hover {
     background: color-mix(in srgb, var(--accent, #4285f4) 15%, transparent);
+}
+
+/* ==========================================================================
+   ОКОННЫЙ РЕЖИМ СПИСКОВ ЗАДАЧ НА ПК (основной режим)
+   - Страница целиком не скроллится
+   - Основная карточка и список проектов имеют фиксированную высоту с отступом снизу
+   - Внутри карточек скроллится только область контента с компактным скроллбаром
+   ========================================================================== */
+.todo-main-scroll-body {
+    display: contents;
+}
+
+@media (min-width: 769px) {
+    html:not(.route-calendar):not(.calendar-fullscreen):not(.not-authenticated),
+    html:not(.route-calendar):not(.calendar-fullscreen):not(.not-authenticated) body,
+    body:not(.route-calendar):not(.calendar-fullscreen):not(.not-authenticated) {
+        overflow-y: hidden !important;
+        height: 100vh !important;
+        height: 100dvh !important;
+        box-sizing: border-box !important;
+    }
+
+    body:not(.route-calendar):not(.calendar-fullscreen):not(.not-authenticated) .todo-app {
+        height: calc(100vh - 82px) !important;
+        height: calc(100dvh - 82px) !important;
+        max-height: calc(100vh - 82px) !important;
+        max-height: calc(100dvh - 82px) !important;
+        min-height: 360px !important;
+        margin: 0 auto 12px auto !important;
+        align-items: stretch !important;
+        overflow: hidden !important;
+    }
+
+    body:not(.route-calendar):not(.calendar-fullscreen):not(.not-authenticated) .todo-sidebar {
+        height: 100% !important;
+        max-height: 100% !important;
+        overflow: hidden !important;
+        align-self: stretch !important;
+    }
+
+    body:not(.route-calendar):not(.calendar-fullscreen):not(.not-authenticated) .todo-sidebar .sidebar-menu {
+        height: 100% !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+    }
+
+    body:not(.route-calendar):not(.calendar-fullscreen):not(.not-authenticated) .todo-sidebar .sidebar-projects-card {
+        flex: 1 1 0 !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+    }
+
+    body:not(.route-calendar):not(.calendar-fullscreen):not(.not-authenticated) .todo-sidebar .sidebar-projects-card .projects-list-wrapper {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        padding-right: 4px !important;
+        margin-right: -4px !important;
+    }
+
+    body:not(.route-calendar):not(.calendar-fullscreen):not(.not-authenticated) .todo-content {
+        height: 100% !important;
+        max-height: 100% !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+    }
+
+    body:not(.route-calendar):not(.calendar-fullscreen):not(.not-authenticated) .todo-main-layout {
+        position: relative !important;
+        display: flex !important;
+        flex-direction: column !important;
+        flex: 1 1 0 !important;
+        height: 100% !important;
+        max-height: 100% !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        padding: 24px 28px 0 28px !important;
+        margin-bottom: 0 !important;
+        box-sizing: border-box !important;
+    }
+
+    body:not(.route-calendar):not(.calendar-fullscreen):not(.not-authenticated) .todo-main-layout .list-header {
+        flex-shrink: 0 !important;
+        position: relative !important;
+        z-index: 20 !important;
+    }
+
+    body:not(.route-calendar):not(.calendar-fullscreen):not(.not-authenticated) .todo-main-scroll-body {
+        display: flex !important;
+        flex-direction: column !important;
+        flex: 1 1 0 !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        padding-bottom: 24px !important;
+        padding-right: 16px !important;
+        margin-right: -16px !important;
+        box-sizing: border-box !important;
+    }
+
+    body:not(.route-calendar):not(.calendar-fullscreen):not(.not-authenticated) .todo-main-scroll-body > * {
+        flex-shrink: 0 !important;
+    }
+
+    @supports not selector(::-webkit-scrollbar) {
+        .todo-main-scroll-body,
+        .todo-sidebar .sidebar-projects-card .projects-list-wrapper {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(0, 0, 0, 0.16) transparent;
+        }
+
+        html.dark .todo-main-scroll-body,
+        body.dark .todo-main-scroll-body,
+        html.dark .todo-sidebar .sidebar-projects-card .projects-list-wrapper,
+        body.dark .todo-sidebar .sidebar-projects-card .projects-list-wrapper {
+            scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+        }
+    }
+
+    .todo-main-scroll-body::-webkit-scrollbar,
+    .todo-sidebar .sidebar-projects-card .projects-list-wrapper::-webkit-scrollbar {
+        width: 4px;
+        height: 4px;
+    }
+
+    .todo-main-scroll-body::-webkit-scrollbar-track,
+    .todo-sidebar .sidebar-projects-card .projects-list-wrapper::-webkit-scrollbar-track {
+        background: transparent;
+        margin: 4px 0 12px 0;
+    }
+
+    .todo-main-scroll-body::-webkit-scrollbar-thumb,
+    .todo-sidebar .sidebar-projects-card .projects-list-wrapper::-webkit-scrollbar-thumb {
+        background: rgba(0, 0, 0, 0.14);
+        border-radius: 999px;
+    }
+
+    .todo-main-scroll-body::-webkit-scrollbar-thumb:hover,
+    .todo-sidebar .sidebar-projects-card .projects-list-wrapper::-webkit-scrollbar-thumb:hover {
+        background: rgba(0, 0, 0, 0.28);
+    }
+
+    html.dark .todo-main-scroll-body::-webkit-scrollbar-thumb,
+    body.dark .todo-main-scroll-body::-webkit-scrollbar-thumb,
+    html.dark .todo-sidebar .sidebar-projects-card .projects-list-wrapper::-webkit-scrollbar-thumb,
+    body.dark .todo-sidebar .sidebar-projects-card .projects-list-wrapper::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.16);
+    }
+
+    html.dark .todo-main-scroll-body::-webkit-scrollbar-thumb:hover,
+    body.dark .todo-main-scroll-body::-webkit-scrollbar-thumb:hover,
+    html.dark .todo-sidebar .sidebar-projects-card .projects-list-wrapper::-webkit-scrollbar-thumb:hover,
+    body.dark .todo-sidebar .sidebar-projects-card .projects-list-wrapper::-webkit-scrollbar-thumb:hover {
+        background: rgba(255, 255, 255, 0.3);
+    }
+
+    body.route-calendar .todo-main-scroll-body,
+    html.route-calendar .todo-main-scroll-body {
+        display: none !important;
+    }
 }

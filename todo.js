@@ -2078,38 +2078,6 @@ function openSettingsModal() {
         window.todoWallpaperManager.refreshUI();
     }
 
-    // Подсвечиваем сохраненную карточку настройки счетчиков
-    const currentCountersPref = localStorage.getItem('todo_show_sidebar_counters') || 'show';
-    const cardShow = document.getElementById('pref-counters-show');
-    const cardHide = document.getElementById('pref-counters-hide');
-    if (cardShow && cardHide) {
-        cardShow.classList.remove('selected');
-        cardHide.classList.remove('selected');
-        if (currentCountersPref === 'hide') {
-            cardHide.classList.add('selected');
-        } else {
-            cardShow.classList.add('selected');
-        }
-    }
-
-    // Подсвечиваем сохраненную карточку настройки расположения меню на ПК
-    let currentNavLoc = localStorage.getItem('todo_pref_nav_location') || 'sidebar';
-    if (currentNavLoc !== 'sidebar') currentNavLoc = 'header-center';
-
-    const selectNav = document.getElementById('prefNavLocationSelect');
-    if (selectNav) selectNav.value = currentNavLoc;
-    const navCards = [
-        { id: 'pref-nav-sidebar', key: 'sidebar' },
-        { id: 'pref-nav-header-center', key: 'header-center' }
-    ];
-    navCards.forEach(c => {
-        const el = document.getElementById(c.id);
-        if (el) {
-            if (c.key === currentNavLoc) el.classList.add('selected');
-            else el.classList.remove('selected');
-        }
-    });
-
     if (typeof updateGCalSettingsUI === 'function') {
         updateGCalSettingsUI();
     }
@@ -2174,33 +2142,6 @@ settingsMenuItems.forEach(item => {
     });
 });
 
-// Управление настройкой отображения счетчиков
-const prefCountersShow = document.getElementById('pref-counters-show');
-const prefCountersHide = document.getElementById('pref-counters-hide');
-
-function updateCountersPreference(value) {
-    localStorage.setItem('todo_show_sidebar_counters', value);
-    if (prefCountersShow && prefCountersHide) {
-        prefCountersShow.classList.remove('selected');
-        prefCountersHide.classList.remove('selected');
-        if (value === 'hide') {
-            prefCountersHide.classList.add('selected');
-        } else {
-            prefCountersShow.classList.add('selected');
-        }
-    }
-    // Перерендериваем списки, чтобы скрыть/показать счетчики
-    if (typeof renderTasks === 'function') renderTasks();
-    if (typeof renderProjects === 'function') renderProjects();
-}
-
-if (prefCountersShow) {
-    prefCountersShow.addEventListener('click', () => updateCountersPreference('show'));
-}
-if (prefCountersHide) {
-    prefCountersHide.addEventListener('click', () => updateCountersPreference('hide'));
-}
-
 const prefDeleteCompleted = document.getElementById('prefDeleteCompleted');
 if (prefDeleteCompleted) {
     prefDeleteCompleted.addEventListener('change', (e) => {
@@ -2223,75 +2164,23 @@ if (prefProjectTodaySection) {
     });
 }
 
-// === Управление настройкой расположения меню на ПК (Эксперимент) ===
-function applyNavLocationClasses(val) {
+// === Основное расположение меню на ПК (всегда в шапке по центру) ===
+function initDesktopHeaderNav() {
     const root = document.documentElement;
     const body = document.body;
-    root.classList.remove('nav-in-header', 'nav-align-left', 'nav-align-center', 'nav-align-right', 'nav-header-classic', 'nav-header-dock', 'hide-header-dividers');
-    if (body) body.classList.remove('nav-in-header', 'nav-align-left', 'nav-align-center', 'nav-align-right', 'nav-header-classic', 'nav-header-dock', 'hide-header-dividers');
-
-    if (val !== 'sidebar') {
-        root.classList.add('nav-in-header');
-        if (body) body.classList.add('nav-in-header');
-        const headerNavTodayEl = document.getElementById('headerNavToday');
-        if (headerNavTodayEl && typeof getCalendarSvg === 'function') {
-            const todayIconEl = headerNavTodayEl.querySelector('.header-nav-icon');
-            if (todayIconEl) {
-                todayIconEl.innerHTML = getCalendarSvg(new Date().getDate());
-            }
+    root.classList.add('nav-in-header');
+    if (body) body.classList.add('nav-in-header');
+    const headerNavTodayEl = document.getElementById('headerNavToday');
+    if (headerNavTodayEl && typeof getCalendarSvg === 'function') {
+        const todayIconEl = headerNavTodayEl.querySelector('.header-nav-icon');
+        if (todayIconEl) {
+            todayIconEl.innerHTML = getCalendarSvg(new Date().getDate());
         }
     }
 }
 
-function updateNavLocationPreference(val) {
-    if (val !== 'header-center' && val !== 'header') {
-        val = 'sidebar';
-    } else {
-        val = 'header-center';
-    }
-    localStorage.setItem('todo_pref_nav_location', val);
-
-    const select = document.getElementById('prefNavLocationSelect');
-    if (select) select.value = val;
-
-    const cards = [
-        { id: 'pref-nav-sidebar', key: 'sidebar' },
-        { id: 'pref-nav-header-center', key: 'header-center' }
-    ];
-    cards.forEach(c => {
-        const el = document.getElementById(c.id);
-        if (el) {
-            if (c.key === val) el.classList.add('selected');
-            else el.classList.remove('selected');
-        }
-    });
-
-    applyNavLocationClasses(val);
-
-    if (typeof handleRoute === 'function') handleRoute();
-    if (typeof renderTasks === 'function') renderTasks();
-}
-
-// Привязка кликов в настройках
-const prefNavSidebar = document.getElementById('pref-nav-sidebar');
-const prefNavHeaderCenter = document.getElementById('pref-nav-header-center');
-const prefNavLocationSelect = document.getElementById('prefNavLocationSelect');
-
-if (prefNavSidebar) {
-    prefNavSidebar.addEventListener('click', () => updateNavLocationPreference('sidebar'));
-}
-if (prefNavHeaderCenter) {
-    prefNavHeaderCenter.addEventListener('click', () => updateNavLocationPreference('header-center'));
-}
-if (prefNavLocationSelect) {
-    prefNavLocationSelect.addEventListener('change', (e) => updateNavLocationPreference(e.target.value));
-}
-
-// Инициализация при загрузке скрипта
 try {
-    let initialNavLoc = localStorage.getItem('todo_pref_nav_location') || 'sidebar';
-    if (initialNavLoc !== 'sidebar') initialNavLoc = 'header-center';
-    applyNavLocationClasses(initialNavLoc);
+    initDesktopHeaderNav();
 } catch (e) {}
 
 const prefCalendarCompactHours = document.getElementById('prefCalendarCompactHours');
@@ -3187,22 +3076,10 @@ function toggleCalendarFullscreen() {
 }
 
 // Функция роутинга (обработки URL хэшей)
-let _todoContentHeightAnimTimer = null;
-
 function handleRoute() {
-    const animTarget = document.querySelector('.todo-main-layout');
-    const canAnimateHeight = animTarget && window.innerWidth > 768 && animTarget.offsetParent !== null;
-    let prevContentHeight = 0;
-    if (canAnimateHeight) {
-        if (_todoContentHeightAnimTimer) {
-            clearTimeout(_todoContentHeightAnimTimer);
-            _todoContentHeightAnimTimer = null;
-        }
-        prevContentHeight = animTarget.getBoundingClientRect().height;
-        animTarget.style.transition = '';
-        animTarget.style.height = '';
-        animTarget.style.overflow = '';
-        animTarget.style.willChange = '';
+    const scrollBody = document.getElementById('todoMainScrollBody');
+    if (scrollBody) {
+        scrollBody.scrollTop = 0;
     }
 
     const rawHash = (window.location.hash || '').replace(/^#/, '');
@@ -3397,27 +3274,6 @@ function handleRoute() {
         updateMobileFabVisibility();
     }
     renderTasks();
-
-    // Плавная анимация изменения высоты правого блока при смене страницы (ПК)
-    if (canAnimateHeight && prevContentHeight > 0 && currentRoute !== 'calendar') {
-        const nextHeight = animTarget.getBoundingClientRect().height;
-        if (Math.abs(nextHeight - prevContentHeight) > 8) {
-            animTarget.style.height = `${prevContentHeight}px`;
-            animTarget.style.overflow = 'clip';
-            animTarget.style.willChange = 'height';
-            animTarget.offsetHeight; // reflow
-            animTarget.style.transition = 'height 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
-            animTarget.style.height = `${nextHeight}px`;
-
-            _todoContentHeightAnimTimer = setTimeout(() => {
-                animTarget.style.height = '';
-                animTarget.style.transition = '';
-                animTarget.style.overflow = '';
-                animTarget.style.willChange = '';
-                _todoContentHeightAnimTimer = null;
-            }, 300);
-        }
-    }
 }
 
 function updateBackButtonVisibility() {
@@ -3909,7 +3765,21 @@ initCalendarViewSwitcherDragGesture();
     let isProgrammaticScroll = false;
     let scrollTimer = null;
 
+    const scrollBody = document.getElementById('todoMainScrollBody');
+
+    function isFixedWindowScrollActive() {
+        return !!(
+            scrollBody &&
+            window.innerWidth > 768 &&
+            !document.body.classList.contains('route-calendar') &&
+            !document.body.classList.contains('not-authenticated')
+        );
+    }
+
     function getScrollY() {
+        if (isFixedWindowScrollActive()) {
+            return scrollBody.scrollTop || 0;
+        }
         return window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
     }
 
@@ -3947,13 +3817,17 @@ initCalendarViewSwitcherDragGesture();
         isProgrammaticScroll = true;
         clearTimeout(scrollTimer);
 
-        try {
-            window.scrollTo({ top: targetY, behavior: 'instant' });
-        } catch (err) {
-            window.scrollTo(0, targetY);
+        if (isFixedWindowScrollActive()) {
+            scrollBody.scrollTop = targetY;
+        } else {
+            try {
+                window.scrollTo({ top: targetY, behavior: 'instant' });
+            } catch (err) {
+                window.scrollTo(0, targetY);
+            }
+            document.documentElement.scrollTop = targetY;
+            document.body.scrollTop = targetY;
         }
-        document.documentElement.scrollTop = targetY;
-        document.body.scrollTop = targetY;
 
         scrollTimer = setTimeout(() => {
             isProgrammaticScroll = false;
@@ -3989,6 +3863,9 @@ initCalendarViewSwitcherDragGesture();
     window.addEventListener('scroll', checkScroll, { passive: true });
     document.addEventListener('scroll', checkScroll, { passive: true });
     document.body.addEventListener('scroll', checkScroll, { passive: true });
+    if (scrollBody) {
+        scrollBody.addEventListener('scroll', checkScroll, { passive: true });
+    }
 
     window.addEventListener('wheel', (e) => {
         if (isAtTopReturn && e.deltaY > 0) {
@@ -6438,7 +6315,7 @@ function doRenderTasks() {
     const tomorrowActiveCount = activeTasks.filter(isTomorrowTask).length;
     const calendarActiveCount = activeTasks.filter(t => !!t.dueDate).length;
 
-    const showCounters = localStorage.getItem('todo_show_sidebar_counters') !== 'hide';
+    const showCounters = true;
     const hideInboxCount = localStorage.getItem('todo_hide_counter_inbox') === 'true';
     const hideTodayCount = localStorage.getItem('todo_hide_counter_today') === 'true';
     const hideTomorrowCount = localStorage.getItem('todo_hide_counter_tomorrow') === 'true';
@@ -10019,7 +9896,7 @@ function renderProjects() {
     if (!projectsListContainer) return;
     projectsListContainer.innerHTML = '';
 
-    const showCounters = localStorage.getItem('todo_show_sidebar_counters') !== 'hide';
+    const showCounters = true;
 
     const roots = projectsList.filter(p => !p.parentId || !projectsList.some(parent => parent.id === p.parentId));
     roots.sort((a, b) => (a.order !== undefined ? a.order : 0) - (b.order !== undefined ? b.order : 0));
@@ -19605,12 +19482,18 @@ window.renderCountdownEventsBanner = renderCountdownEventsBanner;
 // habitsRetryTimer объявлен вверху файла
 
 function updateHabitSidebarCounter() {
-    const counter = document.getElementById('habitCounter');
-    if (!counter) return;
-    const showCounters = localStorage.getItem('todo_show_sidebar_counters') !== 'hide';
+    const showCounters = true;
     const hidden = localStorage.getItem('todo_hide_counter_habit') === 'true';
-    counter.textContent = habitsList.length;
-    counter.style.display = (showCounters && !hidden && habitsList.length > 0) ? 'inline-block' : 'none';
+    const counter = document.getElementById('habitCounter');
+    if (counter) {
+        counter.textContent = habitsList.length;
+        counter.style.display = (showCounters && !hidden && habitsList.length > 0) ? 'inline-block' : 'none';
+    }
+    const headerCounter = document.getElementById('headerHabitCounter');
+    if (headerCounter) {
+        headerCounter.textContent = habitsList.length;
+        headerCounter.style.display = (showCounters && !hidden && habitsList.length > 0) ? 'inline-block' : 'none';
+    }
 }
 
 // === ЛОГИКА ПРИВЫЧЕК ===
@@ -21258,7 +21141,10 @@ function showSystemRouteContextMenu(e, routeId, routeName, itemContainer, includ
         menu.remove();
         activeContextMenu = null;
         localStorage.setItem(keyCount, isCountHidden ? 'false' : 'true');
-        renderTasks();
+        renderTasks(true);
+        if (typeof updateHeaderNavIndicator === 'function') {
+            requestAnimationFrame(() => updateHeaderNavIndicator());
+        }
     });
 
     menu.querySelectorAll('.ctx-group-item').forEach(btn => {
@@ -21362,6 +21248,25 @@ function initSystemRouteActions() {
                 e.preventDefault();
                 e.stopPropagation();
                 showSystemRouteContextMenu(e, routeId, routeName, container, false);
+            }
+        });
+    });
+
+    // Контекстное меню по ПКМ на пунктах навигации в шапке (только Скрыть/Показать количество, без группировки)
+    [
+        [document.getElementById('headerNavInbox'), 'inbox', 'Входящие'],
+        [document.getElementById('headerNavToday'), 'today', 'Сегодня'],
+        [document.getElementById('headerNavTomorrow'), 'tomorrow', 'Завтра'],
+        [document.getElementById('headerNavCalendar'), 'calendar', 'Календарь'],
+        [document.getElementById('headerNavHabit'), 'habit', 'Отслеживание'],
+        [document.getElementById('headerNavPomodoro'), 'pomodoro', 'Помодоро']
+    ].forEach(([headerItem, routeId, routeName]) => {
+        if (!headerItem) return;
+        headerItem.addEventListener('contextmenu', (e) => {
+            if (window.matchMedia('(hover: hover)').matches) {
+                e.preventDefault();
+                e.stopPropagation();
+                showSystemRouteContextMenu(e, routeId, routeName, headerItem, false);
             }
         });
     });

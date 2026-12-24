@@ -609,7 +609,12 @@ document.addEventListener('click', (e) => {
     // 7. Закрытие меню пользователя при клике вне
     const userProfileMenuEl = document.getElementById('userProfileMenu');
     if (userProfileMenuEl && userProfileMenuEl.style.display !== 'none' && !e.target.closest('.sidebar-user') && !e.target.closest('#profile-container') && !userProfileMenuEl.contains(e.target)) {
-        userProfileMenuEl.style.display = 'none';
+        if (typeof closeUserProfileMenuSmooth === 'function') {
+            closeUserProfileMenuSmooth();
+        } else {
+            userProfileMenuEl.style.display = 'none';
+            userProfileMenuEl.classList.remove('menu-visible', 'menu-closing', 'opens-left');
+        }
     }
 });
 
@@ -1848,6 +1853,7 @@ if (btnLoginLarge) {
 
 // Клик на имя/аватар пользователя для открытия простого меню
 const sidebarUser = document.querySelector('.sidebar-user');
+const headerProfileContainer = document.getElementById('profile-container');
 const userProfileMenu = document.getElementById('userProfileMenu');
 const btnUserMenuSettings = document.getElementById('btnUserMenuSettings');
 const btnUserMenuHabit = document.getElementById('btnUserMenuHabit');
@@ -1855,13 +1861,124 @@ const btnUserMenuPomodoro = document.getElementById('btnUserMenuPomodoro');
 const btnUserMenuTrash = document.getElementById('btnUserMenuTrash');
 const btnUserMenuLogout = document.getElementById('btnUserMenuLogout');
 
+let userProfileOpenHoverTimer = null;
+let userProfileCloseHoverTimer = null;
+
+function closeUserProfileMenuInstant() {
+    clearTimeout(userProfileOpenHoverTimer);
+    clearTimeout(userProfileCloseHoverTimer);
+    if (!userProfileMenu) return;
+    userProfileMenu.style.display = 'none';
+    userProfileMenu.classList.remove('menu-visible', 'menu-closing', 'opens-left');
+}
+
+function closeUserProfileMenuSmooth() {
+    clearTimeout(userProfileOpenHoverTimer);
+    clearTimeout(userProfileCloseHoverTimer);
+    if (!userProfileMenu) return;
+    if (userProfileMenu.style.display === 'none' || userProfileMenu.style.display === '' || userProfileMenu.classList.contains('menu-closing')) {
+        return;
+    }
+    userProfileMenu.classList.remove('menu-visible');
+    userProfileMenu.classList.add('menu-closing');
+    setTimeout(() => {
+        if (userProfileMenu.classList.contains('menu-closing')) {
+            userProfileMenu.style.display = 'none';
+            userProfileMenu.classList.remove('menu-closing', 'opens-left');
+        }
+    }, 160);
+}
+
+function openUserProfileMenu(triggerEl, align = 'right') {
+    if (!userProfileMenu || !triggerEl) return;
+    clearTimeout(userProfileOpenHoverTimer);
+    clearTimeout(userProfileCloseHoverTimer);
+
+    const rect = triggerEl.getBoundingClientRect();
+    userProfileMenu.classList.remove('menu-closing', 'menu-visible');
+    userProfileMenu.classList.toggle('opens-left', align === 'left');
+    userProfileMenu.style.position = 'fixed';
+    userProfileMenu.style.top = (rect.bottom + 8) + 'px';
+    if (align === 'left') {
+        userProfileMenu.style.left = Math.max(16, rect.left) + 'px';
+        userProfileMenu.style.right = 'auto';
+    } else {
+        userProfileMenu.style.right = Math.max(16, window.innerWidth - rect.right) + 'px';
+        userProfileMenu.style.left = 'auto';
+    }
+    userProfileMenu.style.zIndex = '99999';
+    userProfileMenu.style.display = 'flex';
+    void userProfileMenu.offsetHeight;
+    userProfileMenu.classList.add('menu-visible');
+}
+
+function scheduleUserProfileOpen(triggerEl, align = 'right', delay = 300) {
+    clearTimeout(userProfileCloseHoverTimer);
+    clearTimeout(userProfileOpenHoverTimer);
+    if (userProfileMenu && userProfileMenu.style.display === 'flex' && !userProfileMenu.classList.contains('menu-closing')) {
+        return;
+    }
+    userProfileOpenHoverTimer = setTimeout(() => {
+        openUserProfileMenu(triggerEl, align);
+    }, delay);
+}
+
+function scheduleUserProfileClose(delay = 180) {
+    clearTimeout(userProfileOpenHoverTimer);
+    clearTimeout(userProfileCloseHoverTimer);
+    userProfileCloseHoverTimer = setTimeout(() => {
+        closeUserProfileMenuSmooth();
+    }, delay);
+}
+
+if (headerProfileContainer && userProfileMenu) {
+    headerProfileContainer.addEventListener('mouseenter', () => {
+        if (window.matchMedia('(hover: hover)').matches) {
+            scheduleUserProfileOpen(headerProfileContainer, 'right', 300);
+        }
+    });
+
+    headerProfileContainer.addEventListener('mouseleave', () => {
+        if (window.matchMedia('(hover: hover)').matches) {
+            scheduleUserProfileClose(180);
+        }
+    });
+
+    headerProfileContainer.addEventListener('click', (e) => {
+        e.stopPropagation();
+        clearTimeout(userProfileOpenHoverTimer);
+        clearTimeout(userProfileCloseHoverTimer);
+        if (userProfileMenu.style.display === 'none' || userProfileMenu.style.display === '' || userProfileMenu.classList.contains('menu-closing')) {
+            openUserProfileMenu(headerProfileContainer, 'right');
+        } else {
+            closeUserProfileMenuSmooth();
+        }
+    });
+
+    userProfileMenu.addEventListener('mouseenter', () => {
+        if (window.matchMedia('(hover: hover)').matches) {
+            clearTimeout(userProfileCloseHoverTimer);
+            clearTimeout(userProfileOpenHoverTimer);
+            if (userProfileMenu.style.display !== 'none' && userProfileMenu.style.display !== '') {
+                userProfileMenu.classList.remove('menu-closing');
+                userProfileMenu.classList.add('menu-visible');
+            }
+        }
+    });
+
+    userProfileMenu.addEventListener('mouseleave', () => {
+        if (window.matchMedia('(hover: hover)').matches) {
+            scheduleUserProfileClose(180);
+        }
+    });
+}
+
 if (sidebarUser) {
     sidebarUser.style.cursor = 'pointer';
     sidebarUser.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        const menu = document.getElementById('userProfileMenu');
-        if (!menu) return;
+        if (!userProfileMenu) return;
 
         const isAuth = !!(currentUid || (window.firebaseAuth && window.firebaseAuth.currentUser) || window.currentUser);
         if (!isAuth && typeof window.openAuthModal === 'function') {
@@ -1869,16 +1986,10 @@ if (sidebarUser) {
             return;
         }
 
-        if (menu.style.display === 'none' || menu.style.display === '') {
-            const rect = sidebarUser.getBoundingClientRect();
-            menu.style.position = 'fixed';
-            menu.style.top = (rect.bottom + 8) + 'px';
-            menu.style.left = Math.max(16, rect.left) + 'px';
-            menu.style.right = 'auto';
-            menu.style.zIndex = '99999';
-            menu.style.display = 'flex';
+        if (userProfileMenu.style.display === 'none' || userProfileMenu.style.display === '' || userProfileMenu.classList.contains('menu-closing')) {
+            openUserProfileMenu(sidebarUser, 'left');
         } else {
-            menu.style.display = 'none';
+            closeUserProfileMenuSmooth();
         }
     });
 }
@@ -1886,8 +1997,7 @@ if (sidebarUser) {
 if (btnUserMenuSettings) {
     btnUserMenuSettings.addEventListener('click', (e) => {
         e.stopPropagation();
-        const menu = document.getElementById('userProfileMenu');
-        if (menu) menu.style.display = 'none';
+        closeUserProfileMenuInstant();
         openSettingsModal();
     });
 }
@@ -1895,8 +2005,7 @@ if (btnUserMenuSettings) {
 if (btnUserMenuHabit) {
     btnUserMenuHabit.addEventListener('click', (e) => {
         e.stopPropagation();
-        const menu = document.getElementById('userProfileMenu');
-        if (menu) menu.style.display = 'none';
+        closeUserProfileMenuInstant();
         window.location.hash = '#habit';
     });
 }
@@ -1904,8 +2013,7 @@ if (btnUserMenuHabit) {
 if (btnUserMenuPomodoro) {
     btnUserMenuPomodoro.addEventListener('click', (e) => {
         e.stopPropagation();
-        const menu = document.getElementById('userProfileMenu');
-        if (menu) menu.style.display = 'none';
+        closeUserProfileMenuInstant();
         window.location.hash = '#pomodoro';
     });
 }
@@ -1913,8 +2021,7 @@ if (btnUserMenuPomodoro) {
 if (btnUserMenuTrash) {
     btnUserMenuTrash.addEventListener('click', (e) => {
         e.stopPropagation();
-        const menu = document.getElementById('userProfileMenu');
-        if (menu) menu.style.display = 'none';
+        closeUserProfileMenuInstant();
         window.location.hash = '#trash';
     });
 }
@@ -1922,8 +2029,7 @@ if (btnUserMenuTrash) {
 if (btnUserMenuLogout) {
     btnUserMenuLogout.addEventListener('click', (e) => {
         e.stopPropagation();
-        const menu = document.getElementById('userProfileMenu');
-        if (menu) menu.style.display = 'none';
+        closeUserProfileMenuInstant();
         if (window.firebaseAuth) {
             window.firebaseAuth.signOut();
             localStorage.removeItem('google_access_token');
@@ -2067,6 +2173,13 @@ function openSettingsModal() {
     const prefThemeModeSelect = document.getElementById('prefThemeMode');
     if (prefThemeModeSelect) {
         prefThemeModeSelect.value = currentTheme;
+    }
+
+    // Подставляем значение настройки вида шапки
+    const currentHeaderStyle = localStorage.getItem('todo_pref_header_style') || 'floating';
+    const prefHeaderStyleSelect = document.getElementById('prefHeaderStyle');
+    if (prefHeaderStyleSelect) {
+        prefHeaderStyleSelect.value = currentHeaderStyle;
     }
 
     // Подставляем значение настройки главного экрана
@@ -2213,6 +2326,25 @@ if (prefThemeMode) {
         if (typeof window.setTheme === 'function') {
             window.setTheme(e.target.value);
         }
+    });
+}
+
+function applyHeaderStylePreference(style) {
+    const isAttached = style === 'attached';
+    document.documentElement.classList.toggle('header-attached', isAttached);
+    if (document.body) {
+        document.body.classList.toggle('header-attached', isAttached);
+    }
+}
+
+applyHeaderStylePreference(localStorage.getItem('todo_pref_header_style') || 'floating');
+
+const prefHeaderStyle = document.getElementById('prefHeaderStyle');
+if (prefHeaderStyle) {
+    prefHeaderStyle.addEventListener('change', (e) => {
+        const value = e.target.value === 'attached' ? 'attached' : 'floating';
+        localStorage.setItem('todo_pref_header_style', value);
+        applyHeaderStylePreference(value);
     });
 }
 
@@ -3978,8 +4110,7 @@ function setUnauthorizedUI() {
     if (sidebarAvatar) sidebarAvatar.style.display = 'none';
     const headerAvatar = document.getElementById('headerAvatar');
     if (headerAvatar) headerAvatar.src = "https://i.ibb.co/Z6vRKK9x/0000000.jpg";
-    const userProfileMenu = document.getElementById('userProfileMenu');
-    if (userProfileMenu) userProfileMenu.style.display = 'none';
+    closeUserProfileMenuInstant();
 }
 
 function setAuthorizedUI() {
@@ -9021,6 +9152,7 @@ function createTaskRowElement(task, isStandalone = false) {
             }
 
             renderTasks();
+            populateModalActionsDropdown(task);
 
             try {
                 await updateDoc(doc(db, 'users', currentUid, 'tasks', task.id), {
@@ -13741,6 +13873,9 @@ function openTaskDetailsModal(taskId) {
 
 function closeTaskDetailsModal() {
     currentModalTaskId = null;
+    if (typeof closeModalDesktopActionsInstant === 'function') {
+        closeModalDesktopActionsInstant();
+    }
     if (taskDetailsModal) {
         taskDetailsModal.classList.remove('active');
         const card = taskDetailsModal.querySelector('.task-details-modal-card');
@@ -14480,6 +14615,7 @@ function populateModalActionsDropdown(task) {
             }
 
             renderTasks();
+            populateModalActionsDropdown(task);
 
             try {
                 await updateDoc(doc(db, 'users', currentUid, 'tasks', task.id), {
@@ -14616,6 +14752,98 @@ function populateModalActionsDropdown(task) {
                 }
             }
         });
+    }
+
+    // Десктопное меню трёх точек в открытой задаче (без дублирования Срока, Приоритета и Проекта)
+    const modalDesktopDropdown = document.getElementById('modalDesktopActionsDropdown');
+    if (modalDesktopDropdown) {
+        modalDesktopDropdown.innerHTML = task.completed ? `
+            <button class="dropdown-item btn-delete" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 2px;">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                </svg>
+                <span>Удалить</span>
+            </button>
+        ` : `
+            <button class="dropdown-item btn-toggle-pomodoro" type="button">
+                <svg viewBox="0 0 24 24" fill="currentColor" style="margin-right: 2.5px;" width="14" height="14">
+                    <path d="M12 9.5C13.3807 9.5 14.5 10.6193 14.5 12 14.5 13.3807 13.3807 14.5 12 14.5 10.6193 14.5 9.5 13.3807 9.5 12 9.5 10.6193 10.6193 9.5 12 9.5ZM12 2C17.5228 2 22 6.47715 22 12 22 17.5228 17.5228 22 12 22 6.47715 22 2 17.5228 2 12 2 6.47715 6.47715 2 12 2ZM12 4C7.58172 4 4 7.58172 4 12 4 16.4183 7.58172 20 12 20 16.4183 20 20 16.4183 20 12 20 7.58172 16.4183 4 12 4Z"></path>
+                </svg>
+                <span>${task.inPomodoro ? 'Удалить из Помодоро' : 'Добавить в Помодоро'}</span>
+            </button>
+            <button class="dropdown-item btn-duplicate-task" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 2px;">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span>Дублировать</span>
+            </button>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item btn-delete" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 2px;">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                </svg>
+                <span>Удалить</span>
+            </button>
+        `;
+
+        const desktopPomoBtn = modalDesktopDropdown.querySelector('.btn-toggle-pomodoro');
+        if (desktopPomoBtn) {
+            desktopPomoBtn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                closeModalDesktopActionsInstant();
+                const newInPomo = !task.inPomodoro;
+                task.inPomodoro = newInPomo;
+                const localTask = allTasks.find(t => t.id === task.id);
+                if (localTask) localTask.inPomodoro = newInPomo;
+
+                if (newInPomo && !pomoActiveTaskId) {
+                    pomoActiveTaskId = task.id;
+                } else if (!newInPomo && pomoActiveTaskId === task.id) {
+                    pomoActiveTaskId = null;
+                }
+
+                renderTasks();
+                populateModalActionsDropdown(task);
+
+                try {
+                    await updateDoc(doc(db, 'users', currentUid, 'tasks', task.id), {
+                        inPomodoro: newInPomo
+                    });
+                } catch (err) {
+                    console.error("Ошибка при обновлении статуса Помодоро:", err);
+                }
+            });
+        }
+
+        const desktopDupBtn = modalDesktopDropdown.querySelector('.btn-duplicate-task');
+        if (desktopDupBtn) {
+            desktopDupBtn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                closeModalDesktopActionsInstant();
+                await duplicateTask(task);
+                closeTaskDetailsModal();
+            });
+        }
+
+        const desktopDelBtn = modalDesktopDropdown.querySelector('.btn-delete');
+        if (desktopDelBtn) {
+            desktopDelBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                closeModalDesktopActionsInstant();
+                showCustomConfirm(
+                    "Переместить в корзину?",
+                    `Задача <strong>${escapeHtml(task.title)}</strong> будет перемещена в корзину.`,
+                    "Удалить",
+                    () => {
+                        deleteTask(task.id);
+                        closeTaskDetailsModal();
+                    }
+                );
+            });
+        }
     }
 
     modalActionsDropdown.querySelectorAll('.btn-select-project').forEach(projBtn => {
@@ -15579,6 +15807,114 @@ if (btnTaskDetailsMobileClose) {
 
 const btnTaskDetailsMobileMore = document.getElementById('btnTaskDetailsMobileMore');
 const modalActionsDropdown = document.getElementById('modalActionsDropdown');
+const btnTaskDetailsDesktopMore = document.getElementById('btnTaskDetailsDesktopMore');
+const modalDesktopActionsDropdown = document.getElementById('modalDesktopActionsDropdown');
+let modalDesktopMoreOpenTimer = null;
+let modalDesktopMoreCloseTimer = null;
+
+function closeModalDesktopActionsInstant() {
+    clearTimeout(modalDesktopMoreOpenTimer);
+    clearTimeout(modalDesktopMoreCloseTimer);
+    if (!modalDesktopActionsDropdown) return;
+    modalDesktopActionsDropdown.style.display = 'none';
+    modalDesktopActionsDropdown.classList.remove('menu-visible', 'menu-closing');
+}
+
+function closeModalDesktopActionsSmooth() {
+    clearTimeout(modalDesktopMoreOpenTimer);
+    clearTimeout(modalDesktopMoreCloseTimer);
+    if (!modalDesktopActionsDropdown) return;
+    if (modalDesktopActionsDropdown.style.display === 'none' || modalDesktopActionsDropdown.style.display === '' || modalDesktopActionsDropdown.classList.contains('menu-closing')) {
+        return;
+    }
+    modalDesktopActionsDropdown.classList.remove('menu-visible');
+    modalDesktopActionsDropdown.classList.add('menu-closing');
+    setTimeout(() => {
+        if (modalDesktopActionsDropdown.classList.contains('menu-closing')) {
+            modalDesktopActionsDropdown.style.display = 'none';
+            modalDesktopActionsDropdown.classList.remove('menu-closing');
+        }
+    }, 160);
+}
+
+function openModalDesktopActions() {
+    if (!modalDesktopActionsDropdown) return;
+    clearTimeout(modalDesktopMoreOpenTimer);
+    clearTimeout(modalDesktopMoreCloseTimer);
+    document.querySelectorAll('.due-date-dropdown, .priority-dropdown, .project-dropdown, .task-actions-dropdown').forEach(d => {
+        if (d !== modalDesktopActionsDropdown) {
+            d.style.display = 'none';
+            d.classList.remove('menu-visible', 'menu-closing');
+        }
+    });
+    modalDesktopActionsDropdown.classList.remove('menu-closing', 'menu-visible');
+    modalDesktopActionsDropdown.style.display = 'flex';
+    void modalDesktopActionsDropdown.offsetHeight;
+    modalDesktopActionsDropdown.classList.add('menu-visible');
+}
+
+function scheduleModalDesktopActionsOpen(delay = 300) {
+    clearTimeout(modalDesktopMoreCloseTimer);
+    clearTimeout(modalDesktopMoreOpenTimer);
+    if (modalDesktopActionsDropdown && modalDesktopActionsDropdown.style.display === 'flex' && !modalDesktopActionsDropdown.classList.contains('menu-closing')) {
+        return;
+    }
+    modalDesktopMoreOpenTimer = setTimeout(() => {
+        openModalDesktopActions();
+    }, delay);
+}
+
+function scheduleModalDesktopActionsClose(delay = 180) {
+    clearTimeout(modalDesktopMoreOpenTimer);
+    clearTimeout(modalDesktopMoreCloseTimer);
+    modalDesktopMoreCloseTimer = setTimeout(() => {
+        closeModalDesktopActionsSmooth();
+    }, delay);
+}
+
+if (btnTaskDetailsDesktopMore && modalDesktopActionsDropdown) {
+    btnTaskDetailsDesktopMore.addEventListener('mouseenter', () => {
+        if (window.matchMedia('(hover: hover)').matches) {
+            scheduleModalDesktopActionsOpen(300);
+        }
+    });
+
+    btnTaskDetailsDesktopMore.addEventListener('mouseleave', () => {
+        if (window.matchMedia('(hover: hover)').matches) {
+            scheduleModalDesktopActionsClose(180);
+        }
+    });
+
+    modalDesktopActionsDropdown.addEventListener('mouseenter', () => {
+        if (window.matchMedia('(hover: hover)').matches) {
+            clearTimeout(modalDesktopMoreCloseTimer);
+            clearTimeout(modalDesktopMoreOpenTimer);
+            if (modalDesktopActionsDropdown.style.display !== 'none' && modalDesktopActionsDropdown.style.display !== '') {
+                modalDesktopActionsDropdown.classList.remove('menu-closing');
+                modalDesktopActionsDropdown.classList.add('menu-visible');
+            }
+        }
+    });
+
+    modalDesktopActionsDropdown.addEventListener('mouseleave', () => {
+        if (window.matchMedia('(hover: hover)').matches) {
+            scheduleModalDesktopActionsClose(180);
+        }
+    });
+
+    btnTaskDetailsDesktopMore.addEventListener('click', (e) => {
+        e.stopPropagation();
+        clearTimeout(modalDesktopMoreOpenTimer);
+        clearTimeout(modalDesktopMoreCloseTimer);
+        const isHidden = modalDesktopActionsDropdown.style.display === 'none' || modalDesktopActionsDropdown.style.display === '' || modalDesktopActionsDropdown.classList.contains('menu-closing');
+        if (isHidden) {
+            openModalDesktopActions();
+        } else {
+            closeModalDesktopActionsSmooth();
+        }
+    });
+}
+
 if (btnTaskDetailsMobileMore && modalActionsDropdown) {
     btnTaskDetailsMobileMore.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -16253,6 +16589,9 @@ document.addEventListener('click', (e) => {
         if (modalActionsDropdown && !e.target.closest('.task-details-mobile-more-wrapper')) {
             modalActionsDropdown.style.display = 'none';
             modalActionsDropdown.classList.remove('menu-visible');
+        }
+        if (modalDesktopActionsDropdown && !e.target.closest('.task-details-desktop-more-wrapper')) {
+            closeModalDesktopActionsSmooth();
         }
 
         updateModalOverflow();

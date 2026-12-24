@@ -3801,6 +3801,27 @@ body.dark .project-drag-placeholder {
     display: none;
     flex-direction: column;
     gap: 2px;
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+    transform-origin: top right;
+    transition: opacity 0.16s cubic-bezier(0.16, 1, 0.3, 1), transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+    pointer-events: none;
+}
+
+.user-profile-menu.opens-left {
+    transform-origin: top left;
+}
+
+.user-profile-menu.menu-visible {
+    opacity: 1 !important;
+    transform: scale(1) translateY(0) !important;
+    pointer-events: auto !important;
+}
+
+.user-profile-menu.menu-closing {
+    opacity: 0 !important;
+    transform: scale(0.96) translateY(-4px) !important;
+    pointer-events: none !important;
 }
 
 body.dark .user-profile-menu {
@@ -5429,22 +5450,57 @@ body.dark .progress-bg-circle {
     color: var(--text);
 }
 
-.task-details-close-btn {
+.task-details-desktop-actions {
     position: absolute;
-    top: 14px;
-    right: 18px;
+    top: 12px;
+    right: 14px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    z-index: 20;
+}
+
+.task-details-desktop-more-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.task-details-more-btn,
+.task-details-close-btn {
+    position: static;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     background: transparent;
     border: none;
-    font-size: 24px;
     color: var(--text-secondary);
     cursor: pointer;
     line-height: 1;
-    z-index: 10;
-    transition: color 0.15s;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    padding: 0;
 }
 
+.task-details-close-btn {
+    font-size: 22px;
+}
+
+.task-details-more-btn:hover,
 .task-details-close-btn:hover {
+    background-color: var(--hover-bg);
     color: var(--text);
+}
+
+.modal-desktop-actions-dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    left: auto;
+    width: 220px;
+    z-index: 10002;
 }
 
 .task-details-main-content {
@@ -6247,6 +6303,7 @@ body.dark .modal-task-title-display .task-title-link {
         transform: none !important;
     }
 
+    .task-details-desktop-actions,
     .task-details-close-btn {
         display: none;
     }
@@ -12174,7 +12231,7 @@ body.dark .ios-slider::-webkit-slider-thumb {
 
     body {
         position: relative !important;
-        padding-top: 70px !important;
+        padding-top: 80px !important;
         background-color: var(--bg) !important;
     }
 
@@ -12194,21 +12251,40 @@ body.dark .ios-slider::-webkit-slider-thumb {
         display: block !important;
     }
 
-    /* Плавающая островная шапка на ПК (ровно по границам блоков, не едет при скролле) */
+    /* Плавающая островная шапка на ПК (шире нижних блоков на 40px, как в Music) */
     .vk-header {
         position: absolute !important;
-        top: 8px !important;
+        top: 12px !important;
         left: 50% !important;
         transform: translateX(-50%) !important;
-        width: calc(100% - 40px) !important;
-        max-width: 1020px !important;
+        width: calc(100% - 24px) !important;
+        max-width: 1060px !important;
         height: 50px !important;
-        border-radius: 12px !important;
+        border-radius: 16px !important;
         border: 1px solid var(--border) !important;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02) !important;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05) !important;
         background-color: var(--card-bg) !important;
         box-sizing: border-box !important;
         z-index: 1000 !important;
+    }
+
+    body.dark .vk-header,
+    html.dark .vk-header {
+        border-color: var(--border) !important;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35) !important;
+    }
+
+    /* Режим шапки: прикреплённая к верхнему краю без верхнего скругления */
+    html.header-attached body,
+    body.header-attached {
+        padding-top: 68px !important;
+    }
+
+    html.header-attached .vk-header,
+    body.header-attached .vk-header {
+        top: 0 !important;
+        border-top: none !important;
+        border-radius: 0 0 16px 16px !important;
     }
 
     .vk-header-content {
@@ -12283,10 +12359,10 @@ body.dark .ios-slider::-webkit-slider-thumb {
     /* Карточки "Меню" и "Проекты" */
     .sidebar-card {
         background: var(--card-bg, #ffffff) !important;
-        border-radius: 12px !important;
+        border-radius: 16px !important;
         padding: 12px !important;
-        border: 1px solid var(--border) !important;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02) !important;
+        border: 1px solid rgba(0, 20, 51, 0.12) !important;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04) !important;
         box-sizing: border-box !important;
         width: 100% !important;
         display: flex !important;
@@ -12298,9 +12374,11 @@ body.dark .ios-slider::-webkit-slider-thumb {
         padding-right: 10px !important;
     }
 
-    body.dark .sidebar-card {
+    body.dark .sidebar-card,
+    html.dark .sidebar-card {
         background: var(--card-bg, #202022) !important;
-        border-color: var(--border, rgba(255, 255, 255, 0.08)) !important;
+        border-color: rgba(255, 255, 255, 0.12) !important;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35) !important;
     }
 
     .sidebar-card-title {
@@ -12471,10 +12549,10 @@ body.dark .ios-slider::-webkit-slider-thumb {
 
     .todo-main-layout {
         background: var(--card-bg, #ffffff) !important;
-        border-radius: 12px !important;
+        border-radius: 16px !important;
         padding: 24px 28px 24px !important;
-        border: 1px solid var(--border) !important;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02) !important;
+        border: 1px solid rgba(0, 20, 51, 0.12) !important;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04) !important;
         min-height: 0 !important;
         width: 100% !important;
         max-width: 100% !important;
@@ -12484,10 +12562,10 @@ body.dark .ios-slider::-webkit-slider-thumb {
 
     .auth-required-state {
         background: var(--card-bg, #ffffff) !important;
-        border-radius: 12px !important;
+        border-radius: 16px !important;
         padding: 64px 32px !important;
-        border: 1px solid var(--border) !important;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02) !important;
+        border: 1px solid rgba(0, 20, 51, 0.12) !important;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04) !important;
         width: 100% !important;
         max-width: 100% !important;
         box-sizing: border-box !important;
@@ -12495,8 +12573,11 @@ body.dark .ios-slider::-webkit-slider-thumb {
         flex: 1 0 auto !important;
     }
 
-    body.dark .auth-required-state {
+    body.dark .auth-required-state,
+    html.dark .auth-required-state {
         background: var(--card-bg, #202022) !important;
+        border-color: rgba(255, 255, 255, 0.12) !important;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35) !important;
     }
 
     .auth-required-state .empty-state {
@@ -12530,9 +12611,11 @@ body.dark .ios-slider::-webkit-slider-thumb {
         margin-bottom: 16px !important;
     }
 
-    body.dark .todo-main-layout {
+    body.dark .todo-main-layout,
+    html.dark .todo-main-layout {
         background: var(--card-bg, #202022) !important;
-        border-color: var(--border, rgba(255, 255, 255, 0.08)) !important;
+        border-color: rgba(255, 255, 255, 0.12) !important;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35) !important;
     }
 
     /* Шапка списка: заголовок и кнопки действий */
@@ -13832,13 +13915,22 @@ html.dark .vk-scroll-top:hover .vk-scroll-top-inner {
         width: calc(100% - 40px) !important;
         max-width: 1020px !important;
         padding: 0 !important;
-        margin: 0 auto !important;
-        height: calc(100vh - 82px) !important;
-        height: calc(100dvh - 82px) !important;
-        max-height: calc(100vh - 82px) !important;
-        max-height: calc(100dvh - 82px) !important;
-        border-radius: 12px !important;
+        margin: 0 auto 24px auto !important;
+        height: calc(100vh - 104px) !important;
+        height: calc(100dvh - 104px) !important;
+        max-height: calc(100vh - 104px) !important;
+        max-height: calc(100dvh - 104px) !important;
+        border-radius: 16px !important;
         overflow: hidden !important;
+    }
+
+    html.header-attached.route-calendar:not(.calendar-fullscreen) .todo-app,
+    body.header-attached.route-calendar:not(.calendar-fullscreen) .todo-app,
+    html.header-attached body.route-calendar:not(.calendar-fullscreen) .todo-app {
+        height: calc(100vh - 92px) !important;
+        height: calc(100dvh - 92px) !important;
+        max-height: calc(100vh - 92px) !important;
+        max-height: calc(100dvh - 92px) !important;
     }
 
     html.nav-in-header.route-calendar:not(.calendar-fullscreen) .todo-content,
@@ -13853,11 +13945,11 @@ html.dark .vk-scroll-top:hover .vk-scroll-top-inner {
         flex: 1 !important;
         height: 100% !important;
         max-height: 100% !important;
-        border-radius: 12px !important;
+        border-radius: 16px !important;
         overflow: hidden !important;
     }
 
-    /* Единая цельная карточка календаря с чистым скруглением 12px, в точности как у шапки */
+    /* Единая цельная карточка календаря с чистым скруглением 16px, в точности как у шапки */
     html.nav-in-header.route-calendar:not(.calendar-fullscreen) .todo-main-layout,
     body.nav-in-header.route-calendar:not(.calendar-fullscreen) .todo-main-layout,
     html.nav-in-header body.route-calendar:not(.calendar-fullscreen) .todo-main-layout,
@@ -13868,10 +13960,10 @@ html.dark .vk-scroll-top:hover .vk-scroll-top-inner {
         flex: 1 !important;
         padding: 0 !important;
         margin: 0 !important;
-        border-radius: 12px !important;
+        border-radius: 16px !important;
         overflow: hidden !important;
-        border: 1px solid var(--border) !important;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02) !important;
+        border: 1px solid rgba(0, 20, 51, 0.12) !important;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04) !important;
         background: var(--card-bg, #ffffff) !important;
         height: 100% !important;
         max-height: 100% !important;
@@ -13882,28 +13974,29 @@ html.dark .vk-scroll-top:hover .vk-scroll-top-inner {
     body.dark.nav-in-header.route-calendar:not(.calendar-fullscreen) .todo-main-layout,
     html.dark.nav-in-header body.route-calendar:not(.calendar-fullscreen) .todo-main-layout {
         background: var(--card-bg, #202022) !important;
-        border-color: var(--border, rgba(255, 255, 255, 0.08)) !important;
+        border-color: rgba(255, 255, 255, 0.12) !important;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35) !important;
     }
 
     /* Убираем внутренние зазоры и задаем угловые скругления для надежного рендеринга во всех браузерах */
     body.route-calendar:not(.calendar-fullscreen) #calendarContainer {
         gap: 0 !important;
         height: 100% !important;
-        border-radius: 12px !important;
+        border-radius: 16px !important;
         overflow: hidden !important;
     }
 
     body.route-calendar:not(.calendar-fullscreen) .calendar-main-area {
         gap: 0 !important;
         height: 100% !important;
-        border-radius: 0 12px 12px 0 !important;
+        border-radius: 0 16px 16px 0 !important;
         overflow: hidden !important;
     }
 
     body.route-calendar:not(.calendar-fullscreen) .calendar-left-sidebar {
         border: none !important;
         border-right: 1px solid var(--border) !important;
-        border-radius: 12px 0 0 12px !important;
+        border-radius: 16px 0 0 16px !important;
         background: transparent !important;
         box-shadow: none !important;
         backdrop-filter: none !important;
@@ -13913,7 +14006,7 @@ html.dark .vk-scroll-top:hover .vk-scroll-top-inner {
     body.route-calendar:not(.calendar-fullscreen) .calendar-toolbar {
         border: none !important;
         border-bottom: 1px solid var(--border) !important;
-        border-radius: 0 12px 0 0 !important;
+        border-radius: 0 16px 0 0 !important;
         background: transparent !important;
         box-shadow: none !important;
         backdrop-filter: none !important;
@@ -13921,7 +14014,7 @@ html.dark .vk-scroll-top:hover .vk-scroll-top-inner {
 
     body.route-calendar:not(.calendar-fullscreen) .calendar-grid-container {
         border: none !important;
-        border-radius: 0 0 12px 0 !important;
+        border-radius: 0 0 16px 0 !important;
         background: transparent !important;
         box-shadow: none !important;
         backdrop-filter: none !important;
@@ -14363,14 +14456,22 @@ body.not-authenticated .todo-main-layout {
     }
 
     body:not(.route-calendar):not(.calendar-fullscreen):not(.not-authenticated) .todo-app {
-        height: calc(100vh - 82px) !important;
-        height: calc(100dvh - 82px) !important;
-        max-height: calc(100vh - 82px) !important;
-        max-height: calc(100dvh - 82px) !important;
+        height: calc(100vh - 104px) !important;
+        height: calc(100dvh - 104px) !important;
+        max-height: calc(100vh - 104px) !important;
+        max-height: calc(100dvh - 104px) !important;
         min-height: 360px !important;
-        margin: 0 auto 12px auto !important;
+        margin: 0 auto 24px auto !important;
         align-items: stretch !important;
         overflow: hidden !important;
+    }
+
+    html.header-attached body:not(.route-calendar):not(.calendar-fullscreen):not(.not-authenticated) .todo-app,
+    body.header-attached:not(.route-calendar):not(.calendar-fullscreen):not(.not-authenticated) .todo-app {
+        height: calc(100vh - 92px) !important;
+        height: calc(100dvh - 92px) !important;
+        max-height: calc(100vh - 92px) !important;
+        max-height: calc(100dvh - 92px) !important;
     }
 
     body:not(.route-calendar):not(.calendar-fullscreen):not(.not-authenticated) .todo-sidebar {

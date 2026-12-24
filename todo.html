@@ -200,6 +200,10 @@
                 }
                 document.documentElement.classList.add('nav-in-header');
                 if (document.body) document.body.classList.add('nav-in-header');
+                if (localStorage.getItem('todo_pref_header_style') === 'attached') {
+                    document.documentElement.classList.add('header-attached');
+                    if (document.body) document.body.classList.add('header-attached');
+                }
                 var earlyHash = (window.location.hash || '').replace('#', '');
                 if (earlyHash === 'calendar') {
                     document.documentElement.classList.add('route-calendar');
@@ -325,8 +329,7 @@
                 </a>
             </nav>
             <div class="header-right">
-                <div class="vk-profile" id="profile-container" title="Профиль"
-                    onclick="event.stopPropagation(); const menu = document.getElementById('userProfileMenu'); if (menu) { const opening = menu.style.display !== 'flex'; const rect = this.getBoundingClientRect(); menu.style.position = 'fixed'; menu.style.top = (rect.bottom + 8) + 'px'; menu.style.right = Math.max(16, window.innerWidth - rect.right) + 'px'; menu.style.left = 'auto'; menu.style.zIndex = '99999'; menu.style.display = opening ? 'flex' : 'none'; }">
+                <div class="vk-profile" id="profile-container" title="Профиль">
                     <img src="https://i.ibb.co/Z6vRKK9x/0000000.jpg" alt="Profile" class="user-avatar" draggable="false"
                         id="headerAvatar">
                     <svg width="12" height="8" viewBox="0 0 12 8" fill="none"
@@ -1428,6 +1431,14 @@
                         </svg>
                         <span>Основное</span>
                     </button>
+                    <button class="settings-menu-item" data-tab="header">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="3" y1="9" x2="21" y2="9"></line>
+                        </svg>
+                        <span>Шапка</span>
+                    </button>
                     <button class="settings-menu-item" data-tab="wallpaper">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                             stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
@@ -1556,6 +1567,28 @@
                                     </div>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Вкладка: Шапка -->
+                <div class="settings-tab-pane" id="tab-header" style="display: none;">
+                    <h3 style="margin-top: 0; font-size: 1.1rem; font-weight: 600; color: var(--text);">Настройки шапки</h3>
+                    <div class="settings-section">
+                        <div class="settings-field"
+                            style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0;">
+                            <div class="settings-field-info">
+                                <label
+                                    style="display: block; font-weight: 600; font-size: 0.95rem; color: var(--text); margin-bottom: 2px;">Вид
+                                    шапки</label>
+                                <span style="font-size: 0.82rem; color: var(--text-secondary);">Отображение верхней
+                                    панели на ПК</span>
+                            </div>
+                            <select id="prefHeaderStyle"
+                                style="background: var(--hover-bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; font-weight: 600; outline: none; cursor: pointer;">
+                                <option value="floating">Плавающая</option>
+                                <option value="attached">Прикреплённая к верху</option>
+                            </select>
                         </div>
                     </div>
                 </div>
@@ -2029,7 +2062,23 @@
                     </div>
                 </div>
             </div>
-            <button class="task-details-close-btn" id="btnTaskDetailsClose" aria-label="Закрыть">&times;</button>
+            <div class="task-details-desktop-actions">
+                <div class="task-details-desktop-more-wrapper">
+                    <button class="task-details-more-btn" id="btnTaskDetailsDesktopMore" type="button"
+                        aria-label="Действия" title="Действия">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="18"
+                            height="18">
+                            <circle cx="5" cy="12" r="1.5" fill="currentColor"></circle>
+                            <circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>
+                            <circle cx="19" cy="12" r="1.5" fill="currentColor"></circle>
+                        </svg>
+                    </button>
+                    <div class="task-actions-dropdown modal-desktop-actions-dropdown" id="modalDesktopActionsDropdown"
+                        style="display: none;">
+                    </div>
+                </div>
+                <button class="task-details-close-btn" id="btnTaskDetailsClose" aria-label="Закрыть">&times;</button>
+            </div>
             <div class="task-details-main-content">
                 <div class="task-details-title-row">
                     <div class="checkbox-wrapper">

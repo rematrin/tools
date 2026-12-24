@@ -393,6 +393,23 @@
             flex-direction: column;
             gap: 2px;
             box-sizing: border-box;
+            opacity: 0;
+            transform: scale(0.96) translateY(-4px);
+            transform-origin: top right;
+            transition: opacity 0.16s cubic-bezier(0.16, 1, 0.3, 1), transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+            pointer-events: none;
+        }
+
+        .user-profile-menu.menu-visible {
+            opacity: 1 !important;
+            transform: scale(1) translateY(0) !important;
+            pointer-events: auto !important;
+        }
+
+        .user-profile-menu.menu-closing {
+            opacity: 0 !important;
+            transform: scale(0.96) translateY(-4px) !important;
+            pointer-events: none !important;
         }
 
         body.dark .user-profile-menu,
@@ -1097,6 +1114,76 @@
                 width: 100% !important;
                 max-width: 100% !important;
                 padding-top: 0 !important;
+            }
+
+            /* === РЕЖИМ ШАПКИ: ПРИКРЕПЛЁННАЯ К ВЕРХУ (БЕЗ ВЕРХНЕГО СКРУГЛЕНИЯ) === */
+            body.music-floating-design.music-header-attached .vk-header-wrap,
+            body.music-floating-design.music-header-attached .vk-header {
+                top: 0 !important;
+                border-top: none !important;
+                border-radius: 0 0 16px 16px !important;
+            }
+
+            body.music-floating-design.music-header-attached .vk-header-wrap > header {
+                border-radius: 0 0 16px 16px !important;
+            }
+
+            body.music-floating-design.music-header-attached .app-layout {
+                margin-top: 70px !important;
+                min-height: calc(100vh - 70px) !important;
+            }
+
+            body.music-floating-design.music-header-attached .vk-sidebar-container {
+                top: 70px !important;
+            }
+
+            body.music-floating-design.music-header-attached #main-player-card.active {
+                padding-top: 70px !important;
+            }
+
+            body.music-floating-design.music-header-attached.songs-active-page .songs-page-card {
+                height: calc(100vh - 90px) !important;
+            }
+
+            body.music-floating-design.music-exp-menu.music-header-attached .vk-header-wrap,
+            body.music-floating-design.music-exp-menu.music-header-attached .vk-header,
+            body.music-floating-design.music-exp-menu.music-header-attached.dark .vk-header-wrap,
+            body.music-floating-design.music-exp-menu.music-header-attached.dark .vk-header,
+            body.music-floating-design.music-exp-menu.music-header-attached.music-header-scrolled .vk-header-wrap,
+            body.music-floating-design.music-exp-menu.music-header-attached.music-header-scrolled .vk-header,
+            body.music-floating-design.music-exp-menu.music-header-attached.dark.music-header-scrolled .vk-header-wrap,
+            body.music-floating-design.music-exp-menu.music-header-attached.dark.music-header-scrolled .vk-header,
+            [data-theme="dark"] body.music-floating-design.music-exp-menu.music-header-attached .vk-header-wrap {
+                top: 0 !important;
+                border-top: none !important;
+                border-radius: 0 !important;
+            }
+
+            body.music-floating-design.music-exp-menu.music-header-attached .vk-header-wrap > header {
+                border-radius: 0 !important;
+            }
+
+            body.music-floating-design.music-exp-menu.music-header-attached:has(#main-player-card.active) .vk-header-wrap,
+            body.music-floating-design.music-exp-menu.music-header-attached:has(#main-player-card.active) .vk-header,
+            body.music-floating-design.music-exp-menu.music-header-attached:has(#main-player-card.active) .vk-header-wrap > header {
+                border-radius: 0 0 16px 16px !important;
+            }
+
+            body.music-floating-design.music-exp-menu.music-header-attached .vk-sidebar-container {
+                top: 56px !important;
+            }
+
+            body.music-floating-design.music-exp-menu.music-header-attached .app-layout {
+                margin-top: 108px !important;
+                min-height: calc(100vh - 108px) !important;
+            }
+
+            body.music-floating-design.music-exp-menu.music-header-attached .artists-split-container {
+                height: calc(100vh - 170px) !important;
+            }
+
+            body.music-floating-design.music-exp-menu.music-header-attached.songs-active-page .songs-page-card {
+                height: calc(100vh - 128px) !important;
             }
         }
 
@@ -20732,6 +20819,17 @@
                                 <option value="dark">Темная</option>
                             </select>
                         </div>
+                        <div class="settings-field" style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid var(--border);">
+                            <div class="settings-field-info">
+                                <label style="display: block; font-weight: 600; font-size: 0.95rem; color: var(--text); margin-bottom: 3px;">Вид шапки</label>
+                                <span style="font-size: 0.82rem; color: var(--text-secondary);">Отображение верхней панели на ПК</span>
+                            </div>
+                            <select id="musicPrefHeaderStyle" onchange="toggleMusicHeaderStyle(this.value)"
+                                style="background: var(--hover-bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; font-weight: 600; font-size: 0.88rem; outline: none; cursor: pointer;">
+                                <option value="floating">Плавающая</option>
+                                <option value="attached">Прикреплённая к верху</option>
+                            </select>
+                        </div>
                         <div class="settings-field" id="musicExpMenuField" style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid var(--border);">
                             <div class="settings-field-info">
                                 <label style="display: block; font-weight: 600; font-size: 0.95rem; color: var(--text); margin-bottom: 3px;">
@@ -20944,8 +21042,67 @@
             const profileBtn = document.getElementById("profile-container");
             const profileMenu = document.getElementById("musicUserProfileMenu");
 
+            let musicProfileOpenHoverTimer = null;
+            let musicProfileCloseHoverTimer = null;
+
             function closeMusicProfileMenu() {
-                if (profileMenu) profileMenu.style.display = "none";
+                clearTimeout(musicProfileOpenHoverTimer);
+                clearTimeout(musicProfileCloseHoverTimer);
+                if (!profileMenu) return;
+                profileMenu.style.display = "none";
+                profileMenu.classList.remove("menu-visible", "menu-closing");
+            }
+
+            function closeMusicProfileMenuSmooth() {
+                clearTimeout(musicProfileOpenHoverTimer);
+                clearTimeout(musicProfileCloseHoverTimer);
+                if (!profileMenu) return;
+                if (profileMenu.style.display === "none" || profileMenu.style.display === "" || profileMenu.classList.contains("menu-closing")) {
+                    return;
+                }
+                profileMenu.classList.remove("menu-visible");
+                profileMenu.classList.add("menu-closing");
+                setTimeout(() => {
+                    if (profileMenu.classList.contains("menu-closing")) {
+                        profileMenu.style.display = "none";
+                        profileMenu.classList.remove("menu-closing");
+                    }
+                }, 160);
+            }
+
+            function openMusicProfileMenu() {
+                if (!profileBtn || !profileMenu || !window.currentUser) return;
+                clearTimeout(musicProfileOpenHoverTimer);
+                clearTimeout(musicProfileCloseHoverTimer);
+                const rect = profileBtn.getBoundingClientRect();
+                profileMenu.classList.remove("menu-closing", "menu-visible");
+                profileMenu.style.display = "flex";
+                const menuW = profileMenu.offsetWidth || 190;
+                const left = Math.max(8, Math.min(window.innerWidth - menuW - 8, rect.right - menuW));
+                profileMenu.style.left = left + "px";
+                profileMenu.style.top = (rect.bottom + 8) + "px";
+                void profileMenu.offsetHeight;
+                profileMenu.classList.add("menu-visible");
+            }
+
+            function scheduleMusicProfileOpen(delay = 300) {
+                clearTimeout(musicProfileCloseHoverTimer);
+                clearTimeout(musicProfileOpenHoverTimer);
+                if (!window.currentUser) return;
+                if (profileMenu && profileMenu.style.display === "flex" && !profileMenu.classList.contains("menu-closing")) {
+                    return;
+                }
+                musicProfileOpenHoverTimer = setTimeout(() => {
+                    openMusicProfileMenu();
+                }, delay);
+            }
+
+            function scheduleMusicProfileClose(delay = 180) {
+                clearTimeout(musicProfileOpenHoverTimer);
+                clearTimeout(musicProfileCloseHoverTimer);
+                musicProfileCloseHoverTimer = setTimeout(() => {
+                    closeMusicProfileMenuSmooth();
+                }, delay);
             }
 
             window.openMusicSettingsModal = function () {
@@ -20955,6 +21112,10 @@
                 const themeKey = (typeof window.getThemeStorageKey === "function") ? window.getThemeStorageKey() : "themeMode_music";
                 const currentTheme = localStorage.getItem(themeKey) || "system";
                 if (themeSelect) themeSelect.value = currentTheme;
+                const headerStyleSelect = document.getElementById("musicPrefHeaderStyle");
+                if (headerStyleSelect) {
+                    headerStyleSelect.value = localStorage.getItem("music_header_style") === "attached" ? "attached" : "floating";
+                }
                 const designToggle = document.getElementById("musicPrefFloatingDesign");
                 if (designToggle) designToggle.checked = localStorage.getItem("music_floating_design") === "1";
                 if (modal) modal.style.display = "flex";
@@ -21227,12 +21388,35 @@
                 }
             });
 
+            window.applyMusicHeaderStyle = function (style) {
+                const isAttached = style === "attached";
+                document.documentElement.classList.toggle("music-header-attached", isAttached);
+                if (document.body) {
+                    document.body.classList.toggle("music-header-attached", isAttached);
+                }
+                const headerStyleSelect = document.getElementById("musicPrefHeaderStyle");
+                if (headerStyleSelect) headerStyleSelect.value = isAttached ? "attached" : "floating";
+            };
+
+            window.toggleMusicHeaderStyle = function (style) {
+                const value = style === "attached" ? "attached" : "floating";
+                try { localStorage.setItem("music_header_style", value); } catch (e) { }
+                window.applyMusicHeaderStyle(value);
+                const uid = window.currentUser ? window.currentUser.uid : null;
+                if (uid && window.db && window.doc && window.setDoc) {
+                    const userRef = window.doc(window.db, "users", uid);
+                    window.setDoc(userRef, { music_header_style: value }, { merge: true })
+                        .catch(err => console.error("Error saving music_header_style:", err));
+                }
+            };
+
             window.applyMusicFloatingDesign = function () {
                 document.body.classList.add("music-floating-design");
                 const expMenuEnabled = (localStorage.getItem("music_exp_menu") === "1");
                 document.body.classList.toggle("music-exp-menu", expMenuEnabled);
                 const expMenuToggle = document.getElementById("musicPrefExpMenu");
                 if (expMenuToggle) expMenuToggle.checked = expMenuEnabled;
+                window.applyMusicHeaderStyle(localStorage.getItem("music_header_style") || "floating");
             };
 
             window.applyMusicExpMenu = function (enabled) {
@@ -21458,32 +21642,58 @@
             };
 
             if (profileBtn && profileMenu) {
+                profileBtn.addEventListener("mouseenter", function () {
+                    if (window.matchMedia("(hover: hover)").matches && window.currentUser) {
+                        scheduleMusicProfileOpen(300);
+                    }
+                });
+
+                profileBtn.addEventListener("mouseleave", function () {
+                    if (window.matchMedia("(hover: hover)").matches) {
+                        scheduleMusicProfileClose(180);
+                    }
+                });
+
+                profileMenu.addEventListener("mouseenter", function () {
+                    if (window.matchMedia("(hover: hover)").matches) {
+                        clearTimeout(musicProfileCloseHoverTimer);
+                        clearTimeout(musicProfileOpenHoverTimer);
+                        if (profileMenu.style.display !== "none" && profileMenu.style.display !== "") {
+                            profileMenu.classList.remove("menu-closing");
+                            profileMenu.classList.add("menu-visible");
+                        }
+                    }
+                });
+
+                profileMenu.addEventListener("mouseleave", function () {
+                    if (window.matchMedia("(hover: hover)").matches) {
+                        scheduleMusicProfileClose(180);
+                    }
+                });
+
                 profileBtn.addEventListener("click", function (e) {
                     if (!window.currentUser) return; // Если не авторизован — пусть работает стандартный вход
                     e.preventDefault();
                     e.stopImmediatePropagation();
-                    const isOpen = profileMenu.style.display === "flex";
-                    if (isOpen) {
-                        closeMusicProfileMenu();
-                        return;
+                    clearTimeout(musicProfileOpenHoverTimer);
+                    clearTimeout(musicProfileCloseHoverTimer);
+                    const isClosedOrClosing = profileMenu.style.display === "none" || profileMenu.style.display === "" || profileMenu.classList.contains("menu-closing");
+                    if (isClosedOrClosing) {
+                        openMusicProfileMenu();
+                    } else {
+                        closeMusicProfileMenuSmooth();
                     }
-                    const rect = profileBtn.getBoundingClientRect();
-                    profileMenu.style.display = "flex";
-                    const menuW = profileMenu.offsetWidth || 190;
-                    const left = Math.max(8, Math.min(window.innerWidth - menuW - 8, rect.right - menuW));
-                    profileMenu.style.left = left + "px";
-                    profileMenu.style.top = (rect.bottom + 8) + "px";
                 }, true);
 
                 document.addEventListener("click", function (e) {
                     if (profileMenu.style.display === "flex" && !profileMenu.contains(e.target) && !profileBtn.contains(e.target)) {
-                        closeMusicProfileMenu();
+                        closeMusicProfileMenuSmooth();
                     }
                 });
 
                 document.addEventListener("keydown", function (e) {
                     if (e.key === "Escape") {
-                        closeMusicProfileMenu();
+                        closeMusicProfileMenuSmooth();
                         window.closeMusicSettingsModal();
                     }
                 });

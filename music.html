@@ -1020,7 +1020,8 @@
                 padding-bottom: 0 !important;
             }
 
-            body.music-floating-design.songs-active-page .songs-page-card {
+            body.music-floating-design.songs-active-page .songs-page-card,
+            body.music-floating-design.playlists-active-page #saved-playlists-section {
                 position: relative !important;
                 display: flex !important;
                 flex-direction: column !important;
@@ -1037,12 +1038,15 @@
                 bottom: 18px !important;
             }
 
-            body.music-floating-design.music-exp-menu.songs-active-page .songs-page-card {
+            body.music-floating-design.music-exp-menu.songs-active-page .songs-page-card,
+            body.music-floating-design.music-exp-menu.playlists-active-page #saved-playlists-section {
                 height: calc(100vh - 134px) !important;
             }
 
             body.music-floating-design.songs-active-page .songs-page-card .album-details-tracks,
-            body.music-floating-design.songs-active-page .songs-page-card .albums-grid {
+            body.music-floating-design.songs-active-page .songs-page-card .albums-grid,
+            body.music-floating-design.songs-active-page .songs-page-card .playlists-scroll-body,
+            body.music-floating-design.playlists-active-page #saved-playlists-section .playlists-scroll-body {
                 flex: 1 1 0 !important;
                 min-height: 0 !important;
                 overflow-y: auto !important;
@@ -1054,12 +1058,16 @@
             }
 
             body.dark.music-floating-design.songs-active-page .songs-page-card .album-details-tracks,
-            body.dark.music-floating-design.songs-active-page .songs-page-card .albums-grid {
+            body.dark.music-floating-design.songs-active-page .songs-page-card .albums-grid,
+            body.dark.music-floating-design.songs-active-page .songs-page-card .playlists-scroll-body,
+            body.dark.music-floating-design.playlists-active-page #saved-playlists-section .playlists-scroll-body {
                 scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
             }
 
             body.music-floating-design .songs-page-card .album-details-tracks::-webkit-scrollbar,
             body.music-floating-design .songs-page-card .albums-grid::-webkit-scrollbar,
+            body.music-floating-design .songs-page-card .playlists-scroll-body::-webkit-scrollbar,
+            body.music-floating-design #saved-playlists-section .playlists-scroll-body::-webkit-scrollbar,
             body.music-floating-design #artists-list-sidebar-container::-webkit-scrollbar,
             body.music-floating-design .artists-detail-pane::-webkit-scrollbar {
                 width: 6px;
@@ -1068,6 +1076,8 @@
 
             body.music-floating-design .songs-page-card .album-details-tracks::-webkit-scrollbar-track,
             body.music-floating-design .songs-page-card .albums-grid::-webkit-scrollbar-track,
+            body.music-floating-design .songs-page-card .playlists-scroll-body::-webkit-scrollbar-track,
+            body.music-floating-design #saved-playlists-section .playlists-scroll-body::-webkit-scrollbar-track,
             body.music-floating-design #artists-list-sidebar-container::-webkit-scrollbar-track,
             body.music-floating-design .artists-detail-pane::-webkit-scrollbar-track {
                 background: transparent;
@@ -1141,7 +1151,8 @@
                 padding-top: 70px !important;
             }
 
-            body.music-floating-design.music-header-attached.songs-active-page .songs-page-card {
+            body.music-floating-design.music-header-attached.songs-active-page .songs-page-card,
+            body.music-floating-design.music-header-attached.playlists-active-page #saved-playlists-section {
                 height: calc(100vh - 90px) !important;
             }
 
@@ -1182,7 +1193,8 @@
                 height: calc(100vh - 170px) !important;
             }
 
-            body.music-floating-design.music-exp-menu.music-header-attached.songs-active-page .songs-page-card {
+            body.music-floating-design.music-exp-menu.music-header-attached.songs-active-page .songs-page-card,
+            body.music-floating-design.music-exp-menu.music-header-attached.playlists-active-page #saved-playlists-section {
                 height: calc(100vh - 128px) !important;
             }
         }
@@ -7745,25 +7757,27 @@
                             </button>
                         </div>
                     </div>
-                    <div class="playlists-subsection-header">
-                        <h3 class="playlists-subsection-title">
-                            Добавленные
-                            <span class="playlists-subsection-count" id="manual-playlists-count" style="display: none;">0</span>
-                        </h3>
-                    </div>
-                    <div class="saved-playlists-list" id="saved-playlists-list"></div>
-
-                    <div id="yt-synced-playlists-section" style="margin-top: 28px; width: 100%;">
+                    <div class="playlists-scroll-body">
                         <div class="playlists-subsection-header">
                             <h3 class="playlists-subsection-title">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="#fa243c" style="flex-shrink: 0;">
-                                    <path d="M23.498 6.163a3.003 3.003 0 0 0-2.11-2.11C19.518 3.545 12 3.545 12 3.545s-7.518 0-9.388.508a3.003 3.003 0 0 0-2.11 2.11C0 8.033 0 12 0 12s0 3.967.502 5.837a3.003 3.003 0 0 0 2.11 2.11c1.87.508 9.388.508 9.388.508s7.518 0 9.388-.508a3.003 3.003 0 0 0 2.11-2.11C24 15.967 24 12 24 12s0-3.967-.502-5.837zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
-                                </svg>
-                                Синхронизированные с YouTube
-                                <span class="playlists-subsection-count" id="yt-synced-playlists-count" style="display: none;">0</span>
+                                Добавленные
+                                <span class="playlists-subsection-count" id="manual-playlists-count" style="display: none;">0</span>
                             </h3>
                         </div>
-                        <div class="saved-playlists-list" id="yt-synced-playlists-list"></div>
+                        <div class="saved-playlists-list" id="saved-playlists-list"></div>
+
+                        <div id="yt-synced-playlists-section" style="margin-top: 28px; width: 100%;">
+                            <div class="playlists-subsection-header">
+                                <h3 class="playlists-subsection-title">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="#fa243c" style="flex-shrink: 0;">
+                                        <path d="M23.498 6.163a3.003 3.003 0 0 0-2.11-2.11C19.518 3.545 12 3.545 12 3.545s-7.518 0-9.388.508a3.003 3.003 0 0 0-2.11 2.11C0 8.033 0 12 0 12s0 3.967.502 5.837a3.003 3.003 0 0 0 2.11 2.11c1.87.508 9.388.508 9.388.508s7.518 0 9.388-.508a3.003 3.003 0 0 0 2.11-2.11C24 15.967 24 12 24 12s0-3.967-.502-5.837zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                                    </svg>
+                                    Синхронизированные с YouTube
+                                    <span class="playlists-subsection-count" id="yt-synced-playlists-count" style="display: none;">0</span>
+                                </h3>
+                            </div>
+                            <div class="saved-playlists-list" id="yt-synced-playlists-list"></div>
+                        </div>
                     </div>
                 </div>
                 <div id="stub-view" style="display: none; padding: 0; color: var(--text);"></div>
@@ -7972,7 +7986,7 @@
             }
 
             const isArtistsPage = (hash === '#artists' || hash.startsWith('#artist-details'));
-            const isFixedWindowPage = (hash === '#songs' || hash === '#new' || hash === '#albums');
+            const isFixedWindowPage = (hash === '#songs' || hash === '#new' || hash === '#albums' || hash === '#playlists' || hash === '#hidden-playlists');
             if (hash === '#albums') {
                 setTimeout(() => bindPaneScrollBtn('.songs-page-card .albums-grid', 'albumsScrollBtn'), 0);
             } else if (hash === '#new') {
@@ -7986,6 +8000,7 @@
             }
             document.body.classList.toggle('artists-active-page', isArtistsPage);
             document.body.classList.toggle('songs-active-page', isFixedWindowPage);
+            document.body.classList.toggle('playlists-active-page', hash === '#playlists');
 
             const mainContent = document.querySelector('.main-content');
             if (mainContent) {
@@ -8442,7 +8457,7 @@
             } else if (hash === '#hidden-playlists') {
                 title = 'Скрытые плейлисты';
                 content = `
-                    <div class="vk-block-card" style="text-align: left;">
+                    <div class="vk-block-card songs-page-card" style="text-align: left;">
                         <div class="view-header" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; gap: 12px;">
                             <div style="display: flex; align-items: center; gap: 12px;">
                                 <button class="btn-modal btn-modal-cancel" onclick="window.location.hash='#playlists'" style="padding: 6px 16px;">Назад</button>
@@ -8452,7 +8467,7 @@
                                 </h2>
                             </div>
                         </div>
-                        <div class="saved-playlists-list" id="hidden-yt-playlists-grid"></div>
+                        <div class="saved-playlists-list playlists-scroll-body" id="hidden-yt-playlists-grid"></div>
                     </div>
                 `;
             } else if (hash.startsWith('#album-details')) {
@@ -13599,6 +13614,7 @@
 
                 const div = document.createElement('div');
                 div.className = `saved-playlist-card ${isPlayingCurrent ? 'playing' : ''} ${isCurrent ? 'active' : ''}`;
+                div.setAttribute('data-playlist-url', p.url || '');
                 div.setAttribute('data-playlist-url', p.url);
                 if (listId) div.setAttribute('data-playlist-id', listId);
                 div.onclick = () => loadSavedPlaylist(p.url, p.name);
@@ -13957,6 +13973,7 @@
 
             const div = document.createElement('div');
             div.className = `saved-playlist-card ${isPlayingCurrent ? 'playing' : ''} ${isCurrent ? 'active' : ''}`;
+                div.setAttribute('data-playlist-url', p.url || '');
             div.setAttribute('data-playlist-url', p.url);
             div.setAttribute('data-playlist-id', p.id);
             div.onclick = () => {
@@ -14471,16 +14488,78 @@
             }
         }
 
-        async function updatePlaylistLastPlayed(urlStr) {
+        let playlistReorderTimer = null;
+        let albumReorderTimer = null;
+
+        function runMusicGridFlip(grid, itemSelector, keyAttr, movedKey, renderFn) {
+            const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const shouldAnimate = !!(grid && !reduceMotion && grid.offsetParent !== null);
+            const firstRects = new Map();
+            if (shouldAnimate) {
+                grid.querySelectorAll(itemSelector).forEach(el => {
+                    const k = el.getAttribute(keyAttr);
+                    if (k) firstRects.set(k, el.getBoundingClientRect());
+                });
+            }
+            renderFn();
+            if (!shouldAnimate || firstRects.size === 0) return;
+
+            const movedEls = [];
+            grid.querySelectorAll(itemSelector).forEach(el => {
+                const k = el.getAttribute(keyAttr);
+                const oldRect = k ? firstRects.get(k) : null;
+                if (!oldRect) return;
+                const newRect = el.getBoundingClientRect();
+                const dx = oldRect.left - newRect.left;
+                const dy = oldRect.top - newRect.top;
+                if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+                    el.classList.add('radio-card-flip');
+                    el.style.transition = 'none';
+                    el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+                    el.style.willChange = 'transform';
+                    if (k === movedKey) {
+                        el.classList.add('radio-card-flip-promoting');
+                        el.style.position = 'relative';
+                    }
+                    movedEls.push(el);
+                }
+            });
+
+            if (movedEls.length === 0) return;
+            void grid.offsetHeight;
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    movedEls.forEach(el => {
+                        const isPromoted = el.getAttribute(keyAttr) === movedKey;
+                        el.style.transition = isPromoted
+                            ? 'transform 920ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 920ms ease'
+                            : 'transform 860ms cubic-bezier(0.4, 0, 0.2, 1)';
+                        el.style.transform = 'translate3d(0, 0, 0)';
+                    });
+                    setTimeout(() => {
+                        movedEls.forEach(el => {
+                            el.classList.remove('radio-card-flip', 'radio-card-flip-promoting');
+                            el.style.transition = '';
+                            el.style.transform = '';
+                            el.style.willChange = '';
+                            el.style.position = '';
+                        });
+                    }, 980);
+                });
+            });
+        }
+
+        async function commitPlaylistLastPlayed(urlStr, animateGrid = false) {
             if (!urlStr) return;
             const now = new Date().toISOString();
-            let updated = false;
+            let updatedManual = false;
+            let updatedYt = false;
 
             if (window.currentUser && window.db && window.currentSavedPlaylists) {
                 const p = window.currentSavedPlaylists.find(x => x.url && x.url === urlStr);
                 if (p) {
                     p.last_played_at = now;
-                    updated = true;
+                    updatedManual = true;
                     try {
                         const docRef = window.doc(window.db, "users", window.currentUser.uid, "music", p.id);
                         await window.updateDoc(docRef, { last_played_at: now });
@@ -14494,22 +14573,59 @@
                 const ytP = window.ytAccountPlaylists.find(x => x && ((x.url && x.url === urlStr) || (x.id && urlStr.includes(x.id))));
                 if (ytP) {
                     ytP.last_played_at = now;
-                    updated = true;
+                    updatedYt = true;
                     try {
                         const map = JSON.parse(localStorage.getItem('yt_playlists_last_played_map') || '{}') || {};
                         map[ytP.id] = now;
                         if (ytP.url) map[ytP.url] = now;
                         localStorage.setItem('yt_playlists_last_played_map', JSON.stringify(map));
                     } catch (e) { }
+                    recordYtPlaylistLastPlayed(urlStr);
                 }
             }
 
-            if (updated && window.location.hash === '#home') {
+            if ((updatedManual || updatedYt) && window.location.hash === '#home') {
                 renderHomePlaylists();
+            }
+
+            if (animateGrid && window.location.hash === '#playlists' && playlistsSortOrder === 'played-desc') {
+                if (updatedManual) {
+                    const manualGrid = document.getElementById('saved-playlists-list');
+                    runMusicGridFlip(manualGrid, '.saved-playlist-card[data-playlist-url]', 'data-playlist-url', urlStr, () => {
+                        renderSavedPlaylists(window.currentSavedPlaylists);
+                    });
+                } else if (updatedYt) {
+                    const ytGrid = document.getElementById('yt-synced-playlists-list');
+                    runMusicGridFlip(ytGrid, '.saved-playlist-card[data-playlist-url]', 'data-playlist-url', urlStr, () => {
+                        renderYouTubeSyncedPlaylists();
+                    });
+                }
             }
         }
 
-        async function updateAlbumLastPlayed(albumId) {
+        async function updatePlaylistLastPlayed(urlStr) {
+            if (!urlStr) return;
+            if (playlistReorderTimer) {
+                clearTimeout(playlistReorderTimer);
+                playlistReorderTimer = null;
+            }
+            if (window.location.hash === '#playlists' && playlistsSortOrder === 'played-desc') {
+                const manualGrid = document.getElementById('saved-playlists-list');
+                const ytGrid = document.getElementById('yt-synced-playlists-list');
+                const isManualFirst = !!(manualGrid && manualGrid.firstElementChild && manualGrid.firstElementChild.getAttribute('data-playlist-url') === urlStr);
+                const isYtFirst = !!(ytGrid && ytGrid.firstElementChild && ytGrid.firstElementChild.getAttribute('data-playlist-url') === urlStr);
+                if (!isManualFirst && !isYtFirst) {
+                    playlistReorderTimer = setTimeout(() => {
+                        playlistReorderTimer = null;
+                        commitPlaylistLastPlayed(urlStr, true);
+                    }, 2500);
+                    return;
+                }
+            }
+            await commitPlaylistLastPlayed(urlStr, false);
+        }
+
+        async function commitAlbumLastPlayed(albumId, animateGrid = false) {
             if (!window.currentUser || !window.db || !window.musicAlbums) return;
             const album = window.musicAlbums.find(x => x.id === albumId);
             if (album) {
@@ -14524,7 +14640,33 @@
                 if (window.location.hash === '#home') {
                     renderHomePlaylists();
                 }
+                if (animateGrid && window.location.hash === '#albums' && albumsSortOrder === 'played-desc') {
+                    const grid = document.getElementById('albums-grid');
+                    runMusicGridFlip(grid, '.album-card[data-album-id]', 'data-album-id', albumId, () => {
+                        renderAlbumsGrid();
+                    });
+                }
             }
+        }
+
+        async function updateAlbumLastPlayed(albumId) {
+            if (!window.currentUser || !window.db || !window.musicAlbums) return;
+            if (albumReorderTimer) {
+                clearTimeout(albumReorderTimer);
+                albumReorderTimer = null;
+            }
+            if (window.location.hash === '#albums' && albumsSortOrder === 'played-desc') {
+                const grid = document.getElementById('albums-grid');
+                const isAlreadyFirst = !!(grid && grid.firstElementChild && grid.firstElementChild.getAttribute('data-album-id') === albumId);
+                if (!isAlreadyFirst) {
+                    albumReorderTimer = setTimeout(() => {
+                        albumReorderTimer = null;
+                        commitAlbumLastPlayed(albumId, true);
+                    }, 2500);
+                    return;
+                }
+            }
+            await commitAlbumLastPlayed(albumId, false);
         }
 
         async function playPlaylistDirectlyByUrl(urlStr, name) {
@@ -16487,7 +16629,7 @@
             } else if (hash === '#hidden-playlists') {
                 title = 'Скрытые плейлисты';
                 content = `
-                    <div class="vk-block-card" style="text-align: left;">
+                    <div class="vk-block-card songs-page-card" style="text-align: left;">
                         <div class="view-header" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; gap: 12px;">
                             <div style="display: flex; align-items: center; gap: 12px;">
                                 <button class="btn-modal btn-modal-cancel" onclick="window.location.hash='#playlists'" style="padding: 6px 16px;">Назад</button>
@@ -16497,7 +16639,7 @@
                                 </h2>
                             </div>
                         </div>
-                        <div class="saved-playlists-list" id="hidden-yt-playlists-grid"></div>
+                        <div class="saved-playlists-list playlists-scroll-body" id="hidden-yt-playlists-grid"></div>
                     </div>
                 `;
             } else if (hash.startsWith('#album-details')) {

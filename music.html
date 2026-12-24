@@ -14494,20 +14494,25 @@
         function runMusicGridFlip(grid, itemSelector, keyAttr, movedKey, renderFn) {
             const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             const shouldAnimate = !!(grid && !reduceMotion && grid.offsetParent !== null);
-            const firstRects = new Map();
-            if (shouldAnimate) {
-                grid.querySelectorAll(itemSelector).forEach(el => {
-                    const k = el.getAttribute(keyAttr);
-                    if (k) firstRects.set(k, el.getBoundingClientRect());
-                });
+            const existingCards = shouldAnimate ? Array.from(grid.querySelectorAll(itemSelector)) : [];
+            const promotedEl = shouldAnimate ? existingCards.find(el => el.getAttribute(keyAttr) === movedKey) : null;
+
+            if (!shouldAnimate || !promotedEl || promotedEl === grid.firstElementChild) {
+                renderFn();
+                return;
             }
-            renderFn();
-            if (!shouldAnimate || firstRects.size === 0) return;
+
+            const firstRects = new Map();
+            existingCards.forEach(el => {
+                firstRects.set(el, el.getBoundingClientRect());
+            });
+
+            // Перемещаем существующий DOM-элемент без пересоздания <img>, чтобы не было мигания
+            grid.insertBefore(promotedEl, grid.firstElementChild);
 
             const movedEls = [];
-            grid.querySelectorAll(itemSelector).forEach(el => {
-                const k = el.getAttribute(keyAttr);
-                const oldRect = k ? firstRects.get(k) : null;
+            existingCards.forEach(el => {
+                const oldRect = firstRects.get(el);
                 if (!oldRect) return;
                 const newRect = el.getBoundingClientRect();
                 const dx = oldRect.left - newRect.left;
@@ -14517,7 +14522,7 @@
                     el.style.transition = 'none';
                     el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
                     el.style.willChange = 'transform';
-                    if (k === movedKey) {
+                    if (el === promotedEl) {
                         el.classList.add('radio-card-flip-promoting');
                         el.style.position = 'relative';
                     }
@@ -14530,7 +14535,7 @@
             requestAnimationFrame(() => {
                 requestAnimationFrame(() => {
                     movedEls.forEach(el => {
-                        const isPromoted = el.getAttribute(keyAttr) === movedKey;
+                        const isPromoted = el === promotedEl;
                         el.style.transition = isPromoted
                             ? 'transform 920ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 920ms ease'
                             : 'transform 860ms cubic-bezier(0.4, 0, 0.2, 1)';
@@ -19679,20 +19684,21 @@
             const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             const shouldAnimate = !!(options && options.animateReorder && grid && !reduceMotion && grid.offsetParent !== null);
             const movedStreamUrl = options && options.movedStreamUrl ? options.movedStreamUrl : '';
-            const firstRects = new Map();
-            if (shouldAnimate) {
-                grid.querySelectorAll('.radio-card[data-stream]').forEach(card => {
-                    firstRects.set(card.dataset.stream, card.getBoundingClientRect());
+            const existingCards = shouldAnimate ? Array.from(grid.querySelectorAll('.radio-card[data-stream]')) : [];
+            const promotedCard = shouldAnimate ? existingCards.find(c => c.dataset.stream === movedStreamUrl) : null;
+
+            if (shouldAnimate && promotedCard && promotedCard !== grid.firstElementChild) {
+                const firstRects = new Map();
+                existingCards.forEach(card => {
+                    firstRects.set(card, card.getBoundingClientRect());
                 });
-            }
 
-            if (grid) grid.innerHTML = favorites.map(station => renderRadioStationCard(station, true)).join('');
+                // Перемещаем существующую карточку без пересоздания DOM/картинок, чтобы не было мигания
+                grid.insertBefore(promotedCard, grid.firstElementChild);
 
-            if (shouldAnimate && firstRects.size > 0 && grid) {
                 const movedCards = [];
-                grid.querySelectorAll('.radio-card[data-stream]').forEach(card => {
-                    const stream = card.dataset.stream;
-                    const oldRect = firstRects.get(stream);
+                existingCards.forEach(card => {
+                    const oldRect = firstRects.get(card);
                     if (!oldRect) return;
                     const newRect = card.getBoundingClientRect();
                     const dx = oldRect.left - newRect.left;
@@ -19702,7 +19708,7 @@
                         card.style.transition = 'none';
                         card.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
                         card.style.willChange = 'transform';
-                        if (stream === movedStreamUrl) {
+                        if (card === promotedCard) {
                             card.classList.add('radio-card-flip-promoting');
                             card.style.position = 'relative';
                         }
@@ -19716,7 +19722,7 @@
                     requestAnimationFrame(() => {
                         requestAnimationFrame(() => {
                             movedCards.forEach(card => {
-                                const isPromoted = card.dataset.stream === movedStreamUrl;
+                                const isPromoted = card === promotedCard;
                                 card.style.transition = isPromoted
                                     ? 'transform 920ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 920ms ease'
                                     : 'transform 860ms cubic-bezier(0.4, 0, 0.2, 1)';
@@ -19735,6 +19741,8 @@
                         });
                     });
                 }
+            } else if (grid) {
+                grid.innerHTML = favorites.map(station => renderRadioStationCard(station, true)).join('');
             }
             if (status) {
                 status.textContent = !window.currentUser ? 'Войдите в аккаунт, чтобы сохранять радиостанции.'

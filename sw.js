@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tools-pwa-v138';
+const CACHE_NAME = 'tools-pwa-v141';
 const DYNAMIC_CACHE = 'tools-dynamic-image-cache-v1';
 const ASSETS = [
     './fx_converter.html',

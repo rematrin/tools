@@ -4308,7 +4308,16 @@
         .radio-card:hover,
         .radio-card.playing {
             background: rgba(0, 20, 51, 0.05);
-            transform: none !important;
+        }
+
+        .radio-card:hover:not(.radio-card-flip),
+        .radio-card.playing:not(.radio-card-flip) {
+            transform: none;
+        }
+
+        .radio-card-flip-promoting {
+            z-index: 15 !important;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
         }
 
         body.dark .radio-card:hover,
@@ -19326,7 +19335,10 @@
             }
         }
 
-        function recordRadioLastPlayed(station) {
+        let radioLastPlayedTimer = null;
+        let radioReorderAnimatingUntil = 0;
+
+        function commitRadioLastPlayed(station) {
             if (!station || !station.streamUrl) return;
             const now = Date.now();
             try {
@@ -19350,8 +19362,34 @@
                 }
             }
             if (radioFavoritesSortMode === 'recent') {
-                refreshRadioFavorites();
+                refreshRadioFavorites({ animateReorder: true, movedStreamUrl: station.streamUrl });
             }
+        }
+
+        function recordRadioLastPlayed(station) {
+            if (!station || !station.streamUrl) return;
+            if (radioLastPlayedTimer) {
+                clearTimeout(radioLastPlayedTimer);
+                radioLastPlayedTimer = null;
+            }
+            const grid = document.getElementById('radio-favorites-grid');
+            const isAlreadyFirst = !!(
+                grid &&
+                grid.firstElementChild &&
+                grid.firstElementChild.dataset &&
+                grid.firstElementChild.dataset.stream === station.streamUrl
+            );
+            // Если станция уже первая или сортировка по алфавиту — сохраняем сразу;
+            // иначе держим её на месте 2.5 секунды, затем плавно перемещаем в начало
+            if (radioFavoritesSortMode !== 'recent' || isAlreadyFirst || !radioFavorites.has(station.streamUrl)) {
+                commitRadioLastPlayed(station);
+                return;
+            }
+            const targetStation = { ...station };
+            radioLastPlayedTimer = setTimeout(() => {
+                radioLastPlayedTimer = null;
+                commitRadioLastPlayed(targetStation);
+            }, 2500);
         }
 
         let radioSortDragState = null;
@@ -19480,7 +19518,7 @@
             refreshRadioFavorites();
         }
 
-        function refreshRadioFavorites() {
+        function refreshRadioFavorites(options = {}) {
             syncRadioFavoritesSortUI();
             const grid = document.getElementById('radio-favorites-grid');
             const status = document.getElementById('radio-favorites-status');
@@ -19495,7 +19533,67 @@
                 if (bPlayed !== aPlayed) return bPlayed - aPlayed;
                 return (b.savedAt || 0) - (a.savedAt || 0);
             });
+
+            const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const shouldAnimate = !!(options && options.animateReorder && grid && !reduceMotion && grid.offsetParent !== null);
+            const movedStreamUrl = options && options.movedStreamUrl ? options.movedStreamUrl : '';
+            const firstRects = new Map();
+            if (shouldAnimate) {
+                grid.querySelectorAll('.radio-card[data-stream]').forEach(card => {
+                    firstRects.set(card.dataset.stream, card.getBoundingClientRect());
+                });
+            }
+
             if (grid) grid.innerHTML = favorites.map(station => renderRadioStationCard(station, true)).join('');
+
+            if (shouldAnimate && firstRects.size > 0 && grid) {
+                const movedCards = [];
+                grid.querySelectorAll('.radio-card[data-stream]').forEach(card => {
+                    const stream = card.dataset.stream;
+                    const oldRect = firstRects.get(stream);
+                    if (!oldRect) return;
+                    const newRect = card.getBoundingClientRect();
+                    const dx = oldRect.left - newRect.left;
+                    const dy = oldRect.top - newRect.top;
+                    if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+                        card.classList.add('radio-card-flip');
+                        card.style.transition = 'none';
+                        card.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+                        card.style.willChange = 'transform';
+                        if (stream === movedStreamUrl) {
+                            card.classList.add('radio-card-flip-promoting');
+                            card.style.position = 'relative';
+                        }
+                        movedCards.push(card);
+                    }
+                });
+
+                if (movedCards.length > 0) {
+                    radioReorderAnimatingUntil = Date.now() + 1020;
+                    void grid.offsetHeight;
+                    requestAnimationFrame(() => {
+                        requestAnimationFrame(() => {
+                            movedCards.forEach(card => {
+                                const isPromoted = card.dataset.stream === movedStreamUrl;
+                                card.style.transition = isPromoted
+                                    ? 'transform 920ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 920ms ease'
+                                    : 'transform 860ms cubic-bezier(0.4, 0, 0.2, 1)';
+                                card.style.transform = 'translate3d(0, 0, 0)';
+                            });
+                            setTimeout(() => {
+                                movedCards.forEach(card => {
+                                    card.classList.remove('radio-card-flip', 'radio-card-flip-promoting');
+                                    card.style.transition = '';
+                                    card.style.transform = '';
+                                    card.style.willChange = '';
+                                    card.style.zIndex = '';
+                                    card.style.position = '';
+                                });
+                            }, 980);
+                        });
+                    });
+                }
+            }
             if (status) {
                 status.textContent = !window.currentUser ? 'Войдите в аккаунт, чтобы сохранять радиостанции.'
                     : radioFavoritesError ? 'Не удалось загрузить избранное. Проверьте подключение и обновите страницу.'
@@ -19565,7 +19663,14 @@
                     radioFavorites = new Map(snapshot.docs.map(doc => doc.data()).filter(s => s.streamUrl && s.name).map(s => [s.streamUrl, s]));
                     radioFavoritesReady = true;
                     radioFavoritesError = false;
-                    refreshRadioFavorites();
+                    const animRemaining = radioReorderAnimatingUntil - Date.now();
+                    if (animRemaining > 0) {
+                        setTimeout(() => {
+                            if (session === radioFavoritesSession) refreshRadioFavorites();
+                        }, animRemaining + 30);
+                    } else {
+                        refreshRadioFavorites();
+                    }
                 },
                 error => {
                     if (session !== radioFavoritesSession) return;

@@ -2187,6 +2187,12 @@ function openSettingsModal() {
         prefProgressGradCheckbox.checked = localStorage.getItem('todo_pref_progress_gradient') === 'true';
     }
 
+    // Подставляем значение настройки новогоднего режима
+    const prefNewYearCheckbox = document.getElementById('prefNewYearMode');
+    if (prefNewYearCheckbox) {
+        prefNewYearCheckbox.checked = localStorage.getItem('todo_pref_new_year_mode') === 'true';
+    }
+
     // Подставляем значение настройки вида шапки
     const currentHeaderStyle = localStorage.getItem('todo_pref_header_style') || 'floating';
     const prefHeaderStyleSelect = document.getElementById('prefHeaderStyle');
@@ -2473,6 +2479,25 @@ if (prefProgressGradient) {
         const enabled = !!e.target.checked;
         localStorage.setItem('todo_pref_progress_gradient', enabled ? 'true' : 'false');
         applyProgressGradientPreference(enabled);
+    });
+}
+
+function applyNewYearModePreference(enabled) {
+    const isEnabled = !!enabled;
+    document.documentElement.classList.toggle('new-year-mode-enabled', isEnabled);
+    if (document.body) {
+        document.body.classList.toggle('new-year-mode-enabled', isEnabled);
+    }
+}
+
+applyNewYearModePreference(localStorage.getItem('todo_pref_new_year_mode') === 'true');
+
+const prefNewYearMode = document.getElementById('prefNewYearMode');
+if (prefNewYearMode) {
+    prefNewYearMode.addEventListener('change', (e) => {
+        const enabled = !!e.target.checked;
+        localStorage.setItem('todo_pref_new_year_mode', enabled ? 'true' : 'false');
+        applyNewYearModePreference(enabled);
     });
 }
 

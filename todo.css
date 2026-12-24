@@ -14820,3 +14820,133 @@ body.not-authenticated .todo-main-layout {
     user-select: none;
     -webkit-user-select: none;
 }
+
+/* === НОВОГОДНИЙ РЕЖИМ: ГИРЛЯНДА В ВЕРХНЕЙ ПАНЕЛИ (В СТИЛЕ ВК) === */
+.vk-garland {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 30px;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+    overflow: hidden;
+    border-radius: 15px 15px 0 0;
+    z-index: 5;
+}
+
+html.header-attached .vk-garland,
+body.header-attached .vk-garland {
+    border-radius: 0;
+}
+
+html.new-year-mode-enabled .vk-garland,
+body.new-year-mode-enabled .vk-garland {
+    display: block;
+}
+
+.vk-garland-svg {
+    display: block;
+    width: 100%;
+    height: 30px;
+}
+
+.vk-garland-wire {
+    stroke: #7b8494;
+    opacity: 0.78;
+}
+
+body.dark .vk-garland-wire,
+html.dark .vk-garland-wire {
+    stroke: rgba(255, 255, 255, 0.36);
+    opacity: 0.92;
+}
+
+.vk-garland-cap {
+    fill: #5a6370;
+}
+
+body.dark .vk-garland-cap,
+html.dark .vk-garland-cap {
+    fill: #8d96a5;
+}
+
+.vk-garland-bulb {
+    will-change: opacity, filter;
+    animation: vkGarlandTwinkle 2.8s ease-in-out infinite alternate;
+    animation-delay: var(--twinkle-delay, 0s);
+    filter: drop-shadow(0 2px 5px var(--bulb-glow)) drop-shadow(0 0 9px var(--bulb-glow-soft));
+}
+
+.vk-garland-bulb-shine {
+    fill: rgba(255, 255, 255, 0.44);
+}
+
+.vk-garland-bulb.is-blue .vk-garland-bulb-body {
+    fill: #1677ff;
+}
+
+.vk-garland-bulb.is-blue {
+    --bulb-glow: rgba(22, 119, 255, 0.85);
+    --bulb-glow-soft: rgba(22, 119, 255, 0.5);
+}
+
+.vk-garland-bulb.is-pink .vk-garland-bulb-body {
+    fill: #ee2ed6;
+}
+
+.vk-garland-bulb.is-pink {
+    --bulb-glow: rgba(238, 46, 214, 0.85);
+    --bulb-glow-soft: rgba(238, 46, 214, 0.5);
+}
+
+.vk-garland-bulb.is-green .vk-garland-bulb-body {
+    fill: #0ec466;
+}
+
+.vk-garland-bulb.is-green {
+    --bulb-glow: rgba(14, 196, 102, 0.84);
+    --bulb-glow-soft: rgba(14, 196, 102, 0.48);
+}
+
+.vk-garland-bulb.is-yellow .vk-garland-bulb-body {
+    fill: #ffb800;
+}
+
+.vk-garland-bulb.is-yellow {
+    --bulb-glow: rgba(255, 184, 0, 0.88);
+    --bulb-glow-soft: rgba(255, 184, 0, 0.54);
+}
+
+.vk-garland-bulb.is-purple .vk-garland-bulb-body {
+    fill: #8431eb;
+}
+
+.vk-garland-bulb.is-purple {
+    --bulb-glow: rgba(132, 49, 235, 0.85);
+    --bulb-glow-soft: rgba(132, 49, 235, 0.5);
+}
+
+body.dark .vk-garland-bulb,
+html.dark .vk-garland-bulb {
+    filter: drop-shadow(0 2px 6px var(--bulb-glow)) drop-shadow(0 0 11px var(--bulb-glow-soft));
+}
+
+@keyframes vkGarlandTwinkle {
+    0% {
+        opacity: 0.84;
+        filter: drop-shadow(0 1px 4px var(--bulb-glow)) drop-shadow(0 0 7px var(--bulb-glow-soft));
+    }
+    100% {
+        opacity: 1;
+        filter: drop-shadow(0 2px 6px var(--bulb-glow)) drop-shadow(0 0 12px var(--bulb-glow-soft));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vk-garland-bulb {
+        animation: none;
+    }
+}

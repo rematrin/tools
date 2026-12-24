@@ -6790,6 +6790,223 @@
         body.dark .vk-popover-tooltip::before {
             border-bottom-color: #2a2b2c;
         }
+
+        /* === НОВОГОДНИЙ РЕЖИМ: ГИРЛЯНДА В ВЕРХНЕЙ ПАНЕЛИ (В СТИЛЕ ВК) === */
+        .vk-garland {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 30px;
+            pointer-events: none;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow: hidden;
+            border-radius: 15px 15px 0 0;
+            z-index: 5;
+        }
+
+        html.music-header-attached .vk-garland,
+        body.music-header-attached .vk-garland {
+            border-radius: 0;
+        }
+
+        html.music-new-year-mode .vk-garland,
+        body.music-new-year-mode .vk-garland {
+            display: block;
+        }
+
+        .vk-garland-svg {
+            display: block;
+            width: 100%;
+            height: 30px;
+        }
+
+        .vk-garland-wire {
+            stroke: #7b8494;
+            opacity: 0.78;
+        }
+
+        body.dark .vk-garland-wire,
+        html.dark .vk-garland-wire,
+        [data-theme="dark"] .vk-garland-wire {
+            stroke: rgba(255, 255, 255, 0.36);
+            opacity: 0.92;
+        }
+
+        .vk-garland-cap {
+            fill: #5a6370;
+        }
+
+        body.dark .vk-garland-cap,
+        html.dark .vk-garland-cap,
+        [data-theme="dark"] .vk-garland-cap {
+            fill: #8d96a5;
+        }
+
+        .vk-garland-bulb {
+            will-change: opacity, filter;
+            animation: vkGarlandTwinkle 2.8s ease-in-out infinite alternate;
+            animation-delay: var(--twinkle-delay, 0s);
+            filter: drop-shadow(0 2px 5px var(--bulb-glow)) drop-shadow(0 0 9px var(--bulb-glow-soft));
+        }
+
+        .vk-garland-bulb-shine {
+            fill: rgba(255, 255, 255, 0.44);
+        }
+
+        .vk-garland-bulb.is-blue .vk-garland-bulb-body {
+            fill: #1677ff;
+        }
+
+        .vk-garland-bulb.is-blue {
+            --bulb-glow: rgba(22, 119, 255, 0.85);
+            --bulb-glow-soft: rgba(22, 119, 255, 0.5);
+        }
+
+        .vk-garland-bulb.is-pink .vk-garland-bulb-body {
+            fill: #ee2ed6;
+        }
+
+        .vk-garland-bulb.is-pink {
+            --bulb-glow: rgba(238, 46, 214, 0.85);
+            --bulb-glow-soft: rgba(238, 46, 214, 0.5);
+        }
+
+        .vk-garland-bulb.is-green .vk-garland-bulb-body {
+            fill: #0ec466;
+        }
+
+        .vk-garland-bulb.is-green {
+            --bulb-glow: rgba(14, 196, 102, 0.84);
+            --bulb-glow-soft: rgba(14, 196, 102, 0.48);
+        }
+
+        .vk-garland-bulb.is-yellow .vk-garland-bulb-body {
+            fill: #ffb800;
+        }
+
+        .vk-garland-bulb.is-yellow {
+            --bulb-glow: rgba(255, 184, 0, 0.88);
+            --bulb-glow-soft: rgba(255, 184, 0, 0.54);
+        }
+
+        .vk-garland-bulb.is-purple .vk-garland-bulb-body {
+            fill: #8431eb;
+        }
+
+        .vk-garland-bulb.is-purple {
+            --bulb-glow: rgba(132, 49, 235, 0.85);
+            --bulb-glow-soft: rgba(132, 49, 235, 0.5);
+        }
+
+        body.dark .vk-garland-bulb,
+        html.dark .vk-garland-bulb,
+        [data-theme="dark"] .vk-garland-bulb {
+            filter: drop-shadow(0 2px 6px var(--bulb-glow)) drop-shadow(0 0 11px var(--bulb-glow-soft));
+        }
+
+        @keyframes vkGarlandTwinkle {
+            0% {
+                opacity: 0.84;
+                filter: drop-shadow(0 1px 4px var(--bulb-glow)) drop-shadow(0 0 7px var(--bulb-glow-soft));
+            }
+            100% {
+                opacity: 1;
+                filter: drop-shadow(0 2px 6px var(--bulb-glow)) drop-shadow(0 0 12px var(--bulb-glow-soft));
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .vk-garland-bulb {
+                animation: none;
+            }
+        }
+
+        /* === ИСТОРИЯ ОБОЕВ В НАСТРОЙКАХ МУЗЫКИ (КАК В TODO) === */
+        .music-wp-history-section {
+            margin-bottom: 16px;
+        }
+
+        .music-wp-history-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .music-wp-history-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+
+        .music-wp-history-item {
+            position: relative;
+            aspect-ratio: 16 / 10;
+            border-radius: 10px;
+            overflow: hidden;
+            cursor: pointer;
+            background-color: var(--hover-bg);
+            background-size: cover;
+            background-position: center;
+            border: 2px solid transparent;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+            transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+            box-sizing: border-box;
+        }
+
+        .music-wp-history-item:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.14);
+        }
+
+        .music-wp-history-item.active {
+            border-color: var(--accent, #4b84d1);
+            box-shadow: 0 0 0 2px rgba(75, 132, 209, 0.25);
+        }
+
+        .music-wp-history-delete-btn {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(0, 0, 0, 0.68);
+            color: #ffffff;
+            font-size: 14px;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+            padding: 0;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+
+        .music-wp-history-item:hover .music-wp-history-delete-btn,
+        .music-wp-history-delete-btn:focus-visible {
+            opacity: 1;
+        }
+
+        .music-wp-history-delete-btn:hover {
+            background: #ef4444;
+            transform: scale(1.08);
+        }
+
+        @media (hover: none) {
+            .music-wp-history-delete-btn {
+                opacity: 0.9;
+            }
+        }
     </style>
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-384FKZ1NQP"></script>
     <script>
@@ -6805,6 +7022,31 @@
 
     <div id="header-container">
         <header class="vk-header">
+            <div class="vk-garland" id="musicHeaderGarland" aria-hidden="true">
+                <svg class="vk-garland-svg" viewBox="0 0 1200 30" preserveAspectRatio="xMidYMin slice" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path class="vk-garland-wire" d="M -90,1 Q -30,11 30,1 Q 90,11 150,1 Q 210,13 270,1 Q 330,11 390,1 Q 450,13 510,1 Q 570,11 630,1 Q 690,13 750,1 Q 810,11 870,1 Q 930,13 990,1 Q 1050,11 1110,1 Q 1170,13 1230,1" stroke-width="1.2" stroke-linecap="round"/>
+                    <g transform="translate(30,1) rotate(-6)"><g class="vk-garland-bulb is-blue" style="--twinkle-delay: 0.0s;"><rect class="vk-garland-cap" x="-1.7" y="-0.6" width="3.4" height="2.6" rx="0.8"/><path class="vk-garland-bulb-body" d="M -1.5,1.8 C -3.6,2.8 -3.8,6.6 -2.2,8.8 C -1.2,10.1 1.2,10.1 2.2,8.8 C 3.8,6.6 3.6,2.8 1.5,1.8 Z"/><ellipse class="vk-garland-bulb-shine" cx="-0.9" cy="4.6" rx="0.9" ry="1.8" transform="rotate(-14 -0.9 4.6)"/></g></g>
+                    <g transform="translate(90,6) rotate(5)"><g class="vk-garland-bulb is-pink" style="--twinkle-delay: 0.45s;"><rect class="vk-garland-cap" x="-1.7" y="-0.6" width="3.4" height="2.6" rx="0.8"/><path class="vk-garland-bulb-body" d="M -1.5,1.8 C -3.6,2.8 -3.8,6.6 -2.2,8.8 C -1.2,10.1 1.2,10.1 2.2,8.8 C 3.8,6.6 3.6,2.8 1.5,1.8 Z"/><ellipse class="vk-garland-bulb-shine" cx="-0.9" cy="4.6" rx="0.9" ry="1.8" transform="rotate(-14 -0.9 4.6)"/></g></g>
+                    <g transform="translate(150,1) rotate(4)"><g class="vk-garland-bulb is-green" style="--twinkle-delay: 0.9s;"><rect class="vk-garland-cap" x="-1.7" y="-0.6" width="3.4" height="2.6" rx="0.8"/><path class="vk-garland-bulb-body" d="M -1.5,1.8 C -3.6,2.8 -3.8,6.6 -2.2,8.8 C -1.2,10.1 1.2,10.1 2.2,8.8 C 3.8,6.6 3.6,2.8 1.5,1.8 Z"/><ellipse class="vk-garland-bulb-shine" cx="-0.9" cy="4.6" rx="0.9" ry="1.8" transform="rotate(-14 -0.9 4.6)"/></g></g>
+                    <g transform="translate(210,7) rotate(-5)"><g class="vk-garland-bulb is-yellow" style="--twinkle-delay: 1.35s;"><rect class="vk-garland-cap" x="-1.7" y="-0.6" width="3.4" height="2.6" rx="0.8"/><path class="vk-garland-bulb-body" d="M -1.5,1.8 C -3.6,2.8 -3.8,6.6 -2.2,8.8 C -1.2,10.1 1.2,10.1 2.2,8.8 C 3.8,6.6 3.6,2.8 1.5,1.8 Z"/><ellipse class="vk-garland-bulb-shine" cx="-0.9" cy="4.6" rx="0.9" ry="1.8" transform="rotate(-14 -0.9 4.6)"/></g></g>
+                    <g transform="translate(270,1) rotate(6)"><g class="vk-garland-bulb is-purple" style="--twinkle-delay: 1.8s;"><rect class="vk-garland-cap" x="-1.7" y="-0.6" width="3.4" height="2.6" rx="0.8"/><path class="vk-garland-bulb-body" d="M -1.5,1.8 C -3.6,2.8 -3.8,6.6 -2.2,8.8 C -1.2,10.1 1.2,10.1 2.2,8.8 C 3.8,6.6 3.6,2.8 1.5,1.8 Z"/><ellipse class="vk-garland-bulb-shine" cx="-0.9" cy="4.6" rx="0.9" ry="1.8" transform="rotate(-14 -0.9 4.6)"/></g></g>
+                    <g transform="translate(330,6) rotate(-4)"><g class="vk-garland-bulb is-blue" style="--twinkle-delay: 0.25s;"><rect class="vk-garland-cap" x="-1.7" y="-0.6" width="3.4" height="2.6" rx="0.8"/><path class="vk-garland-bulb-body" d="M -1.5,1.8 C -3.6,2.8 -3.8,6.6 -2.2,8.8 C -1.2,10.1 1.2,10.1 2.2,8.8 C 3.8,6.6 3.6,2.8 1.5,1.8 Z"/><ellipse class="vk-garland-bulb-shine" cx="-0.9" cy="4.6" rx="0.9" ry="1.8" transform="rotate(-14 -0.9 4.6)"/></g></g>
+                    <g transform="translate(390,1) rotate(-5)"><g class="vk-garland-bulb is-pink" style="--twinkle-delay: 0.7s;"><rect class="vk-garland-cap" x="-1.7" y="-0.6" width="3.4" height="2.6" rx="0.8"/><path class="vk-garland-bulb-body" d="M -1.5,1.8 C -3.6,2.8 -3.8,6.6 -2.2,8.8 C -1.2,10.1 1.2,10.1 2.2,8.8 C 3.8,6.6 3.6,2.8 1.5,1.8 Z"/><ellipse class="vk-garland-bulb-shine" cx="-0.9" cy="4.6" rx="0.9" ry="1.8" transform="rotate(-14 -0.9 4.6)"/></g></g>
+                    <g transform="translate(450,7) rotate(6)"><g class="vk-garland-bulb is-green" style="--twinkle-delay: 1.15s;"><rect class="vk-garland-cap" x="-1.7" y="-0.6" width="3.4" height="2.6" rx="0.8"/><path class="vk-garland-bulb-body" d="M -1.5,1.8 C -3.6,2.8 -3.8,6.6 -2.2,8.8 C -1.2,10.1 1.2,10.1 2.2,8.8 C 3.8,6.6 3.6,2.8 1.5,1.8 Z"/><ellipse class="vk-garland-bulb-shine" cx="-0.9" cy="4.6" rx="0.9" ry="1.8" transform="rotate(-14 -0.9 4.6)"/></g></g>
+                    <g transform="translate(510,1) rotate(3)"><g class="vk-garland-bulb is-yellow" style="--twinkle-delay: 1.6s;"><rect class="vk-garland-cap" x="-1.7" y="-0.6" width="3.4" height="2.6" rx="0.8"/><path class="vk-garland-bulb-body" d="M -1.5,1.8 C -3.6,2.8 -3.8,6.6 -2.2,8.8 C -1.2,10.1 1.2,10.1 2.2,8.8 C 3.8,6.6 3.6,2.8 1.5,1.8 Z"/><ellipse class="vk-garland-bulb-shine" cx="-0.9" cy="4.6" rx="0.9" ry="1.8" transform="rotate(-14 -0.9 4.6)"/></g></g>
+                    <g transform="translate(570,6) rotate(-6)"><g class="vk-garland-bulb is-purple" style="--twinkle-delay: 2.05s;"><rect class="vk-garland-cap" x="-1.7" y="-0.6" width="3.4" height="2.6" rx="0.8"/><path class="vk-garland-bulb-body" d="M -1.5,1.8 C -3.6,2.8 -3.8,6.6 -2.2,8.8 C -1.2,10.1 1.2,10.1 2.2,8.8 C 3.8,6.6 3.6,2.8 1.5,1.8 Z"/><ellipse class="vk-garland-bulb-shine" cx="-0.9" cy="4.6" rx="0.9" ry="1.8" transform="rotate(-14 -0.9 4.6)"/></g></g>
+                    <g transform="translate(630,1) rotate(5)"><g class="vk-garland-bulb is-blue" style="--twinkle-delay: 0.5s;"><rect class="vk-garland-cap" x="-1.7" y="-0.6" width="3.4" height="2.6" rx="0.8"/><path class="vk-garland-bulb-body" d="M -1.5,1.8 C -3.6,2.8 -3.8,6.6 -2.2,8.8 C -1.2,10.1 1.2,10.1 2.2,8.8 C 3.8,6.6 3.6,2.8 1.5,1.8 Z"/><ellipse class="vk-garland-bulb-shine" cx="-0.9" cy="4.6" rx="0.9" ry="1.8" transform="rotate(-14 -0.9 4.6)"/></g></g>
+                    <g transform="translate(690,7) rotate(-4)"><g class="vk-garland-bulb is-pink" style="--twinkle-delay: 0.95s;"><rect class="vk-garland-cap" x="-1.7" y="-0.6" width="3.4" height="2.6" rx="0.8"/><path class="vk-garland-bulb-body" d="M -1.5,1.8 C -3.6,2.8 -3.8,6.6 -2.2,8.8 C -1.2,10.1 1.2,10.1 2.2,8.8 C 3.8,6.6 3.6,2.8 1.5,1.8 Z"/><ellipse class="vk-garland-bulb-shine" cx="-0.9" cy="4.6" rx="0.9" ry="1.8" transform="rotate(-14 -0.9 4.6)"/></g></g>
+                    <g transform="translate(750,1) rotate(-6)"><g class="vk-garland-bulb is-green" style="--twinkle-delay: 1.4s;"><rect class="vk-garland-cap" x="-1.7" y="-0.6" width="3.4" height="2.6" rx="0.8"/><path class="vk-garland-bulb-body" d="M -1.5,1.8 C -3.6,2.8 -3.8,6.6 -2.2,8.8 C -1.2,10.1 1.2,10.1 2.2,8.8 C 3.8,6.6 3.6,2.8 1.5,1.8 Z"/><ellipse class="vk-garland-bulb-shine" cx="-0.9" cy="4.6" rx="0.9" ry="1.8" transform="rotate(-14 -0.9 4.6)"/></g></g>
+                    <g transform="translate(810,6) rotate(4)"><g class="vk-garland-bulb is-yellow" style="--twinkle-delay: 1.85s;"><rect class="vk-garland-cap" x="-1.7" y="-0.6" width="3.4" height="2.6" rx="0.8"/><path class="vk-garland-bulb-body" d="M -1.5,1.8 C -3.6,2.8 -3.8,6.6 -2.2,8.8 C -1.2,10.1 1.2,10.1 2.2,8.8 C 3.8,6.6 3.6,2.8 1.5,1.8 Z"/><ellipse class="vk-garland-bulb-shine" cx="-0.9" cy="4.6" rx="0.9" ry="1.8" transform="rotate(-14 -0.9 4.6)"/></g></g>
+                    <g transform="translate(870,1) rotate(5)"><g class="vk-garland-bulb is-purple" style="--twinkle-delay: 0.15s;"><rect class="vk-garland-cap" x="-1.7" y="-0.6" width="3.4" height="2.6" rx="0.8"/><path class="vk-garland-bulb-body" d="M -1.5,1.8 C -3.6,2.8 -3.8,6.6 -2.2,8.8 C -1.2,10.1 1.2,10.1 2.2,8.8 C 3.8,6.6 3.6,2.8 1.5,1.8 Z"/><ellipse class="vk-garland-bulb-shine" cx="-0.9" cy="4.6" rx="0.9" ry="1.8" transform="rotate(-14 -0.9 4.6)"/></g></g>
+                    <g transform="translate(930,7) rotate(-5)"><g class="vk-garland-bulb is-blue" style="--twinkle-delay: 0.6s;"><rect class="vk-garland-cap" x="-1.7" y="-0.6" width="3.4" height="2.6" rx="0.8"/><path class="vk-garland-bulb-body" d="M -1.5,1.8 C -3.6,2.8 -3.8,6.6 -2.2,8.8 C -1.2,10.1 1.2,10.1 2.2,8.8 C 3.8,6.6 3.6,2.8 1.5,1.8 Z"/><ellipse class="vk-garland-bulb-shine" cx="-0.9" cy="4.6" rx="0.9" ry="1.8" transform="rotate(-14 -0.9 4.6)"/></g></g>
+                    <g transform="translate(990,1) rotate(-4)"><g class="vk-garland-bulb is-pink" style="--twinkle-delay: 1.05s;"><rect class="vk-garland-cap" x="-1.7" y="-0.6" width="3.4" height="2.6" rx="0.8"/><path class="vk-garland-bulb-body" d="M -1.5,1.8 C -3.6,2.8 -3.8,6.6 -2.2,8.8 C -1.2,10.1 1.2,10.1 2.2,8.8 C 3.8,6.6 3.6,2.8 1.5,1.8 Z"/><ellipse class="vk-garland-bulb-shine" cx="-0.9" cy="4.6" rx="0.9" ry="1.8" transform="rotate(-14 -0.9 4.6)"/></g></g>
+                    <g transform="translate(1050,6) rotate(6)"><g class="vk-garland-bulb is-green" style="--twinkle-delay: 1.5s;"><rect class="vk-garland-cap" x="-1.7" y="-0.6" width="3.4" height="2.6" rx="0.8"/><path class="vk-garland-bulb-body" d="M -1.5,1.8 C -3.6,2.8 -3.8,6.6 -2.2,8.8 C -1.2,10.1 1.2,10.1 2.2,8.8 C 3.8,6.6 3.6,2.8 1.5,1.8 Z"/><ellipse class="vk-garland-bulb-shine" cx="-0.9" cy="4.6" rx="0.9" ry="1.8" transform="rotate(-14 -0.9 4.6)"/></g></g>
+                    <g transform="translate(1110,1) rotate(4)"><g class="vk-garland-bulb is-yellow" style="--twinkle-delay: 1.95s;"><rect class="vk-garland-cap" x="-1.7" y="-0.6" width="3.4" height="2.6" rx="0.8"/><path class="vk-garland-bulb-body" d="M -1.5,1.8 C -3.6,2.8 -3.8,6.6 -2.2,8.8 C -1.2,10.1 1.2,10.1 2.2,8.8 C 3.8,6.6 3.6,2.8 1.5,1.8 Z"/><ellipse class="vk-garland-bulb-shine" cx="-0.9" cy="4.6" rx="0.9" ry="1.8" transform="rotate(-14 -0.9 4.6)"/></g></g>
+                    <g transform="translate(1170,7) rotate(-6)"><g class="vk-garland-bulb is-purple" style="--twinkle-delay: 0.35s;"><rect class="vk-garland-cap" x="-1.7" y="-0.6" width="3.4" height="2.6" rx="0.8"/><path class="vk-garland-bulb-body" d="M -1.5,1.8 C -3.6,2.8 -3.8,6.6 -2.2,8.8 C -1.2,10.1 1.2,10.1 2.2,8.8 C 3.8,6.6 3.6,2.8 1.5,1.8 Z"/><ellipse class="vk-garland-bulb-shine" cx="-0.9" cy="4.6" rx="0.9" ry="1.8" transform="rotate(-14 -0.9 4.6)"/></g></g>
+                </svg>
+            </div>
             <div class="vk-header-content">
                 <div class="header-left">
                     <a href="music.html#home" class="vk-header-logo" title="Главная музыки">
@@ -15981,6 +16223,12 @@
                             blur: typeof wpCloud.blur === "number" ? wpCloud.blur : 0
                         };
                         try { localStorage.setItem("music_wallpaper_settings", JSON.stringify(window.musicWallpaperState)); } catch (e) { }
+                        if (Array.isArray(userSnap.data().music_wallpaper_history)) {
+                            window.musicWallpaperHistory = userSnap.data().music_wallpaper_history
+                                .filter(u => typeof u === "string" && u.trim() !== "")
+                                .slice(0, 20);
+                            try { localStorage.setItem("music_custom_wallpaper_history_v1", JSON.stringify(window.musicWallpaperHistory)); } catch (e) { }
+                        }
                         if (typeof window.applyMusicWallpaper === "function") window.applyMusicWallpaper();
                     } else if (window.musicWallpaperState && window.musicWallpaperState.useTodoWallpaper && typeof window.applyMusicWallpaper === "function") {
                         window.applyMusicWallpaper();
@@ -20843,6 +21091,16 @@
                                 <span class="music-switch-slider"></span>
                             </label>
                         </div>
+                        <div class="settings-field" style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid var(--border);">
+                            <div class="settings-field-info">
+                                <label style="display: block; font-weight: 600; font-size: 0.95rem; color: var(--text); margin-bottom: 3px;">Новогодний режим</label>
+                                <span style="font-size: 0.82rem; color: var(--text-secondary);">Праздничная гирлянда в верхней панели</span>
+                            </div>
+                            <label class="music-switch">
+                                <input type="checkbox" id="musicPrefNewYearMode" onchange="toggleMusicNewYearMode(this.checked)">
+                                <span class="music-switch-slider"></span>
+                            </label>
+                        </div>
                     </div>
                 </div>
 
@@ -20886,6 +21144,11 @@
                                 </svg>
                                 <span id="btnChangeMusicWallpaperText">Сменить обои стола</span>
                             </button>
+                        </div>
+
+                        <div class="music-wp-history-section" id="musicWallpaperHistorySection" style="display: none;">
+                            <div class="music-wp-history-title">История фонов</div>
+                            <div class="music-wp-history-grid" id="musicWallpaperHistoryGrid"></div>
                         </div>
 
                         <div class="music-wp-slider-group">
@@ -21118,6 +21381,8 @@
                 }
                 const designToggle = document.getElementById("musicPrefFloatingDesign");
                 if (designToggle) designToggle.checked = localStorage.getItem("music_floating_design") === "1";
+                const newYearToggle = document.getElementById("musicPrefNewYearMode");
+                if (newYearToggle) newYearToggle.checked = localStorage.getItem("music_pref_new_year_mode") === "true";
                 if (modal) modal.style.display = "flex";
             };
 
@@ -21162,6 +21427,109 @@
 
             window.musicWallpaperState = loadMusicWallpaperState();
 
+            const MUSIC_WP_HISTORY_KEY = "music_custom_wallpaper_history_v1";
+            const MAX_MUSIC_WP_HISTORY = 20;
+
+            function loadMusicWallpaperHistory() {
+                try {
+                    const raw = localStorage.getItem(MUSIC_WP_HISTORY_KEY);
+                    if (raw !== null) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed)) {
+                            return parsed.filter(u => typeof u === "string" && u.trim() !== "").slice(0, MAX_MUSIC_WP_HISTORY);
+                        }
+                    }
+                } catch (e) { }
+                const initial = [];
+                if (window.musicWallpaperState && window.musicWallpaperState.url) {
+                    initial.push(window.musicWallpaperState.url);
+                }
+                if (DEFAULT_MUSIC_WP_URL && !initial.includes(DEFAULT_MUSIC_WP_URL)) {
+                    initial.push(DEFAULT_MUSIC_WP_URL);
+                }
+                return initial;
+            }
+
+            window.musicWallpaperHistory = loadMusicWallpaperHistory();
+
+            function saveMusicWallpaperHistory() {
+                try {
+                    localStorage.setItem(MUSIC_WP_HISTORY_KEY, JSON.stringify(window.musicWallpaperHistory));
+                } catch (e) {
+                    try {
+                        window.musicWallpaperHistory = window.musicWallpaperHistory.slice(0, Math.max(1, Math.floor(window.musicWallpaperHistory.length / 2)));
+                        localStorage.setItem(MUSIC_WP_HISTORY_KEY, JSON.stringify(window.musicWallpaperHistory));
+                    } catch (err) {
+                        console.warn("Не удалось сохранить историю обоев музыки:", err);
+                    }
+                }
+            }
+
+            function addMusicWallpaperToHistory(url) {
+                if (!url || typeof url !== "string") return;
+                const cleanUrl = url.trim();
+                if (!cleanUrl) return;
+                window.musicWallpaperHistory = [cleanUrl, ...window.musicWallpaperHistory.filter(item => item !== cleanUrl)].slice(0, MAX_MUSIC_WP_HISTORY);
+                saveMusicWallpaperHistory();
+            }
+
+            function removeMusicWallpaperFromHistory(url) {
+                window.musicWallpaperHistory = window.musicWallpaperHistory.filter(item => item !== url);
+                saveMusicWallpaperHistory();
+                window.saveMusicWallpaperToCloud();
+                renderMusicWallpaperHistory();
+            }
+
+            function selectMusicWallpaperFromHistory(url) {
+                if (!url) return;
+                window.musicWallpaperState.url = url;
+                window.musicWallpaperState.enabled = true;
+                persistMusicWallpaperLocal();
+                window.applyMusicWallpaper();
+                window.saveMusicWallpaperToCloud();
+            }
+
+            function renderMusicWallpaperHistory() {
+                const section = document.getElementById("musicWallpaperHistorySection");
+                const grid = document.getElementById("musicWallpaperHistoryGrid");
+                if (!section || !grid) return;
+
+                if (!window.musicWallpaperHistory || window.musicWallpaperHistory.length === 0) {
+                    section.style.display = "none";
+                    grid.innerHTML = "";
+                    return;
+                }
+
+                section.style.display = "block";
+                grid.innerHTML = "";
+
+                const activeUrl = window.musicWallpaperState ? window.musicWallpaperState.url : "";
+                window.musicWallpaperHistory.forEach((url) => {
+                    const item = document.createElement("div");
+                    item.className = "music-wp-history-item" + (activeUrl === url ? " active" : "");
+                    item.style.backgroundImage = `url('${url.replace(/'/g, "\\'")}')`;
+                    item.title = "Выбрать этот фон";
+
+                    item.addEventListener("click", () => {
+                        selectMusicWallpaperFromHistory(url);
+                    });
+
+                    const delBtn = document.createElement("button");
+                    delBtn.type = "button";
+                    delBtn.className = "music-wp-history-delete-btn";
+                    delBtn.title = "Удалить из истории";
+                    delBtn.setAttribute("aria-label", "Удалить из истории");
+                    delBtn.innerHTML = "&times;";
+                    delBtn.addEventListener("click", (e) => {
+                        e.stopPropagation();
+                        removeMusicWallpaperFromHistory(url);
+                    });
+
+                    item.appendChild(delBtn);
+                    grid.appendChild(item);
+                });
+            }
+
             function persistMusicWallpaperLocal() {
                 try {
                     localStorage.setItem("music_wallpaper_settings", JSON.stringify(window.musicWallpaperState));
@@ -21172,7 +21540,10 @@
                 const uid = window.currentUser ? window.currentUser.uid : null;
                 if (uid && window.db && window.doc && window.setDoc) {
                     const userRef = window.doc(window.db, "users", uid);
-                    window.setDoc(userRef, { music_wallpaper_settings: window.musicWallpaperState }, { merge: true })
+                    window.setDoc(userRef, {
+                        music_wallpaper_settings: window.musicWallpaperState,
+                        music_wallpaper_history: window.musicWallpaperHistory || []
+                    }, { merge: true })
                         .catch(err => console.error("Error saving music_wallpaper_settings:", err));
                 }
             };
@@ -21215,6 +21586,7 @@
                 if (sliderBlur) sliderBlur.value = eff.blur;
                 if (labelDim) labelDim.textContent = eff.dim + "%";
                 if (labelBlur) labelBlur.textContent = eff.blur + "%";
+                renderMusicWallpaperHistory();
             };
 
             window.onMusicUseTodoWallpaperToggle = function (checked) {
@@ -21292,6 +21664,7 @@
                     }
                     window.musicWallpaperState.url = finalUrl;
                     window.musicWallpaperState.enabled = true;
+                    addMusicWallpaperToHistory(finalUrl);
                     persistMusicWallpaperLocal();
                     window.applyMusicWallpaper();
                     window.saveMusicWallpaperToCloud();
@@ -21337,6 +21710,7 @@
                 if (!val) return;
                 window.musicWallpaperState.url = val;
                 window.musicWallpaperState.enabled = true;
+                addMusicWallpaperToHistory(val);
                 persistMusicWallpaperLocal();
                 window.applyMusicWallpaper();
                 window.saveMusicWallpaperToCloud();
@@ -21417,6 +21791,29 @@
                 const expMenuToggle = document.getElementById("musicPrefExpMenu");
                 if (expMenuToggle) expMenuToggle.checked = expMenuEnabled;
                 window.applyMusicHeaderStyle(localStorage.getItem("music_header_style") || "floating");
+                window.applyMusicNewYearMode(localStorage.getItem("music_pref_new_year_mode") === "true");
+            };
+
+            window.applyMusicNewYearMode = function (enabled) {
+                const isEnabled = !!enabled;
+                document.documentElement.classList.toggle("music-new-year-mode", isEnabled);
+                if (document.body) {
+                    document.body.classList.toggle("music-new-year-mode", isEnabled);
+                }
+                const newYearToggle = document.getElementById("musicPrefNewYearMode");
+                if (newYearToggle) newYearToggle.checked = isEnabled;
+            };
+
+            window.toggleMusicNewYearMode = function (enabled) {
+                const isEnabled = !!enabled;
+                try { localStorage.setItem("music_pref_new_year_mode", isEnabled ? "true" : "false"); } catch (e) { }
+                window.applyMusicNewYearMode(isEnabled);
+                const uid = window.currentUser ? window.currentUser.uid : null;
+                if (uid && window.db && window.doc && window.setDoc) {
+                    const userRef = window.doc(window.db, "users", uid);
+                    window.setDoc(userRef, { music_pref_new_year_mode: isEnabled }, { merge: true })
+                        .catch(err => console.error("Error saving music_pref_new_year_mode:", err));
+                }
             };
 
             window.applyMusicExpMenu = function (enabled) {

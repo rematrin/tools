@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tools-pwa-v126';
+const CACHE_NAME = 'tools-pwa-v135';
 const DYNAMIC_CACHE = 'tools-dynamic-image-cache-v1';
 const ASSETS = [
     './fx_converter.html',
@@ -7,6 +7,8 @@ const ASSETS = [
     './todo.html',
     './todo.js',
     './todo.css',
+    './img/cat.webp',
+    './img/planner.webp',
     './todo_manifest.json',
     './shopping.html',
     './shopping.js',

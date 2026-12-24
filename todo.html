@@ -204,6 +204,14 @@
                     document.documentElement.classList.add('header-attached');
                     if (document.body) document.body.classList.add('header-attached');
                 }
+                if (localStorage.getItem('todo_pref_decor_illustrations') === 'true') {
+                    document.documentElement.classList.add('decor-illustrations-enabled');
+                    if (document.body) document.body.classList.add('decor-illustrations-enabled');
+                }
+                if (localStorage.getItem('todo_pref_progress_gradient') === 'true') {
+                    document.documentElement.classList.add('progress-gradient-enabled');
+                    if (document.body) document.body.classList.add('progress-gradient-enabled');
+                }
                 var earlyHash = (window.location.hash || '').replace('#', '');
                 if (earlyHash === 'calendar') {
                     document.documentElement.classList.add('route-calendar');
@@ -544,6 +552,9 @@
                     </div>
                     <div class="projects-list-wrapper">
                         <div class="projects-list" id="projectsList"></div>
+                    </div>
+                    <div class="sidebar-decor-illustration" id="sidebarCatDecor" aria-hidden="true">
+                        <img src="img/cat.webp" alt="" loading="lazy" decoding="async">
                     </div>
                 </div> <!-- /.sidebar-projects-card -->
 
@@ -1237,6 +1248,10 @@
                     <div class="completed-tasks-container" id="completedTasksContainer"></div>
                 </div>
 
+                <div class="main-decor-illustration" id="mainPlannerDecor" aria-hidden="true">
+                    <img src="img/planner.webp" alt="" loading="lazy" decoding="async">
+                </div>
+
                 </div> <!-- /.todo-main-scroll-body -->
 
                 <!-- Блок Календаря -->
@@ -1539,6 +1554,35 @@
                             </select>
                         </div>
                         <div class="settings-field"
+                            style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-top: 1px solid var(--border);">
+                            <div class="settings-field-info">
+                                <label
+                                    style="display: block; font-weight: 600; font-size: 0.95rem; color: var(--text); margin-bottom: 2px;">Иллюстрации
+                                    в пустых областях</label>
+                                <span style="font-size: 0.82rem; color: var(--text-secondary);">Показывать картинки
+                                    внизу списка проектов и задач на ПК, когда есть свободное место</span>
+                            </div>
+                            <label class="switch-container">
+                                <input type="checkbox" id="prefDecorIllustrations">
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+                        <div class="settings-field"
+                            style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-top: 1px solid var(--border);">
+                            <div class="settings-field-info">
+                                <label
+                                    style="display: block; font-weight: 600; font-size: 0.95rem; color: var(--text); margin-bottom: 2px;">Градиент
+                                    плашки прогресса <span
+                                        style="font-size: 0.72rem; font-weight: 600; color: #4b84d1; background: rgba(75, 132, 209, 0.12); padding: 1px 6px; border-radius: 8px; margin-left: 6px; vertical-align: middle;">Эксперимент</span></label>
+                                <span style="font-size: 0.82rem; color: var(--text-secondary);">Цветной градиент и
+                                    фиолетовый индикатор для виджета прогресса на вкладке «Сегодня»</span>
+                            </div>
+                            <label class="switch-container">
+                                <input type="checkbox" id="prefProgressGradient">
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+                        <div class="settings-field"
                             style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-top: 1px solid var(--border); position: relative;">
                             <div class="settings-field-info">
                                 <label
@@ -1648,6 +1692,11 @@
                                 </svg>
                                 Сменить обои стола
                             </button>
+                        </div>
+
+                        <div class="wp-history-section" id="todoWallpaperHistorySection" style="display: none;">
+                            <div class="wp-history-title">История фонов</div>
+                            <div class="wp-history-grid" id="todoWallpaperHistoryGrid"></div>
                         </div>
 
                         <div class="slider-group">

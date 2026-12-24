@@ -583,13 +583,13 @@ body.dark .project-header-more-btn {
     justify-content: center;
     min-height: 34px;
     cursor: pointer;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    box-shadow: none;
     transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
 
 body.dark .add-task-form {
     background-color: rgba(255, 255, 255, 0.05);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+    box-shadow: none;
 }
 
 
@@ -5386,6 +5386,83 @@ body.dark .progress-bg-circle {
     font-size: 0.9rem;
     font-weight: 500;
     color: var(--text);
+}
+
+/* Экспериментальный градиент и цвета для плашки прогресса на вкладке «Сегодня» */
+html.progress-gradient-enabled .today-progress-widget,
+body.progress-gradient-enabled .today-progress-widget {
+    background: linear-gradient(90deg, #f3d7ff 0%, #f8d8f2 45%, #fde0d2 80%, #fee7cf 100%) !important;
+    border: 1px solid rgba(139, 92, 246, 0.14) !important;
+    box-shadow: none !important;
+}
+
+html.progress-gradient-enabled .progress-circle-container,
+body.progress-gradient-enabled .progress-circle-container {
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+html.progress-gradient-enabled .progress-bg-circle,
+body.progress-gradient-enabled .progress-bg-circle {
+    fill: #ffffff !important;
+    stroke: #d7a6f7 !important;
+    stroke-width: 3.6;
+}
+
+html.progress-gradient-enabled .progress-fill-circle,
+body.progress-gradient-enabled .progress-fill-circle {
+    stroke: url(#todayProgressGrad) !important;
+    stroke-width: 3.6;
+}
+
+html.progress-gradient-enabled .progress-text-center,
+body.progress-gradient-enabled .progress-text-center {
+    color: #111827 !important;
+    font-weight: 800;
+}
+
+html.progress-gradient-enabled .progress-title,
+body.progress-gradient-enabled .progress-title {
+    color: #111827 !important;
+    font-weight: 700;
+}
+
+html.progress-gradient-enabled .progress-subtitle,
+body.progress-gradient-enabled .progress-subtitle {
+    color: #4b5563 !important;
+}
+
+html.progress-gradient-enabled .progress-motivation,
+body.progress-gradient-enabled .progress-motivation {
+    color: #111827 !important;
+    font-weight: 700;
+}
+
+html.dark.progress-gradient-enabled .today-progress-widget,
+body.dark.progress-gradient-enabled .today-progress-widget {
+    background: linear-gradient(90deg, rgba(168, 85, 247, 0.24) 0%, rgba(217, 70, 239, 0.16) 45%, rgba(251, 146, 60, 0.2) 100%) !important;
+    border: 1px solid rgba(216, 180, 254, 0.22) !important;
+    box-shadow: none !important;
+}
+
+html.dark.progress-gradient-enabled .progress-bg-circle,
+body.dark.progress-gradient-enabled .progress-bg-circle {
+    fill: rgba(24, 24, 30, 0.85) !important;
+    stroke: rgba(216, 180, 254, 0.25) !important;
+}
+
+html.dark.progress-gradient-enabled .progress-text-center,
+body.dark.progress-gradient-enabled .progress-text-center,
+html.dark.progress-gradient-enabled .progress-title,
+body.dark.progress-gradient-enabled .progress-title,
+html.dark.progress-gradient-enabled .progress-motivation,
+body.dark.progress-gradient-enabled .progress-motivation {
+    color: #f9fafb !important;
+}
+
+html.dark.progress-gradient-enabled .progress-subtitle,
+body.dark.progress-gradient-enabled .progress-subtitle {
+    color: rgba(243, 244, 246, 0.72) !important;
 }
 
 @media (max-width: 480px) {
@@ -12098,6 +12175,89 @@ body.today-calendar-mode #todayCalendarViewContainer .cal-timeline-container {
     transform: scale(0.96);
 }
 
+.wp-history-section {
+    margin-bottom: 16px;
+}
+
+.wp-history-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    opacity: 0.6;
+    margin-bottom: 8px;
+}
+
+.wp-history-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.wp-history-item {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+    background-color: var(--hover-bg);
+    background-size: cover;
+    background-position: center;
+    border: 2px solid transparent;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    box-sizing: border-box;
+}
+
+.wp-history-item:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.14);
+}
+
+.wp-history-item.active {
+    border-color: var(--accent, #4b84d1);
+    box-shadow: 0 0 0 2px rgba(75, 132, 209, 0.25);
+}
+
+.wp-history-delete-btn {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(0, 0, 0, 0.68);
+    color: #ffffff;
+    font-size: 14px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+    padding: 0;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+.wp-history-item:hover .wp-history-delete-btn,
+.wp-history-delete-btn:focus-visible {
+    opacity: 1;
+}
+
+.wp-history-delete-btn:hover {
+    background: #ef4444;
+    transform: scale(1.08);
+}
+
+@media (hover: none) {
+    .wp-history-delete-btn {
+        opacity: 0.9;
+    }
+}
+
 .slider-group {
     display: flex;
     flex-direction: column;
@@ -14602,4 +14762,61 @@ body.not-authenticated .todo-main-layout {
     html.route-calendar .todo-main-scroll-body {
         display: none !important;
     }
+}
+
+/* Декоративные иллюстрации в пустых областях на ПК (включаются в настройках) */
+.sidebar-decor-illustration,
+.main-decor-illustration {
+    display: none !important;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+@media (min-width: 769px) {
+    html.decor-illustrations-enabled .sidebar-decor-illustration.is-visible,
+    body.decor-illustrations-enabled .sidebar-decor-illustration.is-visible {
+        display: flex !important;
+        flex-shrink: 0 !important;
+        align-items: flex-end;
+        justify-content: center;
+        padding: 8px 4px 2px 4px;
+    }
+
+    .sidebar-decor-illustration img {
+        width: 224px;
+        max-width: 100%;
+        height: auto;
+        display: block;
+        object-fit: contain;
+    }
+
+    html.decor-illustrations-enabled .main-decor-illustration.is-visible,
+    body.decor-illustrations-enabled .main-decor-illustration.is-visible {
+        display: flex !important;
+        flex: 1 0 auto !important;
+        align-items: flex-end;
+        justify-content: center;
+        padding: 20px 16px 24px 16px;
+    }
+
+    .main-decor-illustration img {
+        width: 240px;
+        max-width: 100%;
+        height: auto;
+        display: block;
+        object-fit: contain;
+    }
+}
+
+.empty-state-planner-img {
+    width: 170px;
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto 14px auto;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
 }

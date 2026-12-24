@@ -2175,6 +2175,18 @@ function openSettingsModal() {
         prefThemeModeSelect.value = currentTheme;
     }
 
+    // Подставляем значение настройки декоративных иллюстраций
+    const prefDecorCheckbox = document.getElementById('prefDecorIllustrations');
+    if (prefDecorCheckbox) {
+        prefDecorCheckbox.checked = localStorage.getItem('todo_pref_decor_illustrations') === 'true';
+    }
+
+    // Подставляем значение настройки градиента плашки прогресса
+    const prefProgressGradCheckbox = document.getElementById('prefProgressGradient');
+    if (prefProgressGradCheckbox) {
+        prefProgressGradCheckbox.checked = localStorage.getItem('todo_pref_progress_gradient') === 'true';
+    }
+
     // Подставляем значение настройки вида шапки
     const currentHeaderStyle = localStorage.getItem('todo_pref_header_style') || 'floating';
     const prefHeaderStyleSelect = document.getElementById('prefHeaderStyle');
@@ -2348,19 +2360,165 @@ if (prefHeaderStyle) {
     });
 }
 
+// === ДЕКОРАТИВНЫЕ ИЛЛЮСТРАЦИИ В ПУСТЫХ ОБЛАСТЯХ (НА ПК) ===
+let decorIllustrationsRaf = null;
+
+function updateDecorIllustrations() {
+    const catEl = document.getElementById('sidebarCatDecor');
+    const plannerEl = document.getElementById('mainPlannerDecor');
+    const enabled = localStorage.getItem('todo_pref_decor_illustrations') === 'true';
+
+    if (!enabled || window.innerWidth < 769) {
+        if (catEl) catEl.classList.remove('is-visible');
+        if (plannerEl) plannerEl.classList.remove('is-visible');
+        return;
+    }
+
+    // 1. Кот внизу карточки «Проекты»
+    if (catEl) {
+        const projectsCard = document.querySelector('.sidebar-projects-card');
+        const titleEl = projectsCard ? projectsCard.querySelector('.sidebar-section-title') : null;
+        const projectsListEl = document.getElementById('projectsList');
+        if (projectsCard && projectsListEl && projectsCard.clientHeight > 0) {
+            const cardStyle = getComputedStyle(projectsCard);
+            const padY = (parseFloat(cardStyle.paddingTop) || 0) + (parseFloat(cardStyle.paddingBottom) || 0);
+            const titleH = titleEl ? titleEl.offsetHeight : 0;
+            const listH = projectsListEl.offsetHeight;
+            const freeH = projectsCard.clientHeight - padY - titleH - listH;
+            catEl.classList.toggle('is-visible', freeH >= 140);
+        } else {
+            catEl.classList.remove('is-visible');
+        }
+    }
+
+    // 2. Планнер внизу правого блока задач
+    if (plannerEl) {
+        const scrollBody = document.getElementById('todoMainScrollBody');
+        const route = typeof currentRoute !== 'undefined' ? currentRoute : '';
+        const isSpecialRoute = (
+            route === 'calendar' ||
+            route === 'pomodoro' ||
+            route === 'habit' ||
+            route === 'trash' ||
+            document.body.classList.contains('route-calendar') ||
+            document.body.classList.contains('not-authenticated')
+        );
+
+        if (!scrollBody || isSpecialRoute || scrollBody.clientHeight <= 0) {
+            plannerEl.classList.remove('is-visible');
+        } else {
+            let contentH = 0;
+            let hasVisibleEmptyState = false;
+            for (const child of scrollBody.children) {
+                if (child === plannerEl) continue;
+                const cs = getComputedStyle(child);
+                if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+                if (child.classList.contains('empty-state') || child.querySelector('.empty-state')) {
+                    const emptyEl = child.classList.contains('empty-state') ? child : child.querySelector('.empty-state');
+                    if (emptyEl && getComputedStyle(emptyEl).display !== 'none') {
+                        hasVisibleEmptyState = true;
+                    }
+                }
+                contentH += child.offsetHeight + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
+            }
+            const bodyStyle = getComputedStyle(scrollBody);
+            const padBottom = parseFloat(bodyStyle.paddingBottom) || 0;
+            const freeH = scrollBody.clientHeight - padBottom - contentH;
+            plannerEl.classList.toggle('is-visible', !hasVisibleEmptyState && freeH >= 204);
+        }
+    }
+}
+
+function scheduleUpdateDecorIllustrations() {
+    if (decorIllustrationsRaf) cancelAnimationFrame(decorIllustrationsRaf);
+    decorIllustrationsRaf = requestAnimationFrame(() => {
+        decorIllustrationsRaf = null;
+        updateDecorIllustrations();
+    });
+}
+
+function applyDecorIllustrationsPreference(enabled) {
+    const isEnabled = !!enabled;
+    document.documentElement.classList.toggle('decor-illustrations-enabled', isEnabled);
+    if (document.body) {
+        document.body.classList.toggle('decor-illustrations-enabled', isEnabled);
+    }
+    scheduleUpdateDecorIllustrations();
+}
+
+applyDecorIllustrationsPreference(localStorage.getItem('todo_pref_decor_illustrations') === 'true');
+
+const prefDecorIllustrations = document.getElementById('prefDecorIllustrations');
+if (prefDecorIllustrations) {
+    prefDecorIllustrations.addEventListener('change', (e) => {
+        const enabled = !!e.target.checked;
+        localStorage.setItem('todo_pref_decor_illustrations', enabled ? 'true' : 'false');
+        applyDecorIllustrationsPreference(enabled);
+    });
+}
+
+function applyProgressGradientPreference(enabled) {
+    const isEnabled = !!enabled;
+    document.documentElement.classList.toggle('progress-gradient-enabled', isEnabled);
+    if (document.body) {
+        document.body.classList.toggle('progress-gradient-enabled', isEnabled);
+    }
+}
+
+applyProgressGradientPreference(localStorage.getItem('todo_pref_progress_gradient') === 'true');
+
+const prefProgressGradient = document.getElementById('prefProgressGradient');
+if (prefProgressGradient) {
+    prefProgressGradient.addEventListener('change', (e) => {
+        const enabled = !!e.target.checked;
+        localStorage.setItem('todo_pref_progress_gradient', enabled ? 'true' : 'false');
+        applyProgressGradientPreference(enabled);
+    });
+}
+
+window.addEventListener('resize', scheduleUpdateDecorIllustrations, { passive: true });
+window.addEventListener('hashchange', scheduleUpdateDecorIllustrations);
+
+(function initDecorIllustrationObservers() {
+    const projectsCard = document.querySelector('.sidebar-projects-card');
+    const projectsListEl = document.getElementById('projectsList');
+    const scrollBody = document.getElementById('todoMainScrollBody');
+    const catEl = document.getElementById('sidebarCatDecor');
+    const plannerEl = document.getElementById('mainPlannerDecor');
+
+    if (typeof ResizeObserver === 'function') {
+        const ro = new ResizeObserver(scheduleUpdateDecorIllustrations);
+        if (projectsCard) ro.observe(projectsCard);
+        if (projectsListEl) ro.observe(projectsListEl);
+        if (scrollBody) ro.observe(scrollBody);
+    }
+
+    if (typeof MutationObserver === 'function') {
+        const mo = new MutationObserver((mutations) => {
+            const relevant = mutations.some(m => m.target !== catEl && m.target !== plannerEl);
+            if (relevant) scheduleUpdateDecorIllustrations();
+        });
+        if (projectsListEl) mo.observe(projectsListEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+        if (scrollBody) mo.observe(scrollBody, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+    }
+})();
+
 // === МЕНЕДЖЕР СОБСТВЕННЫХ ОБОЕВ ДЛЯ TODO (КАК В HOME.HTML) ===
 class TodoWallpaperManager {
     constructor() {
         this.STORAGE_KEY = 'todo_custom_wallpaper_settings_v1';
+        this.HISTORY_KEY = 'todo_custom_wallpaper_history_v1';
         this.PREF_KEY = 'todo_pref_custom_background';
         this.MOBILE_PREF_KEY = 'todo_pref_custom_background_mobile';
         this.DEFAULT_MOBILE_URL = 'https://i.ibb.co/Ps0ntx5Y/9d792efca2c0.png';
+        this.MAX_HISTORY_ITEMS = 20;
         this.defaultSettings = {
             url: 'https://i.ibb.co/qFV3RdfY/29e2c667e908.png',
             blur: 0,
             dim: 30
         };
         this.settings = this.loadSettings();
+        this.history = this.loadHistory();
         this.isEnabled = this.loadEnabled();
         this.isMobileEnabled = this.loadMobileEnabled();
         this.applySettings();
@@ -2374,6 +2532,102 @@ class TodoWallpaperManager {
         } catch (e) {
             return { ...this.defaultSettings };
         }
+    }
+
+    loadHistory() {
+        try {
+            const raw = localStorage.getItem(this.HISTORY_KEY);
+            if (raw !== null) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) {
+                    return parsed.filter(u => typeof u === 'string' && u.trim() !== '').slice(0, this.MAX_HISTORY_ITEMS);
+                }
+            }
+        } catch (e) { }
+        const initial = [];
+        if (this.settings && this.settings.url) initial.push(this.settings.url);
+        if (this.defaultSettings.url && !initial.includes(this.defaultSettings.url)) {
+            initial.push(this.defaultSettings.url);
+        }
+        return initial;
+    }
+
+    saveHistory() {
+        try {
+            localStorage.setItem(this.HISTORY_KEY, JSON.stringify(this.history));
+        } catch (e) {
+            // Если localStorage переполнен (например, из-за data:image), оставляем более свежие элементы
+            try {
+                this.history = this.history.slice(0, Math.max(1, Math.floor(this.history.length / 2)));
+                localStorage.setItem(this.HISTORY_KEY, JSON.stringify(this.history));
+            } catch (err) {
+                console.warn('Не удалось сохранить историю обоев:', err);
+            }
+        }
+    }
+
+    addToHistory(url) {
+        if (!url || typeof url !== 'string') return;
+        const cleanUrl = url.trim();
+        if (!cleanUrl) return;
+        this.history = [cleanUrl, ...this.history.filter(item => item !== cleanUrl)].slice(0, this.MAX_HISTORY_ITEMS);
+        this.saveHistory();
+    }
+
+    removeFromHistory(url) {
+        this.history = this.history.filter(item => item !== url);
+        this.saveHistory();
+        this.saveToCloud();
+        this.renderHistory();
+    }
+
+    selectFromHistory(url) {
+        if (!url) return;
+        this.settings.url = url;
+        this.applySettings();
+        this.saveSettings();
+        this.saveToCloud();
+        this.refreshUI();
+    }
+
+    renderHistory() {
+        const section = document.getElementById('todoWallpaperHistorySection');
+        const grid = document.getElementById('todoWallpaperHistoryGrid');
+        if (!section || !grid) return;
+
+        if (!this.history || this.history.length === 0) {
+            section.style.display = 'none';
+            grid.innerHTML = '';
+            return;
+        }
+
+        section.style.display = 'block';
+        grid.innerHTML = '';
+
+        this.history.forEach((url) => {
+            const item = document.createElement('div');
+            item.className = 'wp-history-item' + (this.settings.url === url ? ' active' : '');
+            item.style.backgroundImage = `url('${url.replace(/'/g, "\\'")}')`;
+            item.title = 'Выбрать этот фон';
+
+            item.addEventListener('click', () => {
+                this.selectFromHistory(url);
+            });
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'wp-history-delete-btn';
+            delBtn.title = 'Удалить из истории';
+            delBtn.setAttribute('aria-label', 'Удалить из истории');
+            delBtn.innerHTML = '&times;';
+            delBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.removeFromHistory(url);
+            });
+
+            item.appendChild(delBtn);
+            grid.appendChild(item);
+        });
     }
 
     loadEnabled() {
@@ -2401,8 +2655,10 @@ class TodoWallpaperManager {
 
     saveToCloud() {
         if (typeof currentUid !== 'undefined' && currentUid) {
+            const cloudHistory = (this.history || []).filter(u => typeof u === 'string' && !u.startsWith('data:'));
             setDoc(doc(db, "users", currentUid), {
                 todoWallpaper: this.settings,
+                todoWallpaperHistory: cloudHistory,
                 todoCustomBackground: this.isEnabled,
                 todoCustomBackgroundMobile: this.isMobileEnabled
             }, { merge: true }).catch((err) => {
@@ -2417,6 +2673,16 @@ class TodoWallpaperManager {
         if (userData.todoWallpaper) {
             this.settings = { ...this.defaultSettings, ...userData.todoWallpaper };
             this.saveSettings();
+            changed = true;
+        }
+        if (Array.isArray(userData.todoWallpaperHistory)) {
+            this.history = userData.todoWallpaperHistory
+                .filter(u => typeof u === 'string' && u.trim() !== '')
+                .slice(0, this.MAX_HISTORY_ITEMS);
+            this.saveHistory();
+            changed = true;
+        } else if (this.settings.url && !this.history.includes(this.settings.url)) {
+            this.addToHistory(this.settings.url);
             changed = true;
         }
         if (userData.todoCustomBackground !== undefined) {
@@ -2505,6 +2771,7 @@ class TodoWallpaperManager {
         if (sliderBlur) sliderBlur.value = this.settings.blur;
         if (labelDim) labelDim.innerText = `${this.settings.dim}%`;
         if (labelBlur) labelBlur.innerText = `${this.settings.blur}%`;
+        this.renderHistory();
     }
 
     initUI() {
@@ -2687,7 +2954,9 @@ class TodoWallpaperManager {
             // Сохранение по ссылке
             btnSaveUrl.onclick = () => {
                 if (urlInput.value && urlInput.value.trim() !== '') {
-                    this.settings.url = urlInput.value.trim();
+                    const newUrl = urlInput.value.trim();
+                    this.settings.url = newUrl;
+                    this.addToHistory(newUrl);
                     this.applySettings();
                     this.saveSettings();
                     this.saveToCloud();
@@ -2699,6 +2968,7 @@ class TodoWallpaperManager {
             // Сброс к дефолту
             btnReset.onclick = () => {
                 this.settings.url = this.defaultSettings.url;
+                this.addToHistory(this.settings.url);
                 this.applySettings();
                 this.saveSettings();
                 this.saveToCloud();
@@ -2764,6 +3034,7 @@ class TodoWallpaperManager {
                             console.warn("Локальное сохранение обоев (ImgBB недоступен):", uploadErr);
                         }
                         this.settings.url = finalUrl;
+                        this.addToHistory(finalUrl);
                         this.applySettings();
                         this.saveSettings();
                         this.saveToCloud();
@@ -6253,9 +6524,7 @@ function getEmptyStateHtml() {
     }
     return `
         <div class="empty-state">
-            <svg width="48" height="48" viewBox="0 0 640 640" fill="currentColor">
-                <path d="M155.8 96C123.9 96 96.9 119.4 92.4 150.9L64.6 345.2C64.2 348.2 64 351.2 64 354.3L64 480C64 515.3 92.7 544 128 544L512 544C547.3 544 576 515.3 576 480L576 354.3C576 351.3 575.8 348.2 575.4 345.2L547.6 150.9C543.1 119.4 516.1 96 484.2 96L155.8 96zM155.8 160L484.3 160L511.7 352L451.8 352C439.7 352 428.6 358.8 423.2 369.7L408.9 398.3C403.5 409.1 392.4 416 380.3 416L259.9 416C247.8 416 236.7 409.2 231.3 398.3L217 369.7C211.6 358.9 200.5 352 188.4 352L128.3 352L155.8 160z"/>
-            </svg>
+            <img src="img/planner.webp" alt="" class="empty-state-planner-img" loading="lazy" decoding="async">
             <h3 class="empty-title">Все дела сделаны!</h3>
             <p class="empty-text">Добавьте новую задачу выше, чтобы спланировать свой день.</p>
         </div>
@@ -6674,6 +6943,13 @@ function doRenderTasks() {
                         <div class="progress-left">
                             <div class="progress-circle-container">
                                 <svg class="progress-svg" viewBox="0 0 36 36">
+                                    <defs>
+                                        <linearGradient id="todayProgressGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                            <stop offset="0%" stop-color="#5b52f5" />
+                                            <stop offset="55%" stop-color="#7c3aed" />
+                                            <stop offset="100%" stop-color="#a855f7" />
+                                        </linearGradient>
+                                    </defs>
                                     <path class="progress-bg-circle" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" />
                                     <path class="progress-fill-circle" id="todayProgressFillCircle" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" />
                                 </svg>

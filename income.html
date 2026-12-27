@@ -1,0 +1,2397 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Доходы — Retools</title>
+    <link rel="icon" type="image/png" href="img/exchange.png">
+    <link rel="apple-touch-icon" href="img/exchange2.png">
+
+    <link rel="stylesheet" href="theme.css">
+    <link rel="stylesheet" href="sidebar.css">
+    <link rel="stylesheet" href="auth-widget.css">
+
+    <style>
+        :root {
+            --inc-accent: #4b84d1;
+            --inc-accent-soft: rgba(75, 132, 209, 0.14);
+            --inc-green: #16a34a;
+            --inc-green-soft: rgba(22, 163, 74, 0.12);
+            --inc-red: #dc2626;
+            --inc-red-soft: rgba(220, 38, 38, 0.12);
+            --inc-trend: #7e9ec9;
+            --inc-radius: 14px;
+        }
+
+        body.dark,
+        html.dark {
+            --inc-accent: #5b93e6;
+            --inc-accent-soft: rgba(91, 147, 230, 0.18);
+            --inc-green: #4ade80;
+            --inc-green-soft: rgba(74, 222, 128, 0.14);
+            --inc-red: #f87171;
+            --inc-red-soft: rgba(248, 113, 113, 0.14);
+            --inc-trend: #93b4e6;
+        }
+
+        body {
+            margin: 0;
+            padding-top: 66px;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .income-page {
+            max-width: 1060px;
+            margin: 0 auto;
+            padding: 18px 18px 48px;
+            box-sizing: border-box;
+        }
+
+        /* Верхняя панель */
+        .income-topbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .income-title-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .income-title {
+            margin: 0;
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--text);
+        }
+
+        .income-source-badge {
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: var(--inc-accent-soft);
+            color: var(--inc-accent);
+        }
+
+        .income-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .year-pills {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 3px;
+        }
+
+        .year-pill {
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 0.84rem;
+            font-weight: 600;
+            padding: 5px 11px;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .year-pill:hover {
+            color: var(--text);
+        }
+
+        .year-pill.active {
+            background: var(--inc-accent);
+            color: #fff;
+        }
+
+        .inc-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid var(--border);
+            background: var(--card-bg);
+            color: var(--text);
+            font-size: 0.86rem;
+            font-weight: 600;
+            padding: 7px 13px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+        }
+
+        .inc-btn:hover {
+            background: var(--hover-bg);
+        }
+
+        .inc-btn:active {
+            transform: scale(0.98);
+        }
+
+        .inc-btn-primary {
+            background: var(--inc-accent);
+            border-color: var(--inc-accent);
+            color: #fff;
+        }
+
+        .inc-btn-primary:hover {
+            background: var(--inc-accent);
+            opacity: 0.92;
+        }
+
+        /* Карточка */
+        .inc-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--inc-radius);
+            padding: 18px 20px;
+            margin-bottom: 16px;
+            box-sizing: border-box;
+        }
+
+        /* Панель подключения источника */
+        .source-panel {
+            display: none;
+        }
+
+        .source-panel.open {
+            display: block;
+        }
+
+        .source-tabs {
+            display: inline-flex;
+            gap: 4px;
+            background: var(--hover-bg);
+            border-radius: 10px;
+            padding: 4px;
+            margin-bottom: 14px;
+        }
+
+        .source-tab {
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 0.86rem;
+            font-weight: 600;
+            padding: 7px 14px;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .source-tab.active {
+            background: var(--card-bg);
+            color: var(--text);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .source-form-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .source-field {
+            flex: 1 1 260px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .source-field label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .source-input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 9px 12px;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            font-size: 0.9rem;
+            outline: none;
+        }
+
+        .source-input:focus {
+            border-color: var(--inc-accent);
+        }
+
+        .source-hint {
+            margin: 10px 0 0;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            line-height: 1.45;
+        }
+
+        .source-status {
+            margin-top: 10px;
+            font-size: 0.84rem;
+            font-weight: 500;
+            padding: 8px 12px;
+            border-radius: 9px;
+            display: none;
+        }
+
+        .source-status.info {
+            display: block;
+            background: var(--inc-accent-soft);
+            color: var(--inc-accent);
+        }
+
+        .source-status.error {
+            display: block;
+            background: var(--inc-red-soft);
+            color: var(--inc-red);
+        }
+
+        .source-status.success {
+            display: block;
+            background: var(--inc-green-soft);
+            color: var(--inc-green);
+        }
+
+        /* KPI карточки */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .kpi-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--inc-radius);
+            padding: 16px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .kpi-label {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        .kpi-value {
+            font-size: 1.42rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--text);
+            margin-top: 2px;
+        }
+
+        .kpi-sub {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        /* График */
+        .card-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .card-title {
+            margin: 0;
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .chart-legend {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .chart-legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 3px;
+            background: var(--inc-accent);
+        }
+
+        .legend-line {
+            width: 14px;
+            height: 0;
+            border-top: 2.5px solid var(--inc-trend);
+            border-radius: 2px;
+        }
+
+        .chart-trend-svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 3;
+            overflow: visible;
+        }
+
+        .chart-wrap {
+            position: relative;
+            width: 100%;
+            height: 270px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-canvas {
+            position: relative;
+            flex: 1;
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+            padding: 26px 4px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .chart-avg-line {
+            position: absolute;
+            left: 0;
+            right: 0;
+            border-top: 1.5px dashed var(--inc-amber);
+            pointer-events: none;
+            z-index: 2;
+            opacity: 0.85;
+        }
+
+        .chart-avg-tag {
+            position: absolute;
+            right: 4px;
+            top: -19px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--inc-amber);
+            background: var(--card-bg);
+            padding: 1px 6px;
+            border-radius: 5px;
+        }
+
+        .chart-col {
+            flex: 1;
+            min-width: 0;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .chart-bar-val {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+            transition: color 0.15s ease;
+        }
+
+        .chart-bar {
+            width: 100%;
+            max-width: 44px;
+            min-height: 4px;
+            border-radius: 8px 8px 3px 3px;
+            background: linear-gradient(180deg, var(--inc-accent) 0%, rgba(75, 132, 209, 0.72) 100%);
+            transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease, transform 0.15s ease;
+            position: relative;
+        }
+
+        .chart-col.is-empty .chart-bar {
+            background: var(--hover-bg);
+            min-height: 3px;
+        }
+
+        .chart-col.is-best .chart-bar {
+            background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+        }
+
+        .chart-col.is-worst .chart-bar {
+            background: linear-gradient(180deg, #f87171 0%, #dc2626 100%);
+        }
+
+        .chart-col.is-selected .chart-bar {
+            box-shadow: 0 0 0 2px var(--card-bg), 0 0 0 4px var(--inc-accent);
+        }
+
+        .chart-col:hover .chart-bar {
+            filter: brightness(1.06);
+        }
+
+        .chart-col:hover .chart-bar-val {
+            color: var(--text);
+        }
+
+        .chart-labels {
+            display: flex;
+            gap: 8px;
+            padding: 8px 4px 0;
+        }
+
+        .chart-label {
+            flex: 1;
+            text-align: center;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        .chart-label.is-selected {
+            color: var(--inc-accent);
+        }
+
+        .chart-tooltip {
+            position: fixed;
+            z-index: 9999;
+            pointer-events: none;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+            border-radius: 10px;
+            padding: 9px 12px;
+            font-size: 0.82rem;
+            display: none;
+            min-width: 150px;
+        }
+
+        /* Две колонки: Разбивка по клиентам и способам */
+        .breakdown-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .breakdown-list {
+            display: flex;
+            flex-direction: column;
+            gap: 11px;
+        }
+
+        .breakdown-row {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .breakdown-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 8px;
+            font-size: 0.86rem;
+        }
+
+        .breakdown-name {
+            font-weight: 600;
+            color: var(--text);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .breakdown-amount {
+            font-weight: 700;
+            color: var(--text);
+            white-space: nowrap;
+        }
+
+        .breakdown-pct {
+            font-weight: 500;
+            color: var(--text-secondary);
+            font-size: 0.78rem;
+            margin-left: 4px;
+        }
+
+        .breakdown-track {
+            height: 7px;
+            border-radius: 999px;
+            background: var(--hover-bg);
+            overflow: hidden;
+        }
+
+        .breakdown-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: var(--inc-accent);
+        }
+
+        /* Таблицы */
+        .inc-select {
+            background: var(--hover-bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .table-scroll {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .inc-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+        }
+
+        .inc-table th {
+            text-align: left;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: var(--text-secondary);
+            padding: 8px 10px 10px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        .inc-table td {
+            padding: 10px 10px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text);
+            vertical-align: middle;
+        }
+
+        .inc-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .inc-table tbody tr.clickable-row {
+            cursor: pointer;
+            transition: background 0.12s ease;
+        }
+
+        .inc-table tbody tr.clickable-row:hover {
+            background: var(--hover-bg);
+        }
+
+        .inc-table tbody tr.is-selected {
+            background: var(--inc-accent-soft);
+        }
+
+        .num-cell {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            font-weight: 700;
+        }
+
+        .delta-badge {
+            display: inline-block;
+            font-size: 0.76rem;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 6px;
+            white-space: nowrap;
+        }
+
+        .delta-up {
+            background: var(--inc-green-soft);
+            color: var(--inc-green);
+        }
+
+        .delta-down {
+            background: var(--inc-red-soft);
+            color: var(--inc-red);
+        }
+
+        .delta-flat {
+            background: var(--hover-bg);
+            color: var(--text-secondary);
+        }
+
+        .filter-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: var(--inc-accent-soft);
+            color: var(--inc-accent);
+            border: none;
+            cursor: pointer;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 42px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state h3 {
+            margin: 0 0 8px;
+            color: var(--text);
+            font-size: 1.1rem;
+        }
+
+        .empty-state p {
+            margin: 0 0 18px;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        /* Вкладки навигации: Обзор / Клиенты */
+        .page-tabs {
+            display: inline-flex;
+            gap: 4px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 4px;
+            margin-bottom: 16px;
+        }
+
+        .page-tab {
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 0.88rem;
+            font-weight: 600;
+            padding: 7px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .page-tab:hover {
+            color: var(--text);
+        }
+
+        .page-tab.active {
+            background: var(--inc-accent);
+            color: #fff;
+        }
+
+        .page-tab-count {
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 1px 6px;
+            border-radius: 999px;
+            background: rgba(128, 128, 128, 0.16);
+        }
+
+        .page-tab.active .page-tab-count {
+            background: rgba(255, 255, 255, 0.24);
+            color: #fff;
+        }
+
+        /* Кликабельная строка клиента в разбивке */
+        .breakdown-row.is-clickable {
+            cursor: pointer;
+            padding: 6px 8px;
+            margin: -6px -8px;
+            border-radius: 9px;
+            transition: background 0.15s ease;
+        }
+
+        .breakdown-row.is-clickable:hover {
+            background: var(--hover-bg);
+        }
+
+        /* Сетка клиентов */
+        .clients-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .client-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--inc-radius);
+            padding: 16px 18px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .client-card:hover {
+            border-color: var(--inc-accent);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+        }
+
+        .client-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .client-card-name {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text);
+            line-height: 1.3;
+        }
+
+        .client-card-sum {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: var(--inc-accent);
+            white-space: nowrap;
+        }
+
+        .client-card-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .client-detail-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .client-detail-title {
+            margin: 0;
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: var(--text);
+        }
+
+        @media (max-width: 820px) {
+            .clients-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Ссылки на фактуры и модальное окно предпросмотра */
+        .inc-doc-link {
+            color: var(--inc-accent);
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            border-bottom: 1px dashed transparent;
+            transition: border-color 0.15s ease, opacity 0.15s ease;
+        }
+
+        .inc-doc-link:hover {
+            border-bottom-color: var(--inc-accent);
+        }
+
+        .doc-modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 10000;
+            background: rgba(0, 0, 0, 0.62);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .doc-modal-overlay.open {
+            display: flex;
+        }
+
+        .doc-modal-card {
+            width: 100%;
+            max-width: 920px;
+            height: 86vh;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+        }
+
+        .doc-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .doc-modal-title {
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: var(--text);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .doc-modal-body {
+            flex: 1;
+            min-height: 0;
+            background: var(--bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: auto;
+        }
+
+        .doc-modal-body iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: #fff;
+        }
+
+        .doc-modal-body img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        @media (max-width: 820px) {
+            .kpi-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .breakdown-grid {
+                grid-template-columns: 1fr;
+            }
+            .chart-bar-val {
+                font-size: 0.62rem;
+            }
+        }
+
+        @media (max-width: 520px) {
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+            .income-page {
+                padding: 12px 12px 36px;
+            }
+            .chart-wrap {
+                height: 220px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <script src="theme-loader.js"></script>
+    <div id="header-container"><script>(function(){var h=localStorage.getItem('cached_header_html');if(h)document.getElementById('header-container').innerHTML=h;})();</script></div>
+
+    <main class="income-page">
+        <div class="income-topbar">
+            <div class="income-title-group">
+                <h1 class="income-title">Доходы</h1>
+                <span class="income-source-badge" id="sourceBadge">Не подключено</span>
+            </div>
+
+            <div class="income-actions">
+                <div class="year-pills" id="yearPills" style="display: none;"></div>
+                <button type="button" class="inc-btn" id="btnRefresh" title="Обновить данные">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                        <path d="M3 3v5h5"/>
+                        <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                        <path d="M16 16h5v5"/>
+                    </svg>
+                    <span>Обновить</span>
+                </button>
+                <button type="button" class="inc-btn" id="btnThemeToggle" title="Переключить тему" aria-label="Переключить тему">
+                    <svg id="iconSun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                        <circle cx="12" cy="12" r="4"/>
+                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+                    </svg>
+                    <svg id="iconMoon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                    </svg>
+                </button>
+                <button type="button" class="inc-btn" id="btnToggleSource">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                    </svg>
+                    <span>Источник</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Настройка источника данных -->
+        <section class="inc-card source-panel" id="sourcePanel">
+            <div class="source-tabs">
+                <button type="button" class="source-tab active" data-source="sheets">Google Таблица</button>
+                <button type="button" class="source-tab" data-source="notion">Notion</button>
+            </div>
+
+            <!-- Google Sheets -->
+            <div id="paneSheets">
+                <div class="source-form-row">
+                    <div class="source-field">
+                        <label for="inputSheetUrl">Ссылка на Google Таблицу</label>
+                        <input type="url" id="inputSheetUrl" class="source-input" placeholder="https://docs.google.com/spreadsheets/d/.../edit#gid=0">
+                    </div>
+                    <div class="source-field" style="flex: 0 0 110px;">
+                        <label for="inputCurrency">Валюта</label>
+                        <input type="text" id="inputCurrency" class="source-input" value="Kč" placeholder="Kč">
+                    </div>
+                    <button type="button" class="inc-btn inc-btn-primary" id="btnLoadSheets">Загрузить</button>
+                </div>
+                <p class="source-hint">
+                    Откройте доступ к таблице по ссылке («Все, у кого есть ссылка — Читатель»). Поддерживаются колонки <b>Datum platby</b>, <b>Částka v Kč</b>, <b>V cizí měně</b>, <b>Číslo faktury</b>, <b>Způsob platby</b>, <b>Odběratel</b>, <b>Poznámka</b> (а также аналоги на русском/английском). Итоговые строки вроде <i>Celkem:</i> пропускаются автоматически.
+                </p>
+            </div>
+
+            <!-- Notion -->
+            <div id="paneNotion" style="display: none;">
+                <div class="source-form-row">
+                    <div class="source-field">
+                        <label for="inputNotionToken">Notion Integration Token</label>
+                        <input type="password" id="inputNotionToken" class="source-input" placeholder="secret_... или ntn_...">
+                    </div>
+                    <div class="source-field">
+                        <label for="inputNotionDb">Ссылка или ID базы данных Notion</label>
+                        <input type="text" id="inputNotionDb" class="source-input" placeholder="https://www.notion.so/...">
+                    </div>
+                    <div class="source-field" style="flex: 0 0 110px;">
+                        <label for="inputNotionCurrency">Валюта</label>
+                        <input type="text" id="inputNotionCurrency" class="source-input" value="Kč" placeholder="Kč">
+                    </div>
+                    <button type="button" class="inc-btn inc-btn-primary" id="btnLoadNotion">Загрузить</button>
+                </div>
+                <p class="source-hint">
+                    Используется ваш существующий <code>notionProxy</code> в Firebase. Подключите интеграцию к базе данных в Notion (меню «•••» → Connections). Автоматически подхватываются поля даты, суммы, клиента, способа оплаты и примечания.
+                </p>
+            </div>
+
+            <div class="source-status" id="sourceStatus"></div>
+        </section>
+
+        <!-- Пустое состояние -->
+        <section class="inc-card empty-state" id="emptyState">
+            <h3>Подключите таблицу доходов</h3>
+            <p>Вставьте ссылку на Google Таблицу или базу данных Notion — данные сохранятся в ваш Firebase-аккаунт и сразу построят график и статистику по месяцам.</p>
+            <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
+                <button type="button" class="inc-btn inc-btn-primary" id="btnOpenSourceEmpty">Подключить источник</button>
+                <button type="button" class="inc-btn" id="btnLoadDemo">Посмотреть пример (как на скриншоте)</button>
+            </div>
+        </section>
+
+        <!-- Основной дашборд -->
+        <div id="dashboardContent" style="display: none;">
+            <!-- Вкладки: Обзор / Клиенты -->
+            <div class="page-tabs" id="pageTabs">
+                <button type="button" class="page-tab active" data-view="overview">Обзор</button>
+                <button type="button" class="page-tab" data-view="clients">
+                    <span>Клиенты</span>
+                    <span class="page-tab-count" id="clientsTabCount">0</span>
+                </button>
+            </div>
+
+            <!-- Вкладка: Обзор -->
+            <div id="viewOverview">
+            <!-- KPI -->
+            <section class="kpi-grid">
+                <div class="kpi-card">
+                    <span class="kpi-label">Общий доход</span>
+                    <span class="kpi-value" id="kpiTotal">—</span>
+                    <span class="kpi-sub" id="kpiTotalSub">0 платежей</span>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-label">Средний в месяц</span>
+                    <span class="kpi-value" id="kpiAvg">—</span>
+                    <span class="kpi-sub" id="kpiAvgSub">по активным месяцам</span>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-label">Лучший месяц</span>
+                    <span class="kpi-value" id="kpiBest">—</span>
+                    <span class="kpi-sub" id="kpiBestSub">—</span>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-label">Минимальный месяц</span>
+                    <span class="kpi-value" id="kpiWorst">—</span>
+                    <span class="kpi-sub" id="kpiWorstSub">—</span>
+                </div>
+            </section>
+
+            <!-- График по месяцам -->
+            <section class="inc-card">
+                <div class="card-header">
+                    <h2 class="card-title">Доход по месяцам</h2>
+                    <div class="chart-legend">
+                        <span class="chart-legend-item"><span class="legend-dot"></span> Доход</span>
+                        <span class="chart-legend-item"><span class="legend-dot" style="background:#16a34a;"></span> Рекорд</span>
+                        <span class="chart-legend-item"><span class="legend-dot" style="background:#dc2626;"></span> Минимум</span>
+                        <span class="chart-legend-item"><span class="legend-line"></span> Тренд</span>
+                    </div>
+                </div>
+                <div class="chart-wrap">
+                    <div class="chart-canvas" id="chartCanvas"></div>
+                    <div class="chart-labels" id="chartLabels"></div>
+                </div>
+            </section>
+
+            <!-- Разбивка по клиентам и способам оплаты -->
+            <section class="breakdown-grid">
+                <div class="inc-card" style="margin-bottom: 0;">
+                    <div class="card-header" style="margin-bottom: 12px;">
+                        <h2 class="card-title">По клиентам (Odběratel)</h2>
+                    </div>
+                    <div class="breakdown-list" id="clientsBreakdown"></div>
+                </div>
+                <div class="inc-card" style="margin-bottom: 0;">
+                    <div class="card-header" style="margin-bottom: 12px;">
+                        <h2 class="card-title">По способам оплаты</h2>
+                    </div>
+                    <div class="breakdown-list" id="methodsBreakdown"></div>
+                </div>
+            </section>
+
+            <!-- Таблица по месяцам -->
+            <section class="inc-card">
+                <div class="card-header">
+                    <h2 class="card-title">Сводка по месяцам</h2>
+                    <select id="monthSortSelect" class="inc-select">
+                        <option value="date-desc">Сначала новые</option>
+                        <option value="date-asc">Сначала старые</option>
+                        <option value="amount-desc">Сначала больше доход</option>
+                        <option value="amount-asc">Сначала меньше доход</option>
+                    </select>
+                </div>
+                <div class="table-scroll">
+                    <table class="inc-table">
+                        <thead>
+                            <tr>
+                                <th>Месяц</th>
+                                <th style="text-align:center;">Платежей</th>
+                                <th style="text-align:right;">Доход</th>
+                                <th style="text-align:right;">К прошлому</th>
+                                <th style="text-align:right;">Доля</th>
+                            </tr>
+                        </thead>
+                        <tbody id="monthlyTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Детализация платежей -->
+            <section class="inc-card">
+                <div class="card-header">
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                        <h2 class="card-title">Все платежи</h2>
+                        <button type="button" class="filter-chip" id="monthFilterChip" style="display:none;"></button>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                        <span id="paymentsCountLabel" style="font-size:0.82rem; color:var(--text-secondary); font-weight:600;"></span>
+                        <select id="paymentsSortSelect" class="inc-select">
+                            <option value="date-asc" selected>Сначала старые</option>
+                            <option value="date-desc">Сначала новые</option>
+                            <option value="amount-desc">Сначала больше сумма</option>
+                            <option value="amount-asc">Сначала меньше сумма</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="table-scroll">
+                    <table class="inc-table">
+                        <thead>
+                            <tr>
+                                <th>Дата</th>
+                                <th style="text-align:right;">Сумма</th>
+                                <th>В валюте</th>
+                                <th>Фактура</th>
+                                <th>Способ оплаты</th>
+                                <th>Клиент</th>
+                                <th>Примечание</th>
+                            </tr>
+                        </thead>
+                        <tbody id="paymentsTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+            </div>
+
+            <!-- Вкладка: Клиенты -->
+            <div id="viewClients" style="display: none;">
+                <div id="clientsListView">
+                    <div class="clients-grid" id="clientsGrid"></div>
+                </div>
+
+                <div id="clientDetailView" style="display: none;">
+                    <div class="client-detail-header">
+                        <button type="button" class="inc-btn" id="btnBackToClients">← Все клиенты</button>
+                        <h2 class="client-detail-title" id="clientDetailName">—</h2>
+                    </div>
+
+                    <section class="kpi-grid">
+                        <div class="kpi-card">
+                            <span class="kpi-label">Всего от клиента</span>
+                            <span class="kpi-value" id="clientKpiTotal">—</span>
+                            <span class="kpi-sub" id="clientKpiShare">0% от дохода</span>
+                        </div>
+                        <div class="kpi-card">
+                            <span class="kpi-label">Платежей</span>
+                            <span class="kpi-value" id="clientKpiCount">0</span>
+                            <span class="kpi-sub" id="clientKpiMethods">—</span>
+                        </div>
+                        <div class="kpi-card">
+                            <span class="kpi-label">Средний платёж</span>
+                            <span class="kpi-value" id="clientKpiAvg">—</span>
+                            <span class="kpi-sub">за одну транзакцию</span>
+                        </div>
+                        <div class="kpi-card">
+                            <span class="kpi-label">Последний платёж</span>
+                            <span class="kpi-value" id="clientKpiLast">—</span>
+                            <span class="kpi-sub" id="clientKpiLastDate">—</span>
+                        </div>
+                    </section>
+
+                    <section class="inc-card">
+                        <div class="card-header">
+                            <h2 class="card-title">Транзакции клиента</h2>
+                            <span id="clientTxCountLabel" style="font-size:0.82rem; color:var(--text-secondary); font-weight:600;"></span>
+                        </div>
+                        <div class="table-scroll">
+                            <table class="inc-table">
+                                <thead>
+                                    <tr>
+                                        <th>Дата</th>
+                                        <th style="text-align:right;">Сумма</th>
+                                        <th>В валюте</th>
+                                        <th>Фактура</th>
+                                        <th>Способ оплаты</th>
+                                        <th>Примечание</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="clientTxTableBody"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="chart-tooltip" id="chartTooltip"></div>
+
+    <!-- Модальное окно просмотра фактуры / документа -->
+    <div class="doc-modal-overlay" id="docModal">
+        <div class="doc-modal-card">
+            <div class="doc-modal-header">
+                <div class="doc-modal-title" id="docModalTitle">Документ</div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <a id="docModalExternal" href="#" target="_blank" rel="noopener noreferrer" class="inc-btn" style="text-decoration:none;">Открыть в новой вкладке ↗</a>
+                    <button type="button" class="inc-btn" id="btnCloseDocModal" aria-label="Закрыть">&times;</button>
+                </div>
+            </div>
+            <div class="doc-modal-body" id="docModalBody"></div>
+        </div>
+    </div>
+
+    <script type="module" src="auth-widget.js"></script>
+    <script type="module" src="header.js"></script>
+
+    <script type="module">
+        import { getApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const STORAGE_KEY = 'income_tracker_config_v1';
+        const NOTION_PROXY_URL = 'https://us-central1-tools-c98fd.cloudfunctions.net/notionProxy';
+        const SHEET_HTML_PROXY_URL = 'https://us-central1-tools-c98fd.cloudfunctions.net/sheetHtmlProxy';
+        const MONTHS_SHORT = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
+        const MONTHS_FULL = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+
+        const state = {
+            config: loadLocalConfig(),
+            records: [],
+            selectedYear: 'all',
+            selectedMonthKey: null,
+            monthSort: 'date-desc',
+            paymentsSort: 'date-asc',
+            activeView: 'overview',
+            selectedClient: null,
+            currentUser: null,
+            isDemo: false
+        };
+
+        // DOM
+        const sourcePanel = document.getElementById('sourcePanel');
+        const sourceBadge = document.getElementById('sourceBadge');
+        const sourceStatus = document.getElementById('sourceStatus');
+        const emptyState = document.getElementById('emptyState');
+        const dashboardContent = document.getElementById('dashboardContent');
+        const yearPills = document.getElementById('yearPills');
+        const chartTooltip = document.getElementById('chartTooltip');
+
+        const inputSheetUrl = document.getElementById('inputSheetUrl');
+        const inputCurrency = document.getElementById('inputCurrency');
+        const inputNotionToken = document.getElementById('inputNotionToken');
+        const inputNotionDb = document.getElementById('inputNotionDb');
+        const inputNotionCurrency = document.getElementById('inputNotionCurrency');
+        const monthSortSelect = document.getElementById('monthSortSelect');
+        const monthFilterChip = document.getElementById('monthFilterChip');
+
+        function loadLocalConfig() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch (e) { }
+            return {
+                sourceType: 'sheets',
+                sheetUrl: '',
+                notionToken: '',
+                notionDbId: '',
+                currency: 'Kč'
+            };
+        }
+
+        function saveLocalConfig() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state.config));
+            } catch (e) { }
+        }
+
+        async function saveConfigToCloud() {
+            if (!state.currentUser) return;
+            try {
+                const db = window.db || getFirestore(getApp());
+                const userRef = doc(db, 'users', state.currentUser.uid);
+                await setDoc(userRef, { income_tracker_config: state.config }, { merge: true });
+            } catch (e) {
+                console.warn('Не удалось сохранить настройки доходов в Firestore:', e);
+            }
+        }
+
+        async function loadConfigFromCloud(user) {
+            try {
+                const db = window.db || getFirestore(getApp());
+                const userRef = doc(db, 'users', user.uid);
+                const snap = await getDoc(userRef);
+                if (snap.exists() && snap.data() && snap.data().income_tracker_config) {
+                    state.config = { ...state.config, ...snap.data().income_tracker_config };
+                    saveLocalConfig();
+                    syncConfigInputs();
+                    if (hasConfiguredSource()) {
+                        loadFromConfiguredSource(true);
+                    }
+                }
+            } catch (e) {
+                console.warn('Не удалось загрузить настройки доходов из Firestore:', e);
+            }
+        }
+
+        function hasConfiguredSource() {
+            if (state.config.sourceType === 'sheets') return !!(state.config.sheetUrl && state.config.sheetUrl.trim());
+            if (state.config.sourceType === 'notion') return !!(state.config.notionToken && state.config.notionDbId);
+            return false;
+        }
+
+        function syncConfigInputs() {
+            inputSheetUrl.value = state.config.sheetUrl || '';
+            inputCurrency.value = state.config.currency || 'Kč';
+            inputNotionToken.value = state.config.notionToken || '';
+            inputNotionDb.value = state.config.notionDbId || '';
+            inputNotionCurrency.value = state.config.currency || 'Kč';
+            switchSourceTab(state.config.sourceType || 'sheets');
+        }
+
+        function switchSourceTab(type) {
+            state.config.sourceType = type;
+            document.querySelectorAll('.source-tab').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.source === type);
+            });
+            document.getElementById('paneSheets').style.display = type === 'sheets' ? 'block' : 'none';
+            document.getElementById('paneNotion').style.display = type === 'notion' ? 'block' : 'none';
+        }
+
+        function setStatus(msg, type = 'info') {
+            if (!msg) {
+                sourceStatus.className = 'source-status';
+                sourceStatus.textContent = '';
+                return;
+            }
+            sourceStatus.className = `source-status ${type}`;
+            sourceStatus.textContent = msg;
+        }
+
+        // === ПАРСИНГ ДАТ И ЧИСЕЛ ===
+        function parseDateValue(raw) {
+            if (!raw) return null;
+            const s = String(raw).trim();
+            if (!s) return null;
+            // DD.MM.YYYY
+            let m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+            if (m) {
+                const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+                return isNaN(d.getTime()) ? null : d;
+            }
+            // YYYY-MM-DD
+            m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+            if (m) {
+                const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+                return isNaN(d.getTime()) ? null : d;
+            }
+            // DD/MM/YYYY
+            m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+            if (m) {
+                const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+                return isNaN(d.getTime()) ? null : d;
+            }
+            return null;
+        }
+
+        function parseAmountValue(raw) {
+            if (typeof raw === 'number') return isNaN(raw) ? 0 : raw;
+            if (!raw) return 0;
+            // Убираем валюты, пробелы, неразрывные пробелы
+            let cleaned = String(raw)
+                .replace(/[\u00A0\u202F\s]/g, '')
+                .replace(/Kč|CZK|USD|EUR|RUB|₽|\$|€/gi, '')
+                .trim();
+            // Если есть и точка, и запятая — определяем десятичный разделитель по последнему
+            if (cleaned.includes(',') && cleaned.includes('.')) {
+                if (cleaned.lastIndexOf(',') > cleaned.lastIndexOf('.')) {
+                    cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+                } else {
+                    cleaned = cleaned.replace(/,/g, '');
+                }
+            } else if (cleaned.includes(',')) {
+                cleaned = cleaned.replace(',', '.');
+            }
+            cleaned = cleaned.replace(/[^0-9.-]/g, '');
+            const num = parseFloat(cleaned);
+            return isNaN(num) ? 0 : num;
+        }
+
+        // RFC-4180 CSV parser
+        function parseCSV(text) {
+            const rows = [];
+            let row = [];
+            let cell = '';
+            let inQuotes = false;
+            for (let i = 0; i < text.length; i++) {
+                const ch = text[i];
+                const next = text[i + 1];
+                if (inQuotes) {
+                    if (ch === '"' && next === '"') {
+                        cell += '"';
+                        i++;
+                    } else if (ch === '"') {
+                        inQuotes = false;
+                    } else {
+                        cell += ch;
+                    }
+                } else {
+                    if (ch === '"') {
+                        inQuotes = true;
+                    } else if (ch === ',') {
+                        row.push(cell);
+                        cell = '';
+                    } else if (ch === '\r' && next === '\n') {
+                        row.push(cell);
+                        rows.push(row);
+                        row = [];
+                        cell = '';
+                        i++;
+                    } else if (ch === '\n' || ch === '\r') {
+                        row.push(cell);
+                        rows.push(row);
+                        row = [];
+                        cell = '';
+                    } else {
+                        cell += ch;
+                    }
+                }
+            }
+            if (cell.length > 0 || row.length > 0) {
+                row.push(cell);
+                rows.push(row);
+            }
+            return rows;
+        }
+
+        function extractSheetInfo(url) {
+            const idMatch = url.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+            if (!idMatch) return null;
+            const gidMatch = url.match(/[?&#]gid=(\d+)/);
+            return {
+                id: idMatch[1],
+                gid: gidMatch ? gidMatch[1] : '0'
+            };
+        }
+
+        function normalizeNotionDbId(input) {
+            const trimmed = (input || '').trim();
+            const match = trimmed.match(/([a-fA-F0-9]{32})/) || trimmed.match(/([a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12})/);
+            if (!match) return trimmed;
+            const clean = match[1].replace(/-/g, '');
+            return `${clean.slice(0,8)}-${clean.slice(8,12)}-${clean.slice(12,16)}-${clean.slice(16,20)}-${clean.slice(20)}`;
+        }
+
+        function unwrapGoogleRedirect(href) {
+            if (!href) return '';
+            try {
+                const u = new URL(href);
+                if (u.hostname.includes('google.com') && u.pathname === '/url') {
+                    const q = u.searchParams.get('q') || u.searchParams.get('url');
+                    if (q) return q;
+                }
+            } catch (e) { }
+            return href;
+        }
+
+        function parseHtmlSheetRows(htmlText) {
+            const parser = new DOMParser();
+            const docObj = parser.parseFromString(htmlText, 'text/html');
+            const table = docObj.querySelector('table.waffle') || docObj.querySelector('table');
+            if (!table) return null;
+            const trs = Array.from(table.querySelectorAll('tbody tr, tr'));
+            const seen = new Set();
+            const parsed = [];
+            for (const tr of trs) {
+                if (seen.has(tr)) continue;
+                seen.add(tr);
+                const cells = Array.from(tr.querySelectorAll('td'));
+                if (cells.length === 0) continue;
+                parsed.push(cells.map(td => {
+                    const a = td.querySelector('a[href]');
+                    const href = a ? unwrapGoogleRedirect(a.getAttribute('href')) : '';
+                    return {
+                        text: (td.textContent || '').trim(),
+                        url: href
+                    };
+                }));
+            }
+            return parsed.length >= 2 ? parsed : null;
+        }
+
+        // === ЗАГРУЗКА ИЗ GOOGLE SHEETS ===
+        async function fetchFromGoogleSheets(url) {
+            const info = extractSheetInfo(url);
+            if (!info) throw new Error('Некорректная ссылка на Google Таблицу.');
+
+            // Пробуем сначала прокси htmlview, чтобы сохранить все гиперссылки на фактуры и файлы
+            let rows = null;
+            try {
+                const proxyUrl = `${SHEET_HTML_PROXY_URL}?id=${encodeURIComponent(info.id)}&gid=${encodeURIComponent(info.gid)}`;
+                const htmlResp = await fetch(proxyUrl);
+                if (htmlResp.ok) {
+                    const htmlText = await htmlResp.text();
+                    if (!htmlText.includes('accounts.google.com')) {
+                        const parsedHtml = parseHtmlSheetRows(htmlText);
+                        if (parsedHtml && parsedHtml.length >= 2) {
+                            rows = parsedHtml;
+                        }
+                    }
+                }
+            } catch (e) { }
+
+            // Фоллбэк на CSV, если HTML не вернул таблицу
+            if (!rows) {
+                const csvUrl = `https://docs.google.com/spreadsheets/d/${info.id}/gviz/tq?tqx=out:csv&gid=${info.gid}`;
+                const resp = await fetch(csvUrl);
+                if (!resp.ok) throw new Error(`Ошибка загрузки (${resp.status}). Проверьте доступ по ссылке.`);
+                const csvText = await resp.text();
+                if (csvText.trim().startsWith('<!DOCTYPE html') || csvText.includes('accounts.google.com')) {
+                    throw new Error('Таблица закрыта. Включите доступ «Все, у кого есть ссылка — Читатель».');
+                }
+                rows = parseCSV(csvText).map(r => r.map(c => ({ text: c || '', url: '' })));
+            }
+
+            if (rows.length < 2) throw new Error('Таблица пуста.');
+
+            // Ищем строку заголовков среди первых 5 строк (в htmlview иногда есть пустая верхняя строка)
+            let headerRowIdx = 0;
+            for (let i = 0; i < Math.min(5, rows.length); i++) {
+                const joined = rows[i].map(h => (h.text || '').toLowerCase()).join(' ');
+                if (/datum|дата|date|částka|castka|сумма|amount/.test(joined)) {
+                    headerRowIdx = i;
+                    break;
+                }
+            }
+
+            const headers = rows[headerRowIdx].map(h => (h.text || '').trim().toLowerCase());
+            const findCol = (patterns, fallback) => {
+                const idx = headers.findIndex(h => patterns.some(p => h.includes(p)));
+                return idx >= 0 ? idx : fallback;
+            };
+
+            const colDate = findCol(['datum', 'дата', 'date'], 0);
+            const colAmount = findCol(['částka', 'castka', 'сумма', 'amount', 'доход', 'kč', 'czk'], 1);
+            const colForeign = findCol(['cizí', 'cizi', 'валют', 'foreign'], 2);
+            const colInvoice = findCol(['faktury', 'фактур', 'invoice', 'номер'], 3);
+            const colMethod = findCol(['způsob', 'zpusob', 'способ', 'method', 'payment'], 4);
+            const colClient = findCol(['odběratel', 'odberatel', 'клиент', 'client', 'источник', 'from'], 5);
+            const colNote = findCol(['poznámka', 'poznamka', 'примеч', 'note', 'коммент'], 7);
+
+            const cellText = (r, idx) => (r[idx] && r[idx].text) ? r[idx].text : '';
+            const cellUrl = (r, idx) => (r[idx] && r[idx].url) ? r[idx].url : '';
+
+            const records = [];
+            for (let i = headerRowIdx + 1; i < rows.length; i++) {
+                const r = rows[i];
+                if (!r || r.length === 0) continue;
+                const rawDate = cellText(r, colDate).trim();
+                if (!rawDate || /celkem|итого|total|всего/i.test(rawDate)) continue;
+                const date = parseDateValue(rawDate);
+                if (!date) continue;
+                const amount = parseAmountValue(cellText(r, colAmount));
+                if (!amount) continue;
+
+                records.push({
+                    date,
+                    dateStr: formatDate(date),
+                    amount,
+                    foreign: cleanCell(cellText(r, colForeign)),
+                    invoice: cleanCell(cellText(r, colInvoice)),
+                    invoiceUrl: cellUrl(r, colInvoice),
+                    method: cleanCell(cellText(r, colMethod)) || 'Не указан',
+                    client: cleanCell(cellText(r, colClient)) || 'Не указан',
+                    note: cleanCell(cellText(r, colNote)),
+                    noteUrl: cellUrl(r, colNote)
+                });
+            }
+            return records;
+        }
+
+        function cleanCell(v) {
+            const s = (v || '').trim();
+            return (s === '-' || s === '—') ? '' : s;
+        }
+
+        // === ЗАГРУЗКА ИЗ NOTION ===
+        function readNotionPropText(prop) {
+            if (!prop) return '';
+            if (prop.type === 'title') return (prop.title || []).map(t => t.plain_text).join('').trim();
+            if (prop.type === 'rich_text') return (prop.rich_text || []).map(t => t.plain_text).join('').trim();
+            if (prop.type === 'select') return prop.select ? prop.select.name : '';
+            if (prop.type === 'status') return prop.status ? prop.status.name : '';
+            if (prop.type === 'multi_select') return (prop.multi_select || []).map(x => x.name).join(', ');
+            if (prop.type === 'number') return prop.number != null ? String(prop.number) : '';
+            if (prop.type === 'formula') {
+                if (prop.formula.type === 'string') return prop.formula.string || '';
+                if (prop.formula.type === 'number') return prop.formula.number != null ? String(prop.formula.number) : '';
+            }
+            return '';
+        }
+
+        async function fetchFromNotion(token, dbIdRaw) {
+            const dbId = normalizeNotionDbId(dbIdRaw);
+            if (!token || !dbId) throw new Error('Укажите Notion Token и ID базы данных.');
+            let allPages = [];
+            let cursor = undefined;
+            do {
+                const resp = await fetch(NOTION_PROXY_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        token,
+                        endpoint: `databases/${dbId}/query`,
+                        method: 'POST',
+                        body: cursor ? { start_cursor: cursor, page_size: 100 } : { page_size: 100 }
+                    })
+                });
+                const data = await resp.json();
+                if (!resp.ok || data.object === 'error') {
+                    throw new Error(data.message || `Ошибка Notion API (${resp.status})`);
+                }
+                allPages = allPages.concat(data.results || []);
+                cursor = data.has_more ? data.next_cursor : undefined;
+            } while (cursor);
+
+            const records = [];
+            for (const page of allPages) {
+                const props = page.properties || {};
+                const entries = Object.entries(props);
+                const findProp = (patterns, typeFallback) => {
+                    const byName = entries.find(([k]) => patterns.some(p => k.toLowerCase().includes(p)));
+                    if (byName) return byName[1];
+                    if (typeFallback) {
+                        const byType = entries.find(([, v]) => v && v.type === typeFallback);
+                        if (byType) return byType[1];
+                    }
+                    return null;
+                };
+
+                const dateProp = findProp(['datum', 'дата', 'date'], 'date');
+                const rawDate = dateProp && dateProp.type === 'date' && dateProp.date ? dateProp.date.start : readNotionPropText(dateProp);
+                const date = parseDateValue(rawDate);
+                if (!date) continue;
+
+                const amountProp = findProp(['částka', 'castka', 'сумма', 'amount', 'доход', 'kč'], 'number');
+                const rawAmount = amountProp && amountProp.type === 'number' ? amountProp.number : readNotionPropText(amountProp);
+                const amount = parseAmountValue(rawAmount);
+                if (!amount) continue;
+
+                const clientProp = findProp(['odběratel', 'odberatel', 'клиент', 'client', 'источник'], 'title');
+                const methodProp = findProp(['způsob', 'zpusob', 'способ', 'method', 'payment'], 'select');
+                const invoiceProp = findProp(['faktury', 'фактур', 'invoice']);
+                const foreignProp = findProp(['cizí', 'cizi', 'валют', 'foreign']);
+                const noteProp = findProp(['poznámka', 'poznamka', 'примеч', 'note']);
+
+                records.push({
+                    date,
+                    dateStr: formatDate(date),
+                    amount,
+                    foreign: cleanCell(readNotionPropText(foreignProp)),
+                    invoice: cleanCell(readNotionPropText(invoiceProp)),
+                    method: cleanCell(readNotionPropText(methodProp)) || 'Не указан',
+                    client: cleanCell(readNotionPropText(clientProp)) || 'Не указан',
+                    note: cleanCell(readNotionPropText(noteProp))
+                });
+            }
+            return records;
+        }
+
+        // === ФОРМАТИРОВАНИЕ ===
+        function formatDate(d) {
+            const dd = String(d.getDate()).padStart(2, '0');
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            return `${dd}.${mm}.${d.getFullYear()}`;
+        }
+
+        function formatMoney(num, compact = false) {
+            const cur = state.config.currency || 'Kč';
+            if (compact) {
+                if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`;
+                if (num >= 1000) return `${(num / 1000).toFixed(num >= 10000 ? 0 : 1)}k`;
+                return Math.round(num).toString();
+            }
+            return `${num.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${cur}`;
+        }
+
+        function escapeHtml(s) {
+            return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        // === РЕНДЕР ДАШБОРДА ===
+        function renderDashboard() {
+            if (!state.records.length) {
+                emptyState.style.display = 'block';
+                dashboardContent.style.display = 'none';
+                yearPills.style.display = 'none';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+            dashboardContent.style.display = 'block';
+
+            const years = [...new Set(state.records.map(r => r.date.getFullYear()))].sort((a, b) => b - a);
+            if (state.selectedYear !== 'all' && !years.includes(state.selectedYear)) {
+                state.selectedYear = years[0];
+            }
+            if (state.selectedYear === 'all' && years.length === 1) {
+                state.selectedYear = years[0];
+            }
+
+            // Кнопки годов
+            yearPills.style.display = 'inline-flex';
+            yearPills.innerHTML = '';
+            years.forEach(y => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'year-pill' + (state.selectedYear === y ? ' active' : '');
+                btn.textContent = y;
+                btn.onclick = () => {
+                    state.selectedYear = y;
+                    state.selectedMonthKey = null;
+                    renderDashboard();
+                };
+                yearPills.appendChild(btn);
+            });
+            if (years.length > 1) {
+                const allBtn = document.createElement('button');
+                allBtn.type = 'button';
+                allBtn.className = 'year-pill' + (state.selectedYear === 'all' ? ' active' : '');
+                allBtn.textContent = 'Все';
+                allBtn.onclick = () => {
+                    state.selectedYear = 'all';
+                    state.selectedMonthKey = null;
+                    renderDashboard();
+                };
+                yearPills.appendChild(allBtn);
+            }
+
+            const filtered = state.selectedYear === 'all'
+                ? state.records
+                : state.records.filter(r => r.date.getFullYear() === state.selectedYear);
+
+            // Группировка по месяцам
+            const monthMap = new Map();
+            filtered.forEach(r => {
+                const y = r.date.getFullYear();
+                const m = r.date.getMonth();
+                const key = `${y}-${String(m + 1).padStart(2, '0')}`;
+                if (!monthMap.has(key)) {
+                    monthMap.set(key, { key, year: y, month: m, total: 0, count: 0, items: [] });
+                }
+                const entry = monthMap.get(key);
+                entry.total += r.amount;
+                entry.count += 1;
+                entry.items.push(r);
+            });
+
+            const activeMonths = [...monthMap.values()].sort((a, b) => a.key.localeCompare(b.key));
+            const grandTotal = filtered.reduce((s, r) => s + r.amount, 0);
+            const avgMonth = activeMonths.length ? grandTotal / activeMonths.length : 0;
+            const bestMonth = activeMonths.reduce((best, cur) => (!best || cur.total > best.total ? cur : best), null);
+            const worstMonth = activeMonths.reduce((worst, cur) => (!worst || cur.total < worst.total ? cur : worst), null);
+
+            // KPI
+            document.getElementById('kpiTotal').textContent = formatMoney(grandTotal);
+            document.getElementById('kpiTotalSub').textContent = `${filtered.length} платеж${pluralRu(filtered.length, '', 'а', 'ей')} • ${activeMonths.length} мес.`;
+            document.getElementById('kpiAvg').textContent = formatMoney(avgMonth);
+            document.getElementById('kpiAvgSub').textContent = 'в среднем за активный месяц';
+            document.getElementById('kpiBest').textContent = bestMonth ? formatMoney(bestMonth.total) : '—';
+            document.getElementById('kpiBestSub').textContent = bestMonth ? `${MONTHS_FULL[bestMonth.month]} ${bestMonth.year}` : '—';
+            document.getElementById('kpiWorst').textContent = worstMonth ? formatMoney(worstMonth.total) : '—';
+            document.getElementById('kpiWorstSub').textContent = worstMonth ? `${MONTHS_FULL[worstMonth.month]} ${worstMonth.year}` : '—';
+
+            renderChart(monthMap, activeMonths, avgMonth, bestMonth, worstMonth);
+            renderBreakdowns(filtered, grandTotal);
+            renderMonthlyTable(activeMonths, grandTotal);
+            renderPaymentsTable(filtered);
+            renderClientsSection(filtered, grandTotal);
+            syncActiveViewUI();
+        }
+
+        function syncActiveViewUI() {
+            document.querySelectorAll('#pageTabs .page-tab').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.view === state.activeView);
+            });
+            document.getElementById('viewOverview').style.display = state.activeView === 'overview' ? 'block' : 'none';
+            document.getElementById('viewClients').style.display = state.activeView === 'clients' ? 'block' : 'none';
+            document.getElementById('clientsListView').style.display = state.selectedClient ? 'none' : 'block';
+            document.getElementById('clientDetailView').style.display = state.selectedClient ? 'block' : 'none';
+        }
+
+        function openClientDetail(clientName) {
+            state.activeView = 'clients';
+            state.selectedClient = clientName;
+            renderDashboard();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderClientsSection(filtered, grandTotal) {
+            const clientMap = new Map();
+            filtered.forEach(r => {
+                const name = r.client || 'Не указан';
+                if (!clientMap.has(name)) {
+                    clientMap.set(name, { name, total: 0, count: 0, items: [], methods: new Set(), lastDate: null });
+                }
+                const c = clientMap.get(name);
+                c.total += r.amount;
+                c.count += 1;
+                c.items.push(r);
+                if (r.method) c.methods.add(r.method);
+                if (!c.lastDate || r.date > c.lastDate) c.lastDate = r.date;
+            });
+
+            const clients = [...clientMap.values()].sort((a, b) => b.total - a.total);
+            document.getElementById('clientsTabCount').textContent = clients.length;
+
+            // Если выбранный клиент пропал при смене года — сбрасываем
+            if (state.selectedClient && !clientMap.has(state.selectedClient)) {
+                state.selectedClient = null;
+            }
+
+            const grid = document.getElementById('clientsGrid');
+            grid.innerHTML = '';
+            clients.forEach(c => {
+                const share = grandTotal > 0 ? (c.total / grandTotal) * 100 : 0;
+                const card = document.createElement('div');
+                card.className = 'client-card';
+                card.innerHTML = `
+                    <div class="client-card-top">
+                        <div class="client-card-name">${escapeHtml(c.name)}</div>
+                        <div class="client-card-sum">${formatMoney(c.total)}</div>
+                    </div>
+                    <div class="breakdown-track">
+                        <div class="breakdown-fill" style="width:${share.toFixed(1)}%;"></div>
+                    </div>
+                    <div class="client-card-meta">
+                        <span>${share.toFixed(1)}% от дохода</span>
+                        <span>•</span>
+                        <span>${c.count} платеж${pluralRu(c.count, '', 'а', 'ей')}</span>
+                        <span>•</span>
+                        <span>Посл.: ${c.lastDate ? formatDate(c.lastDate) : '—'}</span>
+                    </div>
+                `;
+                card.onclick = () => openClientDetail(c.name);
+                grid.appendChild(card);
+            });
+
+            if (state.selectedClient && clientMap.has(state.selectedClient)) {
+                const c = clientMap.get(state.selectedClient);
+                const share = grandTotal > 0 ? (c.total / grandTotal) * 100 : 0;
+                const sortedTx = [...c.items].sort((a, b) => b.date.getTime() - a.date.getTime());
+                const lastTx = sortedTx[0];
+
+                document.getElementById('clientDetailName').textContent = c.name;
+                document.getElementById('clientKpiTotal').textContent = formatMoney(c.total);
+                document.getElementById('clientKpiShare').textContent = `${share.toFixed(1)}% от общего дохода`;
+                document.getElementById('clientKpiCount').textContent = c.count;
+                document.getElementById('clientKpiMethods').textContent = [...c.methods].join(', ') || '—';
+                document.getElementById('clientKpiAvg').textContent = formatMoney(c.count ? c.total / c.count : 0);
+                document.getElementById('clientKpiLast').textContent = lastTx ? formatMoney(lastTx.amount) : '—';
+                document.getElementById('clientKpiLastDate').textContent = lastTx ? lastTx.dateStr : '—';
+                document.getElementById('clientTxCountLabel').textContent = `Транзакций: ${sortedTx.length}`;
+
+                document.getElementById('clientTxTableBody').innerHTML = sortedTx.map(r => `
+                    <tr>
+                        <td style="white-space:nowrap; font-weight:600;">${escapeHtml(r.dateStr)}</td>
+                        <td class="num-cell">${formatMoney(r.amount)}</td>
+                        <td style="color:var(--text-secondary); white-space:nowrap;">${escapeHtml(r.foreign || '—')}</td>
+                        <td style="color:var(--text-secondary); white-space:nowrap;">${renderDocCell(r.invoice, r.invoiceUrl, 'Фактура')}</td>
+                        <td>${escapeHtml(r.method)}</td>
+                        <td style="color:var(--text-secondary);">${renderDocCell(r.note, r.noteUrl, 'Примечание')}</td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        function pluralRu(n, one, few, many) {
+            const mod10 = n % 10;
+            const mod100 = n % 100;
+            if (mod10 === 1 && mod100 !== 11) return one;
+            if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return few;
+            return many;
+        }
+
+        function renderChart(monthMap, activeMonths, avgMonth, bestMonth, worstMonth) {
+            const canvas = document.getElementById('chartCanvas');
+            const labels = document.getElementById('chartLabels');
+            canvas.innerHTML = '';
+            labels.innerHTML = '';
+
+            let cols = [];
+            if (state.selectedYear !== 'all') {
+                for (let m = 0; m < 12; m++) {
+                    const key = `${state.selectedYear}-${String(m + 1).padStart(2, '0')}`;
+                    const data = monthMap.get(key) || { key, year: state.selectedYear, month: m, total: 0, count: 0 };
+                    cols.push({ ...data, label: MONTHS_SHORT[m], fullLabel: `${MONTHS_FULL[m]} ${state.selectedYear}` });
+                }
+            } else {
+                cols = activeMonths.map(d => ({
+                    ...d,
+                    label: `${MONTHS_SHORT[d.month]} '${String(d.year).slice(-2)}`,
+                    fullLabel: `${MONTHS_FULL[d.month]} ${d.year}`
+                }));
+            }
+
+            const maxVal = Math.max(...cols.map(c => c.total), 1);
+
+            cols.forEach(col => {
+                const isBest = bestMonth && col.key === bestMonth.key && col.total > 0;
+                const isWorst = worstMonth && col.key === worstMonth.key && col.total > 0 && (!bestMonth || worstMonth.key !== bestMonth.key);
+                const isSelected = state.selectedMonthKey === col.key;
+                const heightPct = col.total > 0 ? Math.max(4, (col.total / maxVal) * 86) : 0;
+
+                const colEl = document.createElement('div');
+                colEl.className = 'chart-col' + (col.total === 0 ? ' is-empty' : '') + (isBest ? ' is-best' : '') + (isWorst ? ' is-worst' : '') + (isSelected ? ' is-selected' : '');
+                colEl.dataset.hasValue = col.total > 0 ? '1' : '0';
+
+                const valEl = document.createElement('div');
+                valEl.className = 'chart-bar-val';
+                valEl.textContent = col.total > 0 ? formatMoney(col.total, true) : '';
+
+                const barEl = document.createElement('div');
+                barEl.className = 'chart-bar';
+                barEl.style.height = `${heightPct}%`;
+
+                colEl.appendChild(valEl);
+                colEl.appendChild(barEl);
+
+                const toggleSelect = () => {
+                    if (col.total === 0) return;
+                    state.selectedMonthKey = state.selectedMonthKey === col.key ? null : col.key;
+                    renderDashboard();
+                };
+                colEl.onclick = toggleSelect;
+
+                colEl.addEventListener('mousemove', (e) => {
+                    chartTooltip.style.display = 'block';
+                    chartTooltip.innerHTML = `
+                        <div style="font-weight:700; margin-bottom:4px;">${escapeHtml(col.fullLabel)}</div>
+                        <div style="font-size:0.95rem; font-weight:800; color:var(--inc-accent);">${formatMoney(col.total)}</div>
+                        <div style="font-size:0.76rem; color:var(--text-secondary); margin-top:2px;">Платежей: ${col.count}</div>
+                    `;
+                    const x = Math.min(window.innerWidth - 180, e.clientX + 14);
+                    const y = Math.max(12, e.clientY - 72);
+                    chartTooltip.style.left = `${x}px`;
+                    chartTooltip.style.top = `${y}px`;
+                });
+                colEl.addEventListener('mouseleave', () => {
+                    chartTooltip.style.display = 'none';
+                });
+
+                canvas.appendChild(colEl);
+
+                const lblEl = document.createElement('div');
+                lblEl.className = 'chart-label' + (isSelected ? ' is-selected' : '');
+                lblEl.textContent = col.label;
+                lblEl.onclick = toggleSelect;
+                labels.appendChild(lblEl);
+            });
+
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('class', 'chart-trend-svg');
+            svg.id = 'chartTrendSvg';
+            canvas.appendChild(svg);
+
+            requestAnimationFrame(() => drawChartTrendLine());
+        }
+
+        function drawChartTrendLine() {
+            const canvas = document.getElementById('chartCanvas');
+            const svg = document.getElementById('chartTrendSvg');
+            if (!canvas || !svg) return;
+            const canvasRect = canvas.getBoundingClientRect();
+            if (!canvasRect.width || !canvasRect.height) return;
+
+            const points = [];
+            canvas.querySelectorAll('.chart-col[data-has-value="1"]').forEach(col => {
+                const bar = col.querySelector('.chart-bar');
+                if (!bar) return;
+                const r = bar.getBoundingClientRect();
+                points.push({
+                    x: r.left - canvasRect.left + r.width / 2,
+                    y: r.top - canvasRect.top
+                });
+            });
+
+            svg.innerHTML = '';
+            if (points.length === 0) return;
+
+            if (points.length >= 2) {
+                const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+                poly.setAttribute('points', points.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '));
+                poly.setAttribute('fill', 'none');
+                poly.setAttribute('stroke', 'var(--inc-trend)');
+                poly.setAttribute('stroke-width', '2.6');
+                poly.setAttribute('stroke-linecap', 'round');
+                poly.setAttribute('stroke-linejoin', 'round');
+                svg.appendChild(poly);
+            }
+
+            points.forEach(p => {
+                const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                circle.setAttribute('cx', p.x.toFixed(1));
+                circle.setAttribute('cy', p.y.toFixed(1));
+                circle.setAttribute('r', '4.5');
+                circle.setAttribute('fill', 'var(--card-bg)');
+                circle.setAttribute('stroke', 'var(--inc-trend)');
+                circle.setAttribute('stroke-width', '2.6');
+                svg.appendChild(circle);
+            });
+        }
+
+        window.addEventListener('resize', () => {
+            requestAnimationFrame(drawChartTrendLine);
+        }, { passive: true });
+
+        function renderBreakdowns(filtered, grandTotal) {
+            const build = (keyFn, containerId, color, clickableClient = false) => {
+                const map = new Map();
+                filtered.forEach(r => {
+                    const k = keyFn(r) || 'Не указан';
+                    map.set(k, (map.get(k) || 0) + r.amount);
+                });
+                const list = [...map.entries()].sort((a, b) => b[1] - a[1]);
+                const el = document.getElementById(containerId);
+                el.innerHTML = '';
+                list.forEach(([name, sum]) => {
+                    const pct = grandTotal > 0 ? (sum / grandTotal) * 100 : 0;
+                    const row = document.createElement('div');
+                    row.className = 'breakdown-row' + (clickableClient ? ' is-clickable' : '');
+                    if (clickableClient) row.title = 'Открыть транзакции клиента';
+                    row.innerHTML = `
+                        <div class="breakdown-head">
+                            <span class="breakdown-name" title="${escapeHtml(name)}">${escapeHtml(name)}</span>
+                            <span class="breakdown-amount">${formatMoney(sum)}<span class="breakdown-pct">${pct.toFixed(1)}%</span></span>
+                        </div>
+                        <div class="breakdown-track">
+                            <div class="breakdown-fill" style="width:${pct.toFixed(1)}%; background:${color};"></div>
+                        </div>
+                    `;
+                    if (clickableClient) {
+                        row.onclick = () => openClientDetail(name);
+                    }
+                    el.appendChild(row);
+                });
+            };
+            build(r => r.client, 'clientsBreakdown', 'var(--inc-accent)', true);
+            build(r => r.method, 'methodsBreakdown', '#16a34a', false);
+        }
+
+        function renderMonthlyTable(activeMonths, grandTotal) {
+            const tbody = document.getElementById('monthlyTableBody');
+            // Вычисляем дельту к предыдущему хронологическому месяцу
+            const withDelta = activeMonths.map((m, idx) => {
+                const prev = idx > 0 ? activeMonths[idx - 1] : null;
+                const deltaPct = prev && prev.total > 0 ? ((m.total - prev.total) / prev.total) * 100 : null;
+                return { ...m, deltaPct };
+            });
+
+            const sorted = [...withDelta];
+            if (state.monthSort === 'date-desc') sorted.sort((a, b) => b.key.localeCompare(a.key));
+            else if (state.monthSort === 'date-asc') sorted.sort((a, b) => a.key.localeCompare(b.key));
+            else if (state.monthSort === 'amount-desc') sorted.sort((a, b) => b.total - a.total);
+            else if (state.monthSort === 'amount-asc') sorted.sort((a, b) => a.total - b.total);
+
+            tbody.innerHTML = '';
+            sorted.forEach(m => {
+                const share = grandTotal > 0 ? (m.total / grandTotal) * 100 : 0;
+                let deltaHtml = '<span class="delta-badge delta-flat">—</span>';
+                if (m.deltaPct !== null) {
+                    const sign = m.deltaPct > 0 ? '+' : '';
+                    const cls = m.deltaPct > 0.5 ? 'delta-up' : m.deltaPct < -0.5 ? 'delta-down' : 'delta-flat';
+                    deltaHtml = `<span class="delta-badge ${cls}">${sign}${m.deltaPct.toFixed(0)}%</span>`;
+                }
+                const tr = document.createElement('tr');
+                tr.className = 'clickable-row' + (state.selectedMonthKey === m.key ? ' is-selected' : '');
+                tr.innerHTML = `
+                    <td style="font-weight:700;">${MONTHS_FULL[m.month]} ${m.year}</td>
+                    <td style="text-align:center; color:var(--text-secondary);">${m.count}</td>
+                    <td class="num-cell">${formatMoney(m.total)}</td>
+                    <td style="text-align:right;">${deltaHtml}</td>
+                    <td style="text-align:right; color:var(--text-secondary);">${share.toFixed(1)}%</td>
+                `;
+                tr.onclick = () => {
+                    state.selectedMonthKey = state.selectedMonthKey === m.key ? null : m.key;
+                    renderDashboard();
+                };
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderDocCell(text, url, titlePrefix) {
+            if (!text && !url) return '—';
+            const label = escapeHtml(text || 'Открыть');
+            if (!url) return label;
+            const safeUrl = escapeHtml(url);
+            return `<a class="inc-doc-link" href="${safeUrl}" target="_blank" rel="noopener noreferrer">${label}<span style="font-size:0.72em; opacity:0.65;">↗</span></a>`;
+        }
+
+        function getEmbedUrl(rawUrl) {
+            if (!rawUrl) return { type: 'iframe', url: '' };
+            // Google Drive file link -> /preview
+            const driveFile = rawUrl.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+            if (driveFile) {
+                return { type: 'iframe', url: `https://drive.google.com/file/d/${driveFile[1]}/preview` };
+            }
+            const driveOpen = rawUrl.match(/drive\.google\.com\/open\?id=([a-zA-Z0-9_-]+)/);
+            if (driveOpen) {
+                return { type: 'iframe', url: `https://drive.google.com/file/d/${driveOpen[1]}/preview` };
+            }
+            if (/\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(rawUrl)) {
+                return { type: 'image', url: rawUrl };
+            }
+            return { type: 'iframe', url: rawUrl };
+        }
+
+        function openDocModal(url, title) {
+            const modal = document.getElementById('docModal');
+            const titleEl = document.getElementById('docModalTitle');
+            const extEl = document.getElementById('docModalExternal');
+            const bodyEl = document.getElementById('docModalBody');
+            if (!modal || !bodyEl) return;
+
+            titleEl.textContent = title || 'Документ';
+            extEl.href = url;
+            const embed = getEmbedUrl(url);
+            if (embed.type === 'image') {
+                bodyEl.innerHTML = `<img src="${escapeHtml(embed.url)}" alt="${escapeHtml(title || 'Документ')}">`;
+            } else {
+                bodyEl.innerHTML = `<iframe src="${escapeHtml(embed.url)}" allow="autoplay"></iframe>`;
+            }
+            modal.classList.add('open');
+        }
+
+        function closeDocModal() {
+            const modal = document.getElementById('docModal');
+            const bodyEl = document.getElementById('docModalBody');
+            if (modal) modal.classList.remove('open');
+            if (bodyEl) bodyEl.innerHTML = '';
+        }
+
+        function renderPaymentsTable(filtered) {
+            const tbody = document.getElementById('paymentsTableBody');
+            const countLabel = document.getElementById('paymentsCountLabel');
+
+            let list = [...filtered];
+            if (state.paymentsSort === 'date-asc') list.sort((a, b) => a.date.getTime() - b.date.getTime());
+            else if (state.paymentsSort === 'date-desc') list.sort((a, b) => b.date.getTime() - a.date.getTime());
+            else if (state.paymentsSort === 'amount-desc') list.sort((a, b) => b.amount - a.amount);
+            else if (state.paymentsSort === 'amount-asc') list.sort((a, b) => a.amount - b.amount);
+            if (state.selectedMonthKey) {
+                const [y, m] = state.selectedMonthKey.split('-').map(Number);
+                list = list.filter(r => r.date.getFullYear() === y && (r.date.getMonth() + 1) === m);
+                monthFilterChip.style.display = 'inline-flex';
+                monthFilterChip.textContent = `${MONTHS_FULL[m - 1]} ${y} ×`;
+            } else {
+                monthFilterChip.style.display = 'none';
+            }
+
+            countLabel.textContent = `Записей: ${list.length}`;
+            tbody.innerHTML = list.map(r => `
+                <tr>
+                    <td style="white-space:nowrap; font-weight:600;">${escapeHtml(r.dateStr)}</td>
+                    <td class="num-cell">${formatMoney(r.amount)}</td>
+                    <td style="color:var(--text-secondary); white-space:nowrap;">${escapeHtml(r.foreign || '—')}</td>
+                    <td style="color:var(--text-secondary); white-space:nowrap;">${renderDocCell(r.invoice, r.invoiceUrl, 'Фактура')}</td>
+                    <td>${escapeHtml(r.method)}</td>
+                    <td style="font-weight:600;">${escapeHtml(r.client)}</td>
+                    <td style="color:var(--text-secondary);">${renderDocCell(r.note, r.noteUrl, 'Примечание')}</td>
+                </tr>
+            `).join('');
+        }
+
+        // === ЗАГРУЗКА ДАННЫХ ===
+        async function loadFromConfiguredSource(silent = false) {
+            if (!hasConfiguredSource()) return;
+            state.isDemo = false;
+            if (!silent) setStatus('Загрузка данных...', 'info');
+            sourceBadge.textContent = 'Загрузка...';
+            try {
+                let records = [];
+                if (state.config.sourceType === 'sheets') {
+                    records = await fetchFromGoogleSheets(state.config.sheetUrl);
+                    sourceBadge.textContent = 'Google Таблица';
+                } else {
+                    records = await fetchFromNotion(state.config.notionToken, state.config.notionDbId);
+                    sourceBadge.textContent = 'Notion';
+                }
+                state.records = records;
+                state.selectedMonthKey = null;
+                if (!silent) {
+                    setStatus(`Загружено записей: ${records.length}`, 'success');
+                    setTimeout(() => sourcePanel.classList.remove('open'), 900);
+                }
+                renderDashboard();
+            } catch (err) {
+                sourceBadge.textContent = 'Ошибка';
+                sourcePanel.classList.add('open');
+                setStatus(err.message || 'Не удалось загрузить данные.', 'error');
+            }
+        }
+
+        function loadDemoData() {
+            state.isDemo = true;
+            state.config.currency = 'Kč';
+            const demoRows = [
+                ['23.01.2026', 6301.75, '', '2026-01', 'Bankovní převod', 'Google Ireland Limited', ''],
+                ['24.02.2026', 3877.43, '', '2026-02', 'Bankovní převod', 'Google Ireland Limited', ''],
+                ['24.03.2026', 3519.35, '', '2026-03', 'Bankovní převod', 'Google Ireland Limited', ''],
+                ['23.04.2026', 2978.65, '', '2026-04', 'Bankovní převod', 'Google Ireland Limited', ''],
+                ['25.05.2026', 7510.33, '', '2026-05', 'Bankovní převod', 'Google Ireland Limited', ''],
+                ['23.06.2026', 9087.70, '', '2026-06', 'Bankovní převod', 'Google Ireland Limited', ''],
+                ['23.07.2026', 8347.96, '', '2026-07', 'Bankovní převod', 'Google Ireland Limited', ''],
+                ['25.08.2026', 5557.24, '', '2026-08', 'Bankovní převod', 'Google Ireland Limited', ''],
+                ['23.09.2026', 5852.36, '', '2026-09', 'Bankovní převod', 'Google Ireland Limited', ''],
+                ['23.10.2026', 7363.22, '', '2026-10', 'Bankovní převod', 'Google Ireland Limited', ''],
+                ['06.11.2026', 10902.00, '$500', '2026-11', 'Kryptoměna – USDT', 'OsOO Summit Tekhnolodzhis', '500 USDT'],
+                ['24.11.2026', 24099.71, '', '2026-12', 'Bankovní převod', 'Google Ireland Limited', ''],
+                ['11.12.2026', 10191.15, '$450', '2026-13', 'Kryptoměna – USDT', 'Neurovexis L.L.C-FZ', '450 USDT'],
+                ['23.12.2026', 11925.60, '', '2026-14', 'Bankovní převod', 'Google Ireland Limited', ''],
+                ['26.12.2026', 11457.50, '$500', '2026-15', 'Kryptoměna – USDT', 'DIAMEDEA LLP', '500 USDT']
+            ];
+            state.records = demoRows.map(([d, amount, foreign, invoice, method, client, note]) => {
+                const date = parseDateValue(d);
+                return { date, dateStr: d, amount, foreign, invoice, method, client, note };
+            });
+            state.selectedYear = 2026;
+            state.selectedMonthKey = null;
+            sourceBadge.textContent = 'Демо-данные';
+            sourcePanel.classList.remove('open');
+            renderDashboard();
+        }
+
+        // === СОБЫТИЯ ===
+        document.querySelectorAll('.source-tab').forEach(btn => {
+            btn.addEventListener('click', () => {
+                switchSourceTab(btn.dataset.source);
+                setStatus('');
+            });
+        });
+
+        document.getElementById('btnToggleSource').addEventListener('click', () => {
+            sourcePanel.classList.toggle('open');
+        });
+
+        document.getElementById('btnOpenSourceEmpty').addEventListener('click', () => {
+            sourcePanel.classList.add('open');
+        });
+
+        document.getElementById('btnLoadDemo').addEventListener('click', loadDemoData);
+
+        document.getElementById('btnRefresh').addEventListener('click', () => {
+            if (hasConfiguredSource()) loadFromConfiguredSource(false);
+            else sourcePanel.classList.add('open');
+        });
+
+        document.getElementById('btnLoadSheets').addEventListener('click', async () => {
+            state.config.sourceType = 'sheets';
+            state.config.sheetUrl = inputSheetUrl.value.trim();
+            state.config.currency = inputCurrency.value.trim() || 'Kč';
+            saveLocalConfig();
+            saveConfigToCloud();
+            await loadFromConfiguredSource(false);
+        });
+
+        document.getElementById('btnLoadNotion').addEventListener('click', async () => {
+            state.config.sourceType = 'notion';
+            state.config.notionToken = inputNotionToken.value.trim();
+            state.config.notionDbId = inputNotionDb.value.trim();
+            state.config.currency = inputNotionCurrency.value.trim() || 'Kč';
+            saveLocalConfig();
+            saveConfigToCloud();
+            await loadFromConfiguredSource(false);
+        });
+
+        monthSortSelect.addEventListener('change', (e) => {
+            state.monthSort = e.target.value;
+            renderDashboard();
+        });
+
+        document.getElementById('paymentsSortSelect').addEventListener('change', (e) => {
+            state.paymentsSort = e.target.value;
+            renderDashboard();
+        });
+
+        monthFilterChip.addEventListener('click', () => {
+            state.selectedMonthKey = null;
+            renderDashboard();
+        });
+
+        // Вкладки Обзор / Клиенты
+        document.querySelectorAll('#pageTabs .page-tab').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.activeView = btn.dataset.view;
+                if (state.activeView === 'clients') {
+                    state.selectedClient = null;
+                }
+                syncActiveViewUI();
+            });
+        });
+
+        document.getElementById('btnBackToClients').addEventListener('click', () => {
+            state.selectedClient = null;
+            syncActiveViewUI();
+        });
+
+        document.getElementById('btnCloseDocModal').addEventListener('click', closeDocModal);
+        document.getElementById('docModal').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) closeDocModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeDocModal();
+        });
+
+        // Переключатель светлой / тёмной темы
+        function syncThemeIcon() {
+            const isDark = document.body.classList.contains('dark') || document.documentElement.classList.contains('dark');
+            document.getElementById('iconSun').style.display = isDark ? 'block' : 'none';
+            document.getElementById('iconMoon').style.display = isDark ? 'none' : 'block';
+        }
+
+        document.getElementById('btnThemeToggle').addEventListener('click', () => {
+            const isDark = document.body.classList.contains('dark') || document.documentElement.classList.contains('dark');
+            const nextMode = isDark ? 'light' : 'dark';
+            if (typeof window.setThemeMode === 'function') {
+                window.setThemeMode(nextMode);
+            } else {
+                localStorage.setItem('themeMode', nextMode);
+                document.documentElement.classList.toggle('dark', nextMode === 'dark');
+                document.body.classList.toggle('dark', nextMode === 'dark');
+            }
+            syncThemeIcon();
+        });
+
+        syncThemeIcon();
+
+        // === ИНИЦИАЛИЗАЦИЯ ===
+        syncConfigInputs();
+        if (hasConfiguredSource()) {
+            loadFromConfiguredSource(true);
+        }
+
+        try {
+            const auth = getAuth(getApp());
+            onAuthStateChanged(auth, (user) => {
+                state.currentUser = user || null;
+                if (user) loadConfigFromCloud(user);
+            });
+        } catch (e) {
+            // auth-widget.js может инициализировать app чуть позже
+            setTimeout(() => {
+                try {
+                    const auth = getAuth(getApp());
+                    onAuthStateChanged(auth, (user) => {
+                        state.currentUser = user || null;
+                        if (user) loadConfigFromCloud(user);
+                    });
+                } catch (err) { }
+            }, 600);
+        }
+    </script>
+</body>
+</html>

@@ -278,4 +278,52 @@ exports.notionProxy = onRequest({ cors: true }, async (req, res) => {
     }
 });
 
+// CORS-прокси для HTML-выгрузки Google Таблиц (сохраняет гиперссылки в ячейках)
+exports.sheetHtmlProxy = onRequest({ cors: true }, async (req, res) => {
+    if (req.method === "OPTIONS") {
+        res.set("Access-Control-Allow-Origin", "*");
+        res.set("Access-Control-Allow-Methods", "GET, OPTIONS");
+        res.set("Access-Control-Allow-Headers", "Content-Type");
+        return res.status(204).send("");
+    }
+
+    res.set("Access-Control-Allow-Origin", "*");
+
+    try {
+        const id = String(req.query.id || "").trim();
+        const gid = String(req.query.gid || "0").trim();
+
+        if (!/^[a-zA-Z0-9-_]{10,120}$/.test(id)) {
+            return res.status(400).json({ error: "Некорректный ID таблицы" });
+        }
+        if (!/^\d+$/.test(gid)) {
+            return res.status(400).json({ error: "Некорректный gid листа" });
+        }
+
+        let sheetUrl = `https://docs.google.com/spreadsheets/d/${id}/htmlview/sheet?gid=${gid}`;
+        let response = await fetch(sheetUrl, {
+            headers: {
+                "User-Agent": "Mozilla/5.0 (compatible; RetoolsSheetProxy/1.0)"
+            }
+        });
+        let html = await response.text();
+        if (!response.ok || !html.includes("<table")) {
+            sheetUrl = `https://docs.google.com/spreadsheets/d/${id}/htmlview?gid=${gid}&single=true`;
+            response = await fetch(sheetUrl, {
+                headers: {
+                    "User-Agent": "Mozilla/5.0 (compatible; RetoolsSheetProxy/1.0)"
+                }
+            });
+            html = await response.text();
+        }
+        res.set("Content-Type", "text/html; charset=utf-8");
+        return res.status(response.status).send(html);
+    } catch (err) {
+        console.error("Ошибка в sheetHtmlProxy:", err);
+        return res.status(500).json({
+            error: "Внутренняя ошибка прокси Google Таблиц: " + err.message
+        });
+    }
+});
+
 

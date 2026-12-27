@@ -25,6 +25,8 @@
 
         .app-layout {
             max-width: 1480px;
+            margin-top: 56px !important;
+            padding-top: 0 !important;
         }
 
         body {
@@ -43,7 +45,7 @@
             width: 100%;
             max-width: 1240px;
             margin: 0 auto;
-            padding: 80px 14px 20px 14px;
+            padding: 16px 14px 20px 14px;
             flex-grow: 1;
             /* Чтобы футер прибивался */
         }
@@ -88,7 +90,7 @@
             border-radius: 16px;
             padding: 16px;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
-            margin-top: 20px;
+            margin-top: 0;
             display: flex;
             flex-direction: column;
             min-height: 0;
@@ -361,6 +363,39 @@
 
         .yt-context-menu-item:hover {
             background: var(--hover-bg);
+        }
+
+        .saved-playlist-card.has-bg-watermark {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .saved-playlist-card.has-bg-watermark > *:not(.playlist-card-bg-watermark):not(.playlist-card-actions) {
+            position: relative;
+            z-index: 1;
+        }
+
+        .saved-playlist-card.has-bg-watermark > .playlist-card-actions {
+            z-index: 2;
+        }
+
+        .playlist-card-bg-watermark {
+            position: absolute;
+            right: 42px;
+            top: 50%;
+            width: 86px;
+            height: 86px;
+            color: var(--text);
+            opacity: 0.032;
+            transform: translateY(-50%) rotate(-16deg);
+            pointer-events: none;
+            user-select: none;
+            z-index: 0;
+        }
+
+        body.dark .playlist-card-bg-watermark,
+        html.dark .playlist-card-bg-watermark {
+            opacity: 0.04;
         }
 
         .saved-playlists-list {
@@ -1273,7 +1308,6 @@
     <div id="header-container"><script>(function(){var h=localStorage.getItem('cached_header_html');if(h)document.getElementById('header-container').innerHTML=h;})();</script></div>
 
     <div class="app-layout">
-        <div id="sidebar-container" class="vk-sidebar-container"><script>(function(){var s=localStorage.getItem('cached_sidebar_html');if(s){var c=document.getElementById('sidebar-container');c.innerHTML=s;var p=location.pathname.split('/').pop()||'index.html';c.querySelectorAll('.vk-sidebar-item').forEach(function(l){if(l.getAttribute('href')===p)l.classList.add('active');});}})();</script></div>
         <main class="main-content">
             <div class="wrap">
 
@@ -1326,6 +1360,12 @@
                             </div>
                         </div>
                         <div class="playlist-header-actions">
+                            <button class="icon-action-btn" id="btn-open-yt-playlist" onclick="openCurrentPlaylistOnYouTube()"
+                                data-tooltip="Открыть в YouTube">
+                                <svg viewBox="0 0 24 24" fill="currentColor" style="width: 20px; height: 20px; color: #fa243c;">
+                                    <path d="M23.498 6.163a3.003 3.003 0 0 0-2.11-2.11C19.518 3.545 12 3.545 12 3.545s-7.518 0-9.388.508a3.003 3.003 0 0 0-2.11 2.11C0 8.033 0 12 0 12s0 3.967.502 5.837a3.003 3.003 0 0 0 2.11 2.11c1.87.508 9.388.508 9.388.508s7.518 0 9.388-.508a3.003 3.003 0 0 0 2.11-2.11C24 15.967 24 12 24 12s0-3.967-.502-5.837zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                                </svg>
+                            </button>
                             <button class="icon-action-btn btn-shuffle-large" onclick="shufflePlaylist()"
                                 data-tooltip="Перемешать">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -1467,28 +1507,15 @@
 
                 <div class="playlist-custom-section-header" id="default-playlists-subheading" style="margin-top: 8px;">
                     <h3 class="playlist-custom-section-title">
-                        Добавленные
+                        Без раздела
                         <span class="playlist-custom-section-count" id="manual-playlists-count" style="display: none;">0</span>
                     </h3>
+                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                        <span id="yt-custom-channel-badge" style="display: none; font-size: 0.78rem; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--hover-bg); color: var(--text); align-items: center; gap: 6px;"></span>
+                        <button type="button" class="btn-modal btn-modal-cancel" id="btn-switch-yt-channel" onclick="connectCustomYouTubeChannel()" style="padding: 4px 10px; font-size: 0.78rem; border-radius: 8px;">Выбрать канал</button>
+                    </div>
                 </div>
                 <div class="saved-playlists-list playlist-drop-zone" id="saved-playlists-list" data-drop-section=""></div>
-
-                <div id="yt-synced-playlists-section" style="margin-top: 26px; width: 100%;">
-                    <div class="playlist-custom-section-header">
-                        <h3 class="playlist-custom-section-title">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#fa243c" style="flex-shrink: 0;">
-                                <path d="M23.498 6.163a3.003 3.003 0 0 0-2.11-2.11C19.518 3.545 12 3.545 12 3.545s-7.518 0-9.388.508a3.003 3.003 0 0 0-2.11 2.11C0 8.033 0 12 0 12s0 3.967.502 5.837a3.003 3.003 0 0 0 2.11 2.11c1.87.508 9.388.508 9.388.508s7.518 0 9.388-.508a3.003 3.003 0 0 0 2.11-2.11C24 15.967 24 12 24 12s0-3.967-.502-5.837zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
-                            </svg>
-                            Синхронизированные с YouTube
-                            <span class="playlist-custom-section-count" id="yt-synced-playlists-count" style="display: none;">0</span>
-                        </h3>
-                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                            <span id="yt-custom-channel-badge" style="display: none; font-size: 0.78rem; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--hover-bg); color: var(--text); align-items: center; gap: 6px;"></span>
-                            <button type="button" class="btn-modal btn-modal-cancel" id="btn-switch-yt-channel" onclick="connectCustomYouTubeChannel()" style="padding: 4px 10px; font-size: 0.78rem; border-radius: 8px;">Выбрать канал</button>
-                        </div>
-                    </div>
-                    <div class="saved-playlists-list playlist-drop-zone" id="yt-synced-playlists-list" data-drop-section=""></div>
-                </div>
             </div>
 
             <div id="hidden-yt-playlists-view" style="display: none;">
@@ -1962,38 +1989,65 @@
 
         async function fetchPlaylistVideos(listId) {
             const apiKey = "AIzaSyCeQA2-I2pGKQwStB1TN8NQOQcKdgqc7_0";
-            let videoItems = [];
-            let nextPageToken = "";
-            let pagesFetched = 0;
-            // Limit to 4 pages (200 videos) to avoid long wait times
-            while (pagesFetched < 4) {
-                const url = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId=${listId}&key=${apiKey}${nextPageToken ? `&pageToken=${nextPageToken}` : ""}`;
-                try {
-                    const res = await fetch(url);
-                    const data = await res.json();
-                    if (data && data.items && data.items.length > 0) {
-                        data.items.forEach(item => {
-                            if (item.snippet && item.snippet.resourceId && item.snippet.resourceId.videoId) {
-                                videoItems.push({
-                                    id: item.snippet.resourceId.videoId,
-                                    playlistItemId: item.id,
-                                    playlistId: listId,
-                                    title: item.snippet.title || "Без названия"
-                                });
-                            }
-                        });
-                        nextPageToken = data.nextPageToken;
-                        if (!nextPageToken) break;
-                        pagesFetched++;
-                    } else {
+
+            const fetchPages = async (authToken) => {
+                let videoItems = [];
+                let nextPageToken = "";
+                let pagesFetched = 0;
+                while (pagesFetched < 4) {
+                    const base = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId=${encodeURIComponent(listId)}${nextPageToken ? `&pageToken=${encodeURIComponent(nextPageToken)}` : ""}`;
+                    const url = authToken ? base : `${base}&key=${apiKey}`;
+                    const opts = authToken ? { headers: { 'Authorization': `Bearer ${authToken}` } } : {};
+                    try {
+                        const res = await fetch(url, opts);
+                        if (!res.ok) break;
+                        const data = await res.json();
+                        if (data && data.items && data.items.length > 0) {
+                            data.items.forEach(item => {
+                                const title = item.snippet && item.snippet.title ? item.snippet.title : "Без названия";
+                                if (title === 'Deleted video' || title === 'Private video') return;
+                                if (item.snippet && item.snippet.resourceId && item.snippet.resourceId.videoId) {
+                                    videoItems.push({
+                                        id: item.snippet.resourceId.videoId,
+                                        playlistItemId: item.id,
+                                        playlistId: listId,
+                                        title
+                                    });
+                                }
+                            });
+                            nextPageToken = data.nextPageToken;
+                            if (!nextPageToken) break;
+                            pagesFetched++;
+                        } else {
+                            break;
+                        }
+                    } catch (e) {
+                        console.error("Ошибка при получении видео плейлиста:", e);
                         break;
                     }
-                } catch (e) {
-                    console.error("Ошибка при получении видео плейлиста:", e);
-                    break;
+                }
+                return videoItems;
+            };
+
+            // 1. Сначала пробуем OAuth-токен выбранного канала бренда (видит приватные плейлисты!)
+            const customToken = localStorage.getItem('yt_playlists_page_custom_token');
+            const customExp = Number(localStorage.getItem('yt_playlists_page_custom_token_exp') || 0);
+            if (customToken && Date.now() < customExp - 15000) {
+                const items = await fetchPages(customToken);
+                if (items.length > 0) return items;
+            }
+
+            // 2. Затем пробуем основной OAuth-токен YouTube
+            if (window.GYoutubeService && typeof window.GYoutubeService.getStoredAccessToken === 'function') {
+                const mainToken = window.GYoutubeService.getStoredAccessToken();
+                if (mainToken) {
+                    const items = await fetchPages(mainToken);
+                    if (items.length > 0) return items;
                 }
             }
-            return videoItems;
+
+            // 3. Фоллбэк на публичный API-ключ
+            return await fetchPages(null);
         }
 
         async function importPlaylist(listId, autoReplace = false) {
@@ -2607,12 +2661,16 @@
                 }
 
                 const div = document.createElement('div');
-                div.className = 'saved-playlist-card';
+                div.className = 'saved-playlist-card has-bg-watermark';
                 div.draggable = true;
                 div.setAttribute('data-playlist-id', String(p.id || ''));
                 div.onclick = () => loadSavedPlaylist(p.url, p.name);
 
                 div.innerHTML = `
+                    <svg class="playlist-card-bg-watermark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="12" y1="4" x2="12" y2="20"></line>
+                        <line x1="4" y1="12" x2="20" y2="12"></line>
+                    </svg>
                     <div class="playlist-card-cover">
                         ${coverHtml}
                     </div>
@@ -2708,15 +2766,39 @@
 
             if (defaultSub) defaultSub.style.display = 'flex';
 
-            const uncategorized = list.filter(p => !p.sectionId || !validSectionIds.has(p.sectionId));
+            const uncategorizedManual = list.filter(p => !p.sectionId || !validSectionIds.has(p.sectionId));
+            const rawYtList = Array.isArray(window.ytAccountPlaylists) ? window.ytAccountPlaylists : [];
+            const hiddenRaw = rawYtList.filter(p => p && p.id && hiddenYtIds.has(p.id));
+            const uncategorizedYt = ytVisible.filter(p => !p.sectionId || !validSectionIds.has(p.sectionId));
+
+            const totalUncategorized = uncategorizedManual.length + uncategorizedYt.length;
             const manualCountEl = document.getElementById('manual-playlists-count');
             if (manualCountEl) {
-                manualCountEl.textContent = uncategorized.length;
-                manualCountEl.style.display = uncategorized.length > 0 ? 'inline-block' : 'none';
+                manualCountEl.textContent = totalUncategorized;
+                manualCountEl.style.display = totalUncategorized > 0 ? 'inline-block' : 'none';
             }
-            uncategorized.forEach(p => listContainer.appendChild(buildCard(p)));
 
-            renderYouTubeSyncedPlaylistsList(validSectionIds, sectionMapCache);
+            uncategorizedManual.forEach(p => listContainer.appendChild(buildCard(p)));
+            uncategorizedYt.forEach(p => listContainer.appendChild(createYtSyncedCardElement(p, false)));
+
+            if (hiddenRaw.length > 0) {
+                const hiddenCard = document.createElement('div');
+                hiddenCard.className = 'saved-playlist-card';
+                hiddenCard.onclick = () => openHiddenYtPlaylistsView();
+                hiddenCard.innerHTML = `
+                    <div class="playlist-card-cover" style="background: var(--hover-bg); display: flex; align-items: center; justify-content: center;">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                            <line x1="1" y1="1" x2="23" y2="23"></line>
+                        </svg>
+                    </div>
+                    <div class="playlist-card-content">
+                        <div class="playlist-card-title">Скрытые</div>
+                        <div class="playlist-card-meta">${hiddenRaw.length} плейлист.</div>
+                    </div>
+                `;
+                listContainer.appendChild(hiddenCard);
+            }
         }
 
         // === ПОЛЬЗОВАТЕЛЬСКИЕ РАЗДЕЛЫ И DRAG-AND-DROP (v2 — напрямую через p.sectionId) ===
@@ -2936,7 +3018,7 @@
 
         function createYtSyncedCardElement(p, isHiddenView = false) {
             const div = document.createElement('div');
-            div.className = 'saved-playlist-card';
+            div.className = 'saved-playlist-card has-bg-watermark';
             if (!isHiddenView) {
                 div.draggable = true;
                 div.setAttribute('data-playlist-id', String(p.id || ''));
@@ -2963,6 +3045,9 @@
                    </button>`;
 
             div.innerHTML = `
+                <svg class="playlist-card-bg-watermark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M23.498 6.163a3.003 3.003 0 0 0-2.11-2.11C19.518 3.545 12 3.545 12 3.545s-7.518 0-9.388.508a3.003 3.003 0 0 0-2.11 2.11C0 8.033 0 12 0 12s0 3.967.502 5.837a3.003 3.003 0 0 0 2.11 2.11c1.87.508 9.388.508 9.388.508s7.518 0 9.388-.508a3.003 3.003 0 0 0 2.11-2.11C24 15.967 24 12 24 12s0-3.967-.502-5.837zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                </svg>
                 <div class="playlist-card-cover">${coverHtml}</div>
                 <div class="playlist-card-content">
                     <div class="playlist-card-title" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
@@ -3280,7 +3365,7 @@
             renderSavedPlaylists(list);
 
             const uid = window.currentUser ? window.currentUser.uid : null;
-            if (uid && window.db && window.doc && window.updateDoc && pid) {
+            if (target && uid && window.db && window.doc && window.updateDoc && pid) {
                 try {
                     await window.updateDoc(window.doc(window.db, 'users', uid, 'playlists', String(pid)), { sectionId: cleanSec });
                 } catch (err) {
@@ -3407,6 +3492,21 @@
             });
         }
 
+        function openCurrentPlaylistOnYouTube() {
+            let targetUrl = '';
+            if (window.currentListId) {
+                targetUrl = `https://www.youtube.com/playlist?list=${encodeURIComponent(window.currentListId)}`;
+            } else if (window.loadedPlaylistUrl && window.loadedPlaylistUrl.includes('youtube.com')) {
+                targetUrl = window.loadedPlaylistUrl;
+            } else if (Array.isArray(playlist) && playlist.length > 0) {
+                const cur = playlist[trackIndex] || playlist[0];
+                if (cur && cur.id) targetUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(cur.id)}`;
+            }
+            if (targetUrl) {
+                window.open(targetUrl, '_blank', 'noopener,noreferrer');
+            }
+        }
+
         function escapeHtml(str) {
             return String(str == null ? '' : str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
         }
@@ -3447,6 +3547,7 @@
                 docSnaps.forEach(docSnap => {
                     if (docSnap.exists()) {
                         const data = docSnap.data();
+                        if (!data || !data.url) return;
                         data.id = docSnap.id;
                         savedPlaylists.push(data);
                     }
@@ -3790,7 +3891,7 @@
     <script type="module" src="nav-widget.js"></script>
     <script type="module" src="auth-widget.js"></script>
     <script type="module" src="header.js"></script>
-    <script src="left-sidebar.js"></script>
+
 
 </body>
 

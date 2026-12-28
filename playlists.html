@@ -3180,6 +3180,15 @@
                 window.ytAccountPlaylistsLastSync = Date.now();
                 window.ytAccountPlaylistsAuthError = false;
                 try { localStorage.setItem(YT_PAGE_CACHE_KEY, JSON.stringify(mapped)); } catch (e) { }
+                // Сохраняем список синхронизированных плейлистов в Firestore, чтобы они не пропадали после истечения токена и на других устройствах
+                const uid = window.currentUser ? window.currentUser.uid : null;
+                if (uid && window.db && window.doc && window.setDoc) {
+                    const chTitle = localStorage.getItem(YT_PAGE_CHANNEL_KEY) || '';
+                    window.setDoc(window.doc(window.db, 'users', uid), {
+                        yt_playlists_page_cached_items: mapped,
+                        yt_playlists_page_channel_title: chTitle
+                    }, { merge: true }).catch(() => { });
+                }
                 renderSavedPlaylists(window.currentSavedPlaylists || []);
             } catch (err) {
                 const msg = (err && err.message) ? err.message : '';
@@ -3528,6 +3537,17 @@
                             }
                             if (Array.isArray(uData.yt_playlists_page_hidden_ids)) {
                                 try { localStorage.setItem('yt_playlists_page_hidden_ids', JSON.stringify(uData.yt_playlists_page_hidden_ids)); } catch (e) { }
+                            }
+                            if (Array.isArray(uData.yt_playlists_page_cached_items) && uData.yt_playlists_page_cached_items.length > 0) {
+                                if (!Array.isArray(window.ytAccountPlaylists) || window.ytAccountPlaylists.length === 0) {
+                                    window.ytAccountPlaylists = uData.yt_playlists_page_cached_items;
+                                    try { localStorage.setItem(YT_PAGE_CACHE_KEY, JSON.stringify(uData.yt_playlists_page_cached_items)); } catch (e) { }
+                                }
+                            }
+                            if (typeof uData.yt_playlists_page_channel_title === 'string' && uData.yt_playlists_page_channel_title) {
+                                if (!localStorage.getItem(YT_PAGE_CHANNEL_KEY)) {
+                                    try { localStorage.setItem(YT_PAGE_CHANNEL_KEY, uData.yt_playlists_page_channel_title); } catch (e) { }
+                                }
                             }
                             if (Array.isArray(uData.yt_playlist_section_map_list)) {
                                 const mergedMap = loadPlaylistSectionMapCache();

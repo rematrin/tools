@@ -24006,18 +24006,73 @@ function renderWeekView(container, tasks, gcalEvents, range) {
     const timelineBody = document.createElement('div');
     timelineBody.className = 'cal-timeline-body';
 
+    const compactHoursEnabled = localStorage.getItem('todo_pref_calendar_compact_hours') === 'true';
+    const configuredStartHour = Math.max(1, Math.min(22, Number(localStorage.getItem('todo_pref_calendar_day_start') || 6)));
+    const configuredEndHour = Math.max(configuredStartHour + 1, Math.min(23, Number(localStorage.getItem('todo_pref_calendar_day_end') || 23)));
+    const startBoundary = configuredStartHour * 60;
+    const endBoundary = configuredEndHour * 60;
+    const weekDayIsos = new Set(daysList.map(d => formatIsoDate(d)));
+    const timedWeekTasks = tasks.filter(task => weekDayIsos.has(task.dueDate) && !!task.dueTime);
+    const timedWeekGCalEvents = gcalEvents.filter(event => {
+        const startDateStr = event.start.date || (event.start.dateTime ? event.start.dateTime.split('T')[0] : null);
+        return weekDayIsos.has(startDateStr) && !!event.start.dateTime;
+    });
+    const hasWeekTaskInRange = (rangeStart, rangeEnd) => {
+        const todoInRange = timedWeekTasks.some(task => {
+            const taskStart = calendarTimeToMinutes(task.dueTime);
+            const taskEnd = Math.min(1440, taskStart + getCalendarTaskDuration(task, task.dueDate));
+            return taskStart < rangeEnd && taskEnd > rangeStart;
+        });
+        const gcalInRange = timedWeekGCalEvents.some(event => {
+            const startTime = event.start.dateTime.split('T')[1]?.substring(0, 5);
+            const eventStart = calendarTimeToMinutes(startTime);
+            const endTime = event.end?.dateTime?.split('T')[1]?.substring(0, 5);
+            const eventEnd = endTime ? calendarTimeToMinutes(endTime) : eventStart + CALENDAR_DEFAULT_TASK_MINUTES;
+            return eventStart < rangeEnd && Math.max(eventStart + 1, eventEnd) > rangeStart;
+        });
+        return todoInRange || gcalInRange;
+    };
+    const WEEK_HOUR_HEIGHT = 50;
+    const calendarLayout = {
+        hourHeight: WEEK_HOUR_HEIGHT,
+        startHour: configuredStartHour,
+        endHour: configuredEndHour,
+        collapseMorning: compactHoursEnabled && !hasWeekTaskInRange(0, startBoundary),
+        collapseEvening: compactHoursEnabled && !hasWeekTaskInRange(endBoundary, 1440)
+    };
+    calendarLayout.totalHeight =
+        (calendarLayout.collapseMorning ? CALENDAR_COMPACT_RANGE_HEIGHT : configuredStartHour * WEEK_HOUR_HEIGHT) +
+        ((configuredEndHour - configuredStartHour) * WEEK_HOUR_HEIGHT) +
+        (calendarLayout.collapseEvening ? CALENDAR_COMPACT_RANGE_HEIGHT : (24 - configuredEndHour) * WEEK_HOUR_HEIGHT);
+
     const hoursCol = document.createElement('div');
     hoursCol.className = 'cal-hours-column';
+    hoursCol.style.height = `${calendarLayout.totalHeight}px`;
+    hoursCol.style.minHeight = `${calendarLayout.totalHeight}px`;
     for (let h = 0; h < 24; h++) {
         const hourLabel = document.createElement('div');
         hourLabel.className = 'cal-hour-label';
-        hourLabel.textContent = `${String(h).padStart(2, '0')}:00`;
+        if (calendarLayout.collapseMorning && h < configuredStartHour) {
+            if (h > 0) continue;
+            hourLabel.classList.add('cal-compact-hour-label');
+            hourLabel.style.height = `${CALENDAR_COMPACT_RANGE_HEIGHT}px`;
+            hourLabel.textContent = `00:00–${String(configuredStartHour).padStart(2, '0')}:00`;
+        } else if (calendarLayout.collapseEvening && h >= configuredEndHour) {
+            if (h > configuredEndHour) continue;
+            hourLabel.classList.add('cal-compact-hour-label');
+            hourLabel.style.height = `${CALENDAR_COMPACT_RANGE_HEIGHT}px`;
+            hourLabel.textContent = `${String(configuredEndHour).padStart(2, '0')}:00–00:00`;
+        } else {
+            hourLabel.textContent = `${String(h).padStart(2, '0')}:00`;
+        }
         hoursCol.appendChild(hourLabel);
     }
     timelineBody.appendChild(hoursCol);
 
     const columnsWrapper = document.createElement('div');
     columnsWrapper.className = 'cal-columns-wrapper';
+    columnsWrapper.style.height = `${calendarLayout.totalHeight}px`;
+    columnsWrapper.style.minHeight = `${calendarLayout.totalHeight}px`;
 
     daysList.forEach(dayObj => {
         const dayIso = formatIsoDate(dayObj);
@@ -24025,10 +24080,21 @@ function renderWeekView(container, tasks, gcalEvents, range) {
         const isWeekend = dayObj.getDay() === 0 || dayObj.getDay() === 6;
         const dayCol = document.createElement('div');
         dayCol.className = `cal-day-column-view${isToday ? ' today' : ''}${isWeekend ? ' is-weekend' : ''}`;
+        dayCol.style.height = `${calendarLayout.totalHeight}px`;
+        dayCol.style.minHeight = `${calendarLayout.totalHeight}px`;
 
         for (let h = 0; h < 24; h++) {
             const slot = document.createElement('div');
             slot.className = 'cal-hour-slot';
+            if (calendarLayout.collapseMorning && h < configuredStartHour) {
+                if (h > 0) continue;
+                slot.classList.add('cal-compact-hour-slot');
+                slot.style.height = `${CALENDAR_COMPACT_RANGE_HEIGHT}px`;
+            } else if (calendarLayout.collapseEvening && h >= configuredEndHour) {
+                if (h > configuredEndHour) continue;
+                slot.classList.add('cal-compact-hour-slot');
+                slot.style.height = `${CALENDAR_COMPACT_RANGE_HEIGHT}px`;
+            }
             dayCol.appendChild(slot);
         }
 
@@ -24050,8 +24116,7 @@ function renderWeekView(container, tasks, gcalEvents, range) {
             if (!task) return;
 
             const rect = dayCol.getBoundingClientRect();
-            const y = Math.max(0, Math.min(1200, e.clientY - rect.top));
-            const rawMinutes = (y / 50) * 60;
+            const rawMinutes = calendarYToMinutes(e.clientY - rect.top, calendarLayout);
             const duration = task.dueTime ? getCalendarTaskDuration(task, dayIso) : CALENDAR_DEFAULT_TASK_MINUTES;
             const startMinutes = Math.max(0, Math.min(1440 - duration, snapCalendarMinutes(rawMinutes)));
             const fields = {
@@ -24077,8 +24142,9 @@ function renderWeekView(container, tasks, gcalEvents, range) {
 
             const startMinutes = hour * 60 + min;
             const durationMinutes = getCalendarTaskDuration(task, dayIso);
-            const topPx = (startMinutes / 60) * 50;
-            const heightPx = Math.max(18, (durationMinutes / 60) * 50);
+            const endMinutes = Math.min(1440, startMinutes + durationMinutes);
+            const topPx = calendarMinutesToY(startMinutes, calendarLayout);
+            const heightPx = Math.max(18, calendarMinutesToY(endMinutes, calendarLayout) - topPx);
             const isNote = task.title && (task.title.startsWith('* ') || task.title.startsWith('*'));
             const isEvent = getItemCategory(task, false) === 'event';
             const item = document.createElement('div');
@@ -24096,8 +24162,10 @@ function renderWeekView(container, tasks, gcalEvents, range) {
             }
 
             item.innerHTML = `
-                <div class="cal-timed-item-time" style="font-weight: 700; font-size: 10px;">${task.dueTime}</div>
+                <div class="cal-resize-handle cal-resize-handle-top" aria-label="Изменить время начала"></div>
+                <div class="cal-timed-item-time" style="font-weight: 700; font-size: 10px;">${task.dueTime}${task.dueEndTime ? `–${task.dueEndTime}` : ''}</div>
                 <div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; ${task.completed ? 'text-decoration: line-through;' : ''}">${escapeHtml(getCalendarTaskTitle(task.title))}</div>
+                <div class="cal-resize-handle cal-resize-handle-bottom" aria-label="Изменить время окончания"></div>
             `;
 
             let calendarGestureMoved = false;
@@ -24112,15 +24180,15 @@ function renderWeekView(container, tasks, gcalEvents, range) {
 
             const timeLabel = item.querySelector('.cal-timed-item-time');
             const updateItemPreview = (previewStart, previewEnd) => {
-                const previewTop = (previewStart / 60) * 50;
+                const previewTop = calendarMinutesToY(previewStart, calendarLayout);
                 item.style.top = `${previewTop}px`;
-                item.style.height = `${Math.max(18, ((previewEnd - previewStart) / 60) * 50)}px`;
+                item.style.height = `${Math.max(18, calendarMinutesToY(previewEnd, calendarLayout) - previewTop)}px`;
                 if (timeLabel) {
-                    timeLabel.textContent = `${calendarMinutesToTime(previewStart)}`;
+                    timeLabel.textContent = `${calendarMinutesToTime(previewStart)}–${calendarMinutesToTime(Math.min(1439, previewEnd))}`;
                 }
             };
 
-            const startPointerGestureWeek = (e) => {
+            const startPointerGestureWeek = (e, mode = 'move') => {
                 if (e.button !== undefined && e.button !== 0) return;
                 e.preventDefault();
                 e.stopPropagation();
@@ -24133,7 +24201,7 @@ function renderWeekView(container, tasks, gcalEvents, range) {
                 let previewEnd = originalEnd;
                 let dropWithoutTime = false;
                 calendarGestureMoved = false;
-                item.classList.add('calendar-task-moving');
+                item.classList.add(mode === 'move' ? 'calendar-task-moving' : 'calendar-task-resizing');
                 item.setPointerCapture?.(e.pointerId);
 
                 const cell = allDayCellsMap.get(dayIso);
@@ -24148,49 +24216,61 @@ function renderWeekView(container, tasks, gcalEvents, range) {
 
                     const scrollDelta = timelineContainer.scrollTop - startScrollTop;
                     const deltaPx = (moveEvent.clientY - pointerStartClientY) + scrollDelta;
+                    const originalStartY = calendarMinutesToY(originalStart, calendarLayout);
+                    const originalEndY = calendarMinutesToY(originalEnd, calendarLayout);
                     if (Math.abs(deltaPx) >= 3) calendarGestureMoved = true;
 
-                    const stickyRect = stickyHeader.getBoundingClientRect();
-                    const isAboveOrInHeader = moveEvent.clientY <= stickyRect.bottom;
-                    const cellRect = cell ? cell.getBoundingClientRect() : null;
-                    const isOverCell = cellRect && (
-                        moveEvent.clientY >= cellRect.top - 20 &&
-                        moveEvent.clientY <= cellRect.bottom + 20 &&
-                        moveEvent.clientX >= cellRect.left - 20 &&
-                        moveEvent.clientX <= cellRect.right + 20
-                    );
-                    const elementUnderPointer = document.elementFromPoint(moveEvent.clientX, moveEvent.clientY);
-                    const matchesDom = !!elementUnderPointer && (
-                        (cell && cell.contains(elementUnderPointer)) ||
-                        !!elementUnderPointer.closest('.cal-all-day-cell, .cal-all-day-row, .cal-sticky-header')
-                    );
-                    dropWithoutTime = isAboveOrInHeader || isOverCell || matchesDom;
-                    if (cell) cell.classList.toggle('calendar-all-day-drop-target', dropWithoutTime);
-                    item.classList.toggle('calendar-task-to-all-day', dropWithoutTime);
+                    if (mode === 'move') {
+                        const stickyRect = stickyHeader.getBoundingClientRect();
+                        const isAboveOrInHeader = moveEvent.clientY <= stickyRect.bottom;
+                        const cellRect = cell ? cell.getBoundingClientRect() : null;
+                        const isOverCell = cellRect && (
+                            moveEvent.clientY >= cellRect.top - 20 &&
+                            moveEvent.clientY <= cellRect.bottom + 20 &&
+                            moveEvent.clientX >= cellRect.left - 20 &&
+                            moveEvent.clientX <= cellRect.right + 20
+                        );
+                        const elementUnderPointer = document.elementFromPoint(moveEvent.clientX, moveEvent.clientY);
+                        const matchesDom = !!elementUnderPointer && (
+                            (cell && cell.contains(elementUnderPointer)) ||
+                            !!elementUnderPointer.closest('.cal-all-day-cell, .cal-all-day-row, .cal-sticky-header')
+                        );
+                        dropWithoutTime = isAboveOrInHeader || isOverCell || matchesDom;
+                        if (cell) cell.classList.toggle('calendar-all-day-drop-target', dropWithoutTime);
+                        item.classList.toggle('calendar-task-to-all-day', dropWithoutTime);
 
-                    if (!dropWithoutTime) {
-                        const originalStartY = (originalStart / 60) * 50;
-                        const targetMinutes = ((originalStartY + deltaPx) / 50) * 60;
-                        previewStart = Math.max(0, Math.min(1440 - durationMinutes, snapCalendarMinutes(targetMinutes)));
-                        previewEnd = previewStart + durationMinutes;
+                        if (!dropWithoutTime) {
+                            const targetMinutes = calendarYToMinutes(originalStartY + deltaPx, calendarLayout);
+                            previewStart = Math.max(0, Math.min(1440 - durationMinutes, snapCalendarMinutes(targetMinutes)));
+                            previewEnd = previewStart + durationMinutes;
+                            updateItemPreview(previewStart, previewEnd);
+                        }
+                    } else if (mode === 'resize-top') {
+                        const targetStart = calendarYToMinutes(originalStartY + deltaPx, calendarLayout);
+                        previewStart = Math.max(0, Math.min(originalEnd - CALENDAR_SNAP_MINUTES, snapCalendarMinutes(targetStart)));
+                        previewEnd = originalEnd;
+                        updateItemPreview(previewStart, previewEnd);
+                    } else if (mode === 'resize-bottom') {
+                        const targetEnd = calendarYToMinutes(originalEndY + deltaPx, calendarLayout);
+                        previewStart = originalStart;
+                        previewEnd = Math.max(originalStart + CALENDAR_SNAP_MINUTES, Math.min(1440, snapCalendarMinutes(targetEnd)));
                         updateItemPreview(previewStart, previewEnd);
                     }
                 };
 
                 const onPointerEnd = () => {
-                    item.classList.remove('calendar-task-moving');
-                    item.classList.remove('calendar-task-to-all-day');
+                    item.classList.remove('calendar-task-moving', 'calendar-task-resizing', 'calendar-task-to-all-day');
                     if (cell) cell.classList.remove('calendar-all-day-drop-target');
-                    item.removeEventListener('pointermove', onPointerMove);
-                    item.removeEventListener('pointerup', onPointerEnd);
-                    item.removeEventListener('pointercancel', onPointerEnd);
+                    window.removeEventListener('pointermove', onPointerMove);
+                    window.removeEventListener('pointerup', onPointerEnd);
+                    window.removeEventListener('pointercancel', onPointerEnd);
 
                     if (!calendarGestureMoved) {
                         updateItemPreview(originalStart, originalEnd);
                         return;
                     }
 
-                    if (dropWithoutTime) {
+                    if (mode === 'move' && dropWithoutTime) {
                         saveTaskScheduleWeek(task, {
                             dueDate: dayIso,
                             dueTime: null,
@@ -24204,21 +24284,24 @@ function renderWeekView(container, tasks, gcalEvents, range) {
                         dueDate: dayIso,
                         dueTime: calendarMinutesToTime(previewStart)
                     };
-                    if (task.dueEndTime) {
+                    if (mode !== 'move' || task.dueEndTime) {
                         fields.dueEndDate = dayIso;
                         fields.dueEndTime = calendarMinutesToTime(Math.min(1439, previewEnd));
                     }
                     saveTaskScheduleWeek(task, fields);
                 };
 
-                item.addEventListener('pointermove', onPointerMove);
-                item.addEventListener('pointerup', onPointerEnd);
-                item.addEventListener('pointercancel', onPointerEnd);
+                window.addEventListener('pointermove', onPointerMove);
+                window.addEventListener('pointerup', onPointerEnd);
+                window.addEventListener('pointercancel', onPointerEnd);
             };
 
             item.addEventListener('pointerdown', (e) => {
-                startPointerGestureWeek(e);
+                if (e.target.closest('.cal-resize-handle')) return;
+                startPointerGestureWeek(e, 'move');
             });
+            item.querySelector('.cal-resize-handle-top')?.addEventListener('pointerdown', (e) => startPointerGestureWeek(e, 'resize-top'));
+            item.querySelector('.cal-resize-handle-bottom')?.addEventListener('pointerdown', (e) => startPointerGestureWeek(e, 'resize-bottom'));
 
             dayCol.appendChild(item);
         });
@@ -24236,7 +24319,7 @@ function renderWeekView(container, tasks, gcalEvents, range) {
             const min = parseInt(parts[1], 10) || 0;
 
             const isEvent = getItemCategory(event, true) === 'event';
-            const topPx = hour * 50 + (min / 60) * 50;
+            const topPx = calendarMinutesToY(hour * 60 + min, calendarLayout);
             const item = document.createElement('div');
             item.className = 'cal-timed-item';
             item.style.top = `${topPx}px`;
@@ -24266,7 +24349,7 @@ function renderWeekView(container, tasks, gcalEvents, range) {
         // Render Red Now Line if this day is today
         if (isToday) {
             const now = new Date();
-            const nowPx = now.getHours() * 50 + (now.getMinutes() / 60) * 50;
+            const nowPx = calendarMinutesToY(now.getHours() * 60 + now.getMinutes(), calendarLayout);
             const nowLine = document.createElement('div');
             nowLine.className = 'cal-now-line';
             nowLine.style.top = `${nowPx}px`;
@@ -24285,10 +24368,10 @@ function renderWeekView(container, tasks, gcalEvents, range) {
         const hasToday = daysList.some(d => formatIsoDate(d) === todayIso);
         if (hasToday) {
             const now = new Date();
-            const nowPx = now.getHours() * 50 + (now.getMinutes() / 60) * 50;
+            const nowPx = calendarMinutesToY(now.getHours() * 60 + now.getMinutes(), calendarLayout);
             timelineContainer.scrollTop = Math.max(0, nowPx - 150);
         } else {
-            timelineContainer.scrollTop = 380;
+            timelineContainer.scrollTop = calendarLayout.collapseMorning ? 0 : 380;
         }
     }, 0);
 }
@@ -24300,6 +24383,7 @@ const CALENDAR_COMPACT_RANGE_HEIGHT = 44;
 let calendarNowLineTimer = null;
 
 function calendarMinutesToY(minutes, layout) {
+    const hourHeight = (layout && layout.hourHeight) ? layout.hourHeight : CALENDAR_HOUR_HEIGHT;
     const safeMinutes = Math.max(0, Math.min(1440, minutes));
     const startMinutes = layout.startHour * 60;
     const endMinutes = layout.endHour * 60;
@@ -24308,40 +24392,41 @@ function calendarMinutesToY(minutes, layout) {
     if (safeMinutes <= startMinutes) {
         return layout.collapseMorning
             ? (safeMinutes / Math.max(1, startMinutes)) * CALENDAR_COMPACT_RANGE_HEIGHT
-            : (safeMinutes / 60) * CALENDAR_HOUR_HEIGHT;
+            : (safeMinutes / 60) * hourHeight;
     }
-    y += layout.collapseMorning ? CALENDAR_COMPACT_RANGE_HEIGHT : (startMinutes / 60) * CALENDAR_HOUR_HEIGHT;
+    y += layout.collapseMorning ? CALENDAR_COMPACT_RANGE_HEIGHT : (startMinutes / 60) * hourHeight;
 
     if (safeMinutes <= endMinutes) {
-        return y + ((safeMinutes - startMinutes) / 60) * CALENDAR_HOUR_HEIGHT;
+        return y + ((safeMinutes - startMinutes) / 60) * hourHeight;
     }
-    y += ((endMinutes - startMinutes) / 60) * CALENDAR_HOUR_HEIGHT;
+    y += ((endMinutes - startMinutes) / 60) * hourHeight;
 
     return y + (layout.collapseEvening
         ? ((safeMinutes - endMinutes) / Math.max(1, 1440 - endMinutes)) * CALENDAR_COMPACT_RANGE_HEIGHT
-        : ((safeMinutes - endMinutes) / 60) * CALENDAR_HOUR_HEIGHT);
+        : ((safeMinutes - endMinutes) / 60) * hourHeight);
 }
 
 function calendarYToMinutes(y, layout) {
+    const hourHeight = (layout && layout.hourHeight) ? layout.hourHeight : CALENDAR_HOUR_HEIGHT;
     const safeY = Math.max(0, Math.min(layout.totalHeight, y));
     const startMinutes = layout.startHour * 60;
     const endMinutes = layout.endHour * 60;
-    const morningHeight = layout.collapseMorning ? CALENDAR_COMPACT_RANGE_HEIGHT : layout.startHour * CALENDAR_HOUR_HEIGHT;
-    const activeHeight = (layout.endHour - layout.startHour) * CALENDAR_HOUR_HEIGHT;
+    const morningHeight = layout.collapseMorning ? CALENDAR_COMPACT_RANGE_HEIGHT : layout.startHour * hourHeight;
+    const activeHeight = (layout.endHour - layout.startHour) * hourHeight;
 
     if (safeY <= morningHeight) {
         return layout.collapseMorning
             ? (safeY / CALENDAR_COMPACT_RANGE_HEIGHT) * startMinutes
-            : (safeY / CALENDAR_HOUR_HEIGHT) * 60;
+            : (safeY / hourHeight) * 60;
     }
     if (safeY <= morningHeight + activeHeight) {
-        return startMinutes + ((safeY - morningHeight) / CALENDAR_HOUR_HEIGHT) * 60;
+        return startMinutes + ((safeY - morningHeight) / hourHeight) * 60;
     }
 
     const eveningMinutes = 1440 - endMinutes;
     return endMinutes + (layout.collapseEvening
         ? ((safeY - morningHeight - activeHeight) / CALENDAR_COMPACT_RANGE_HEIGHT) * eveningMinutes
-        : ((safeY - morningHeight - activeHeight) / CALENDAR_HOUR_HEIGHT) * 60);
+        : ((safeY - morningHeight - activeHeight) / hourHeight) * 60);
 }
 
 function startCalendarNowLineTicker() {
@@ -24807,6 +24892,7 @@ function renderDayView(container, tasks, gcalEvents, dateObj, options = {}) {
     // Render Timed Tasks for this day (tasks with dueTime)
     const timedTasks = tasks.filter(t => t.dueDate === dayIso && !!t.dueTime);
     timedTasks.forEach(task => {
+        const project = task.projectId ? allProjects.find(p => p.id === task.projectId) : null;
         const projColor = getCalendarTaskColor(task);
 
         const parts = task.dueTime.split(':');

@@ -14073,7 +14073,7 @@ html.dark .vk-scroll-top:hover .vk-scroll-top-inner {
     html.route-calendar body.nav-in-header:not(.calendar-fullscreen) .todo-app,
     body.route-calendar:not(.calendar-fullscreen) .todo-app {
         width: calc(100% - 40px) !important;
-        max-width: 1020px !important;
+        max-width: 1220px !important;
         padding: 0 !important;
         margin: 0 auto 24px auto !important;
         height: calc(100vh - 104px) !important;

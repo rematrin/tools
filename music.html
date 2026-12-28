@@ -1021,7 +1021,8 @@
             }
 
             body.music-floating-design.songs-active-page .songs-page-card,
-            body.music-floating-design.playlists-active-page #saved-playlists-section {
+            body.music-floating-design.playlists-active-page #saved-playlists-section,
+            body.music-floating-design.playlist-details-active-page #playlist-details-view {
                 position: relative !important;
                 display: flex !important;
                 flex-direction: column !important;
@@ -1039,14 +1040,16 @@
             }
 
             body.music-floating-design.music-exp-menu.songs-active-page .songs-page-card,
-            body.music-floating-design.music-exp-menu.playlists-active-page #saved-playlists-section {
+            body.music-floating-design.music-exp-menu.playlists-active-page #saved-playlists-section,
+            body.music-floating-design.music-exp-menu.playlist-details-active-page #playlist-details-view {
                 height: calc(100vh - 134px) !important;
             }
 
             body.music-floating-design.songs-active-page .songs-page-card .album-details-tracks,
             body.music-floating-design.songs-active-page .songs-page-card .albums-grid,
             body.music-floating-design.songs-active-page .songs-page-card .playlists-scroll-body,
-            body.music-floating-design.playlists-active-page #saved-playlists-section .playlists-scroll-body {
+            body.music-floating-design.playlists-active-page #saved-playlists-section .playlists-scroll-body,
+            body.music-floating-design.playlist-details-active-page #playlist-details-view .playlists-scroll-body {
                 flex: 1 1 0 !important;
                 min-height: 0 !important;
                 overflow-y: auto !important;
@@ -1060,7 +1063,8 @@
             body.dark.music-floating-design.songs-active-page .songs-page-card .album-details-tracks,
             body.dark.music-floating-design.songs-active-page .songs-page-card .albums-grid,
             body.dark.music-floating-design.songs-active-page .songs-page-card .playlists-scroll-body,
-            body.dark.music-floating-design.playlists-active-page #saved-playlists-section .playlists-scroll-body {
+            body.dark.music-floating-design.playlists-active-page #saved-playlists-section .playlists-scroll-body,
+            body.dark.music-floating-design.playlist-details-active-page #playlist-details-view .playlists-scroll-body {
                 scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
             }
 
@@ -1152,7 +1156,8 @@
             }
 
             body.music-floating-design.music-header-attached.songs-active-page .songs-page-card,
-            body.music-floating-design.music-header-attached.playlists-active-page #saved-playlists-section {
+            body.music-floating-design.music-header-attached.playlists-active-page #saved-playlists-section,
+            body.music-floating-design.music-header-attached.playlist-details-active-page #playlist-details-view {
                 height: calc(100vh - 90px) !important;
             }
 
@@ -1194,7 +1199,8 @@
             }
 
             body.music-floating-design.music-exp-menu.music-header-attached.songs-active-page .songs-page-card,
-            body.music-floating-design.music-exp-menu.music-header-attached.playlists-active-page #saved-playlists-section {
+            body.music-floating-design.music-exp-menu.music-header-attached.playlists-active-page #saved-playlists-section,
+            body.music-floating-design.music-exp-menu.music-header-attached.playlist-details-active-page #playlist-details-view {
                 height: calc(100vh - 128px) !important;
             }
         }
@@ -7416,6 +7422,7 @@
                             </button>
                         </div>
                     </div>
+                    <div class="playlists-scroll-body">
                     <div id="playlist-details-header"
                         style="display: flex; gap: 32px; margin-bottom: 32px; flex-wrap: wrap;">
                         <div id="playlist-details-cover"
@@ -7482,6 +7489,7 @@
                         <div id="playlist-details-tracks-list" style="display: flex; flex-direction: column;">
                             <!-- Track items will be rendered here dynamically -->
                         </div>
+                    </div>
                     </div>
                 </div>
 
@@ -7986,7 +7994,7 @@
             }
 
             const isArtistsPage = (hash === '#artists' || hash.startsWith('#artist-details'));
-            const isFixedWindowPage = (hash === '#songs' || hash === '#new' || hash === '#albums' || hash === '#playlists' || hash === '#hidden-playlists');
+            const isFixedWindowPage = (hash === '#songs' || hash === '#new' || hash === '#albums' || hash === '#playlists' || hash === '#hidden-playlists' || hash.startsWith('#album-details') || hash.startsWith('#playlist-details'));
             if (hash === '#albums') {
                 setTimeout(() => bindPaneScrollBtn('.songs-page-card .albums-grid', 'albumsScrollBtn'), 0);
             } else if (hash === '#new') {
@@ -8001,6 +8009,7 @@
             document.body.classList.toggle('artists-active-page', isArtistsPage);
             document.body.classList.toggle('songs-active-page', isFixedWindowPage);
             document.body.classList.toggle('playlists-active-page', hash === '#playlists');
+            document.body.classList.toggle('playlist-details-active-page', hash.startsWith('#playlist-details'));
 
             const mainContent = document.querySelector('.main-content');
             if (mainContent) {
@@ -8473,7 +8482,7 @@
             } else if (hash.startsWith('#album-details')) {
                 title = 'Детали альбома';
                 content = `
-                    <div class="vk-block-card" style="text-align: left;">
+                    <div class="vk-block-card songs-page-card" style="text-align: left;">
                         <div class="view-header" style="display:flex; justify-content:space-between; margin-bottom:20px; align-items: center;">
                             <button class="btn-modal btn-modal-cancel" onclick="navigateBack()" style="padding: 6px 16px;">Назад</button>
                             <div style="display: flex; gap: 8px;">
@@ -8483,7 +8492,7 @@
                                 </button>
                             </div>
                         </div>
-                        <div class="album-details-container" style="display: block;">
+                        <div class="album-details-container playlists-scroll-body" style="display: block;">
                             <div class="album-details-header" style="display: flex; gap: 32px; margin-bottom: 32px; flex-wrap: wrap; text-align: left;">
                                 <img class="album-details-cover" id="album-details-cover" src="" alt="Cover" style="width: 220px; height: 220px; border-radius: 16px; object-fit: cover; box-shadow: 0 8px 24px rgba(0,0,0,0.12); flex-shrink: 0;">
                                 <div style="display: flex; flex-direction: column; justify-content: center; flex: 1; min-width: 250px;">
@@ -8576,7 +8585,7 @@
             } else if (hash.startsWith('#playlist-details')) {
                 title = 'Детали плейлиста';
                 content = `
-                    <div class="vk-block-card" style="text-align: left;">
+                    <div class="vk-block-card songs-page-card" style="text-align: left;">
                         <div class="view-header" style="display:flex; justify-content:space-between; margin-bottom:20px; align-items: center;">
                             <button class="btn-modal btn-modal-cancel" onclick="window.location.hash='#playlists'" style="padding: 6px 16px;">Назад</button>
                             <div style="display: flex; gap: 8px;">
@@ -8587,7 +8596,7 @@
                                 <button class="btn-modal btn-modal-cancel" id="btn-playlist-delete" style="background:#e02448; color:white; border:none; display:none; padding: 6px 16px;">Удалить плейлист</button>
                             </div>
                         </div>
-                        <div class="album-details-container" style="display: block;">
+                        <div class="album-details-container playlists-scroll-body" style="display: block;">
                             <div class="album-details-header" style="display: flex; gap: 32px; margin-bottom: 32px; flex-wrap: wrap; text-align: left;">
                                 <div class="album-details-cover" id="playlist-details-cover" style="width: 220px; height: 220px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 3rem; background: var(--hover-bg); flex-shrink: 0; box-shadow: 0 8px 24px rgba(0,0,0,0.12);"></div>
                                 <div style="display: flex; flex-direction: column; justify-content: center; flex: 1; min-width: 250px;">

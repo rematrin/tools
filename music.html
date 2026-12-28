@@ -17339,6 +17339,7 @@
                     `;
                 }
 
+                window.currentArtistRenderedSongs = { artistId, songs: artistSongs };
                 let songsTableRowsHTML = '';
                 artistSongs.forEach((song, idx) => {
                     const isCurrent = (currentSongId === song.id);
@@ -18527,9 +18528,11 @@
             window.currentListId = null;
 
             updateSongLastPlayed(songId);
-            const artistSongs = (window.musicSongs || [])
-                .filter(s => s.artistId === artistId)
-                .sort((a, b) => (a.index || 0) - (b.index || 0));
+            const artistSongs = (window.currentArtistRenderedSongs && window.currentArtistRenderedSongs.artistId === artistId && Array.isArray(window.currentArtistRenderedSongs.songs) && window.currentArtistRenderedSongs.songs.length > 0)
+                ? window.currentArtistRenderedSongs.songs
+                : (window.musicSongs || [])
+                    .filter(s => s.artistId === artistId)
+                    .sort((a, b) => (a.index || 0) - (b.index || 0));
 
             playlist = artistSongs.map(s => ({
                 id: s.id,

@@ -14623,7 +14623,7 @@ body.not-authenticated .todo-main-layout {
         min-height: 360px !important;
         margin: 0 auto 24px auto !important;
         align-items: stretch !important;
-        overflow: hidden !important;
+        overflow: visible !important;
     }
 
     html.header-attached body:not(.route-calendar):not(.calendar-fullscreen):not(.not-authenticated) .todo-app,
@@ -14637,14 +14637,14 @@ body.not-authenticated .todo-main-layout {
     body:not(.route-calendar):not(.calendar-fullscreen):not(.not-authenticated) .todo-sidebar {
         height: 100% !important;
         max-height: 100% !important;
-        overflow: hidden !important;
+        overflow: visible !important;
         align-self: stretch !important;
     }
 
     body:not(.route-calendar):not(.calendar-fullscreen):not(.not-authenticated) .todo-sidebar .sidebar-menu {
         height: 100% !important;
         min-height: 0 !important;
-        overflow: hidden !important;
+        overflow: visible !important;
     }
 
     body:not(.route-calendar):not(.calendar-fullscreen):not(.not-authenticated) .todo-sidebar .sidebar-projects-card {
@@ -14666,7 +14666,7 @@ body.not-authenticated .todo-main-layout {
         height: 100% !important;
         max-height: 100% !important;
         min-height: 0 !important;
-        overflow: hidden !important;
+        overflow: visible !important;
     }
 
     body:not(.route-calendar):not(.calendar-fullscreen):not(.not-authenticated) .todo-main-layout {

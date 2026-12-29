@@ -1054,10 +1054,40 @@
                 min-height: 0 !important;
                 overflow-y: auto !important;
                 overflow-x: hidden !important;
+                padding-top: 18px !important;
+                padding-bottom: 18px !important;
+                margin-top: -14px !important;
                 padding-right: 6px !important;
                 align-content: start !important;
                 scrollbar-width: thin;
                 scrollbar-color: rgba(0, 0, 0, 0.16) transparent;
+                -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%);
+                mask-image: linear-gradient(to bottom, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%);
+            }
+
+            /* У таблиц треков сверху закреплён sticky thead — там нужен padding-top: 0 и fade только снизу */
+            body.music-floating-design.songs-active-page .songs-page-card .album-details-tracks {
+                padding-top: 0 !important;
+                margin-top: 0 !important;
+                -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 18px), transparent 100%);
+                mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 18px), transparent 100%);
+            }
+
+            body.music-floating-design.songs-active-page .songs-page-card .tracks-table thead th {
+                position: sticky !important;
+                top: 0 !important;
+                z-index: 5 !important;
+            }
+
+            body.music-floating-design.songs-active-page .songs-page-card .tracks-table thead th::after {
+                content: '';
+                position: absolute;
+                left: 0;
+                right: 0;
+                top: 100%;
+                height: 16px;
+                background: linear-gradient(to bottom, var(--card-bg) 0%, transparent 100%);
+                pointer-events: none;
             }
 
             body.dark.music-floating-design.songs-active-page .songs-page-card .album-details-tracks,
@@ -9820,7 +9850,7 @@
         let musicUndoToastTimer = null;
         let musicUndoAction = null;
 
-        function showMusicUndoToast(message, onUndo) {
+        function showMusicUndoToast(message, onUndo = null) {
             const toast = document.getElementById('musicUndoToast');
             const textEl = document.getElementById('musicUndoToastText');
             const btn = document.getElementById('musicUndoToastBtn');
@@ -9829,6 +9859,21 @@
             if (musicUndoToastTimer) clearTimeout(musicUndoToastTimer);
             musicUndoAction = onUndo;
             textEl.textContent = message;
+
+            if (typeof onUndo === 'function') {
+                btn.style.width = '28px';
+                btn.style.padding = '0';
+                btn.title = 'Отменить';
+                btn.setAttribute('aria-label', 'Отменить');
+                btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"></polyline><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></svg>`;
+            } else {
+                btn.style.width = 'auto';
+                btn.style.padding = '0 6px';
+                btn.title = 'ОК';
+                btn.setAttribute('aria-label', 'ОК');
+                btn.innerHTML = `<span style="font-size: 0.9rem; font-weight: 800; letter-spacing: 0.02em;">ОК</span>`;
+            }
+
             toast.classList.add('visible');
 
             musicUndoToastTimer = setTimeout(() => {
@@ -15991,7 +16036,7 @@
                 if (!silent || addedCount > 0) {
                     const songsTxt = `${addedCount} ${getPlural(addedCount, 'песня', 'песни', 'песен')}`;
                     const artistsTxt = newArtistsCount > 0 ? ` и ${newArtistsCount} ${getPlural(newArtistsCount, 'новый артист', 'новых артиста', 'новых артистов')}` : '';
-                    showAlertModal("Синхронизация завершена", `Успешно синхронизировано ${songsTxt}${artistsTxt}!`);
+                    showMusicUndoToast(`Синхронизировано: ${songsTxt}${artistsTxt}`);
                 }
             } catch (e) {
                 console.error("Ошибка синхронизации медиатеки YouTube:", e);
@@ -16233,7 +16278,7 @@
                 }
 
                 if (!silent) {
-                    showAlertModal("Синхронизация завершена", `Раздел «Новое» обновлен: доступно ${newSongsList.length} ${getPlural(newSongsList.length, 'трек', 'трека', 'треков')}!`);
+                    showMusicUndoToast(`Раздел «Новое» обновлён: ${newSongsList.length} ${getPlural(newSongsList.length, 'трек', 'трека', 'треков')}`);
                 }
             } catch (e) {
                 console.error("Ошибка синхронизации плейлиста Новое:", e);

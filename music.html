@@ -52,7 +52,7 @@
         /* ТЕМНАЯ ТЕМА (Apple Music Dark Theme) */
         html.dark,
         body.dark {
-            --bg: #191919;
+            --bg: #141414;
             /* Main content background */
             --sidebar-bg: #161616;
             /* Sidebar background matching Apple Music */
@@ -160,7 +160,7 @@
 
         #main-player-card {
             /* Always Dark Mode Theme Variables for the player card */
-            --bg: #191919;
+            --bg: #141414;
             --sidebar-bg: #161616;
             --text: #ffffff;
             --text-secondary: #8e8e93;
@@ -905,11 +905,11 @@
                 position: relative;
                 display: inline-flex;
                 align-items: center;
-                background: #eae9f2;
+                background: rgba(0, 0, 0, 0.06);
                 padding: 2px;
                 border-radius: 9px;
                 gap: 0;
-                box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06);
+                box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
                 user-select: none;
                 -webkit-user-select: none;
                 touch-action: pan-y;
@@ -923,7 +923,8 @@
 
             body.dark .radio-sort-pill,
             [data-theme="dark"] .radio-sort-pill {
-                background: #252342;
+                background: rgba(255, 255, 255, 0.08);
+                box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
             }
 
             .radio-sort-pill-indicator {
@@ -933,11 +934,17 @@
                 left: 2px;
                 width: calc(50% - 2px);
                 border-radius: 7px;
-                background: var(--accent);
-                box-shadow: 0 1px 5px rgba(0, 0, 0, 0.16);
+                background: #ffffff;
+                box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
                 transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
                 z-index: 1;
                 pointer-events: none;
+            }
+
+            body.dark .radio-sort-pill-indicator,
+            [data-theme="dark"] .radio-sort-pill-indicator {
+                background: #3a3a3c;
+                box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
             }
 
             .radio-sort-pill-indicator.dragging {
@@ -964,7 +971,7 @@
 
             body.dark .radio-sort-pill-btn,
             [data-theme="dark"] .radio-sort-pill-btn {
-                color: #9ca3af;
+                color: rgba(255, 255, 255, 0.45);
             }
 
             .radio-sort-pill-btn svg {
@@ -979,8 +986,13 @@
 
             .radio-sort-pill-btn.active {
                 background: transparent;
-                color: #ffffff;
+                color: #111827;
                 box-shadow: none;
+            }
+
+            body.dark .radio-sort-pill-btn.active,
+            [data-theme="dark"] .radio-sort-pill-btn.active {
+                color: #ffffff;
             }
 
             #home-favorite-radio-container > * {
@@ -1061,38 +1073,86 @@
                 align-content: start !important;
                 scrollbar-width: thin;
                 scrollbar-color: rgba(0, 0, 0, 0.16) transparent;
-                -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%);
-                mask-image: linear-gradient(to bottom, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%);
+                -webkit-mask-image:
+                    linear-gradient(to bottom, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%),
+                    linear-gradient(to left, #000 0, #000 10px, transparent 10px);
+                mask-image:
+                    linear-gradient(to bottom, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%),
+                    linear-gradient(to left, #000 0, #000 10px, transparent 10px);
             }
 
             body.music-floating-design #artists-list-sidebar-container {
                 padding-top: 2px !important;
                 padding-bottom: 18px !important;
-                -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 18px), transparent 100%);
-                mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 18px), transparent 100%);
+                -webkit-mask-image:
+                    linear-gradient(to bottom, #000 0%, #000 calc(100% - 18px), transparent 100%),
+                    linear-gradient(to left, #000 0, #000 10px, transparent 10px);
+                mask-image:
+                    linear-gradient(to bottom, #000 0%, #000 calc(100% - 18px), transparent 100%),
+                    linear-gradient(to left, #000 0, #000 10px, transparent 10px);
             }
 
             body.music-floating-design #artists-list-sidebar-container.is-scrolled {
-                -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 16px, #000 calc(100% - 18px), transparent 100%);
-                mask-image: linear-gradient(to bottom, transparent 0%, #000 16px, #000 calc(100% - 18px), transparent 100%);
+                -webkit-mask-image:
+                    linear-gradient(to bottom, transparent 0%, #000 16px, #000 calc(100% - 18px), transparent 100%),
+                    linear-gradient(to left, #000 0, #000 10px, transparent 10px);
+                mask-image:
+                    linear-gradient(to bottom, transparent 0%, #000 16px, #000 calc(100% - 18px), transparent 100%),
+                    linear-gradient(to left, #000 0, #000 10px, transparent 10px);
             }
 
             body.music-floating-design #artists-detail-pane {
-                -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 18px), transparent 100%);
-                mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 18px), transparent 100%);
+                -webkit-mask-image:
+                    linear-gradient(to bottom, #000 0%, #000 calc(100% - 18px), transparent 100%),
+                    linear-gradient(to left, #000 0, #000 10px, transparent 10px);
+                mask-image:
+                    linear-gradient(to bottom, #000 0%, #000 calc(100% - 18px), transparent 100%),
+                    linear-gradient(to left, #000 0, #000 10px, transparent 10px);
             }
 
             body.music-floating-design #artists-detail-pane.is-scrolled {
-                -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%);
-                mask-image: linear-gradient(to bottom, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%);
+                -webkit-mask-image:
+                    linear-gradient(to bottom, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%),
+                    linear-gradient(to left, #000 0, #000 10px, transparent 10px);
+                mask-image:
+                    linear-gradient(to bottom, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%),
+                    linear-gradient(to left, #000 0, #000 10px, transparent 10px);
+            }
+
+            body.music-floating-design.songs-active-page .songs-page-card .radio-scroll-body {
+                padding-top: 0 !important;
+                margin-top: -6px !important;
+                padding-left: 18px !important;
+                margin-left: -18px !important;
+                padding-right: 18px !important;
+                margin-right: -12px !important;
+                -webkit-mask-image:
+                    linear-gradient(to bottom, #000 0%, #000 calc(100% - 18px), transparent 100%),
+                    linear-gradient(to left, #000 0, #000 10px, transparent 10px);
+                mask-image:
+                    linear-gradient(to bottom, #000 0%, #000 calc(100% - 18px), transparent 100%),
+                    linear-gradient(to left, #000 0, #000 10px, transparent 10px);
+            }
+
+            body.music-floating-design.songs-active-page .songs-page-card .radio-scroll-body.is-scrolled {
+                -webkit-mask-image:
+                    linear-gradient(to bottom, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%),
+                    linear-gradient(to left, #000 0, #000 10px, transparent 10px);
+                mask-image:
+                    linear-gradient(to bottom, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%),
+                    linear-gradient(to left, #000 0, #000 10px, transparent 10px);
             }
 
             /* У таблиц треков сверху закреплён sticky thead — там нужен padding-top: 0 и fade только снизу */
             body.music-floating-design.songs-active-page .songs-page-card .album-details-tracks {
                 padding-top: 0 !important;
                 margin-top: 0 !important;
-                -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 18px), transparent 100%);
-                mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 18px), transparent 100%);
+                -webkit-mask-image:
+                    linear-gradient(to bottom, #000 0%, #000 calc(100% - 18px), transparent 100%),
+                    linear-gradient(to left, #000 0, #000 10px, transparent 10px);
+                mask-image:
+                    linear-gradient(to bottom, #000 0%, #000 calc(100% - 18px), transparent 100%),
+                    linear-gradient(to left, #000 0, #000 10px, transparent 10px);
             }
 
             body.music-floating-design.songs-active-page .songs-page-card .tracks-table thead th {
@@ -8159,11 +8219,13 @@
             }
 
             const isArtistsPage = (hash === '#artists' || hash.startsWith('#artist-details'));
-            const isFixedWindowPage = (hash === '#songs' || hash === '#new' || hash === '#albums' || hash === '#playlists' || hash === '#hidden-playlists' || hash.startsWith('#album-details') || hash.startsWith('#playlist-details'));
+            const isFixedWindowPage = (hash === '#radio' || hash === '#songs' || hash === '#new' || hash === '#albums' || hash === '#playlists' || hash === '#hidden-playlists' || hash.startsWith('#album-details') || hash.startsWith('#playlist-details'));
             if (hash === '#albums') {
                 setTimeout(() => bindPaneScrollBtn('.songs-page-card .albums-grid', 'albumsScrollBtn'), 0);
             } else if (hash === '#new') {
                 setTimeout(() => bindPaneScrollBtn('.songs-page-card .album-details-tracks', 'newScrollBtn'), 0);
+            } else if (hash === '#radio') {
+                setTimeout(() => bindPaneScrollBtn('.songs-page-card .radio-scroll-body', 'radioScrollBtn'), 0);
             }
 
             if (isArtistsPage || isFixedWindowPage) {
@@ -8387,66 +8449,75 @@
             } else if (hash === '#radio') {
                 title = 'Радио';
                 content = `
-                    <div style="text-align: left;">
-                        <section id="radio-favorites-section" class="vk-block-card">
-                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; gap: 12px;">
-                                <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text); margin: 0; letter-spacing: -0.02em;">Мои радиостанции</h3>
-                                <div class="radio-sort-pill" id="radioFavoritesSortPill" role="tablist" aria-label="Сортировка радиостанций">
-                                    <div class="radio-sort-pill-indicator" id="radioFavoritesSortIndicator"></div>
-                                    <button class="radio-sort-pill-btn active" id="btnRadioSortRecent" type="button" role="tab" aria-selected="true" title="По недавним прослушанным" onclick="setRadioFavoritesSort('recent')">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                            <circle cx="12" cy="12" r="9"></circle>
-                                            <polyline points="12 7 12 12 15.5 14"></polyline>
-                                        </svg>
-                                    </button>
-                                    <button class="radio-sort-pill-btn" id="btnRadioSortAlpha" type="button" role="tab" aria-selected="false" title="По алфавиту (А–Я)" onclick="setRadioFavoritesSort('alpha')">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M3 16l4 4 4-4"></path>
-                                            <path d="M7 20V4"></path>
-                                            <path d="M20 8h-5"></path>
-                                            <path d="M15 10V6.5a2.5 2.5 0 0 1 5 0V10"></path>
-                                            <path d="M15 14h5l-5 6h5"></path>
-                                        </svg>
-                                    </button>
+                    <div class="vk-block-card songs-page-card" style="text-align: left;">
+                        <div class="playlists-scroll-body radio-scroll-body">
+                            <section id="radio-favorites-section" style="margin-bottom: 24px;">
+                                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; gap: 12px;">
+                                    <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text); margin: 0; letter-spacing: -0.02em;">Мои радиостанции</h3>
+                                    <div class="radio-sort-pill" id="radioFavoritesSortPill" role="tablist" aria-label="Сортировка радиостанций">
+                                        <div class="radio-sort-pill-indicator" id="radioFavoritesSortIndicator"></div>
+                                        <button class="radio-sort-pill-btn active" id="btnRadioSortRecent" type="button" role="tab" aria-selected="true" title="По недавним прослушанным" onclick="setRadioFavoritesSort('recent')">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                                <circle cx="12" cy="12" r="9"></circle>
+                                                <polyline points="12 7 12 12 15.5 14"></polyline>
+                                            </svg>
+                                        </button>
+                                        <button class="radio-sort-pill-btn" id="btnRadioSortAlpha" type="button" role="tab" aria-selected="false" title="По алфавиту (А–Я)" onclick="setRadioFavoritesSort('alpha')">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M3 16l4 4 4-4"></path>
+                                                <path d="M7 20V4"></path>
+                                                <path d="M20 8h-5"></path>
+                                                <path d="M15 10V6.5a2.5 2.5 0 0 1 5 0V10"></path>
+                                                <path d="M15 14h5l-5 6h5"></path>
+                                            </svg>
+                                        </button>
+                                    </div>
                                 </div>
-                            </div>
-                            <p id="radio-favorites-status" role="status" style="color: var(--text-secondary); font-size: 0.85rem;"></p>
-                            <div id="radio-favorites-grid" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px;"></div>
-                        </section>
+                                <p id="radio-favorites-status" role="status" style="color: var(--text-secondary); font-size: 0.85rem;"></p>
+                                <div id="radio-favorites-grid" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px;"></div>
+                            </section>
 
-                        <!-- Список радиостанций (Динамическая сетка) -->
-                        <section class="vk-block-card">
-                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
-                                <div style="display: flex; align-items: baseline; gap: 10px;">
-                                    <h3 id="radio-grid-title" style="font-size: 1.25rem; font-weight: 700; color: var(--text); margin: 0; letter-spacing: -0.02em;">Рекомендуемые</h3>
-                                    <span id="radio-grid-count" style="font-size: 0.8rem; color: var(--text-secondary); font-weight: 500;"></span>
+                            <!-- Список радиостанций (Динамическая сетка) -->
+                            <section style="padding-top: 22px; margin-bottom: 24px; position: relative;">
+                                <div style="position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(to right, transparent, var(--border) 12%, var(--border) 88%, transparent); pointer-events: none;"></div>
+                                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+                                    <div style="display: flex; align-items: baseline; gap: 10px;">
+                                        <h3 id="radio-grid-title" style="font-size: 1.25rem; font-weight: 700; color: var(--text); margin: 0; letter-spacing: -0.02em;">Рекомендуемые</h3>
+                                        <span id="radio-grid-count" style="font-size: 0.8rem; color: var(--text-secondary); font-weight: 500;"></span>
+                                    </div>
+                                    <!-- Radio Search Box -->
+                                    <div class="radio-search-container" style="margin-bottom: 0; width: 280px; min-width: 180px; max-width: 100%; flex-shrink: 1;">
+                                        <span class="radio-search-icon">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 16px; height: 16px;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                                        </span>
+                                        <input type="text" id="radio-search-input" class="radio-search-input" placeholder="Поиск радиостанций..." oninput="handleRadioSearchInput(this.value)" autocomplete="off">
+                                        <button id="radio-search-clear-btn" class="radio-search-clear" onclick="clearRadioSearch()" title="Очистить">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width: 12px; height: 12px;"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                        </button>
+                                    </div>
                                 </div>
-                                <!-- Radio Search Box -->
-                                <div class="radio-search-container" style="margin-bottom: 0; width: 280px; min-width: 180px; max-width: 100%; flex-shrink: 1;">
-                                    <span class="radio-search-icon">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 16px; height: 16px;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                                    </span>
-                                    <input type="text" id="radio-search-input" class="radio-search-input" placeholder="Поиск радиостанций..." oninput="handleRadioSearchInput(this.value)" autocomplete="off">
-                                    <button id="radio-search-clear-btn" class="radio-search-clear" onclick="clearRadioSearch()" title="Очистить">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width: 12px; height: 12px;"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                                    </button>
+                                <div id="radio-stations-grid" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px;">
+                                    <!-- Заполняется динамически -->
                                 </div>
-                            </div>
-                            <div id="radio-stations-grid" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px;">
-                                <!-- Заполняется динамически -->
-                            </div>
-                        </section>
+                            </section>
 
-                        <!-- Недавние радиостанции (Последние 10 станций) -->
-                        <section id="radio-recent-section" class="vk-block-card" style="display: none;">
-                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
-                                <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text); margin: 0; letter-spacing: -0.02em;">Недавние</h3>
-                                <button onclick="clearRecentRadioStations()" style="background: none; border: none; font-size: 0.8rem; color: var(--text-secondary); cursor: pointer; padding: 4px 8px; border-radius: 6px; transition: color 0.2s;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-secondary)'">Очистить историю</button>
-                            </div>
-                            <div id="radio-recent-grid" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px;">
-                                <!-- Заполняется динамически -->
-                            </div>
-                        </section>
+                            <!-- Недавние радиостанции (Последние 10 станций) -->
+                            <section id="radio-recent-section" style="display: none; padding-top: 22px; position: relative;">
+                                <div style="position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(to right, transparent, var(--border) 12%, var(--border) 88%, transparent); pointer-events: none;"></div>
+                                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
+                                    <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text); margin: 0; letter-spacing: -0.02em;">Недавние</h3>
+                                    <button onclick="clearRecentRadioStations()" style="background: none; border: none; font-size: 0.8rem; color: var(--text-secondary); cursor: pointer; padding: 4px 8px; border-radius: 6px; transition: color 0.2s;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-secondary)'">Очистить историю</button>
+                                </div>
+                                <div id="radio-recent-grid" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px;">
+                                    <!-- Заполняется динамически -->
+                                </div>
+                            </section>
+                        </div>
+                        <button type="button" class="artists-sidebar-scroll-btn songs-scroll-btn" id="radioScrollBtn" title="Наверх" aria-label="Наверх">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="18 15 12 9 6 15"></polyline>
+                            </svg>
+                        </button>
                     </div>
                 `;
             } else if (hash === '#albums') {
@@ -18540,6 +18611,7 @@
             let scrollTimer = null;
 
             function updateBtn() {
+                pane.classList.toggle('is-scrolled', pane.scrollTop > 2);
                 if (isProgScroll) return;
                 if (pane.scrollTop > 140) {
                     isAtTopReturn = false;

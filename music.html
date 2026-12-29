@@ -18029,13 +18029,6 @@
                         renderPlaylist();
                     }
                 }
-
-                const msg = ytDeleted
-                    ? `«${song.title}» успешно удалена из YouTube плейлиста и медиатеки!`
-                    : `«${song.title}» удалена из медиатеки сайта.`;
-                if (typeof showAlertModal === 'function') {
-                    showAlertModal("Удалено", msg);
-                }
             } catch (e) {
                 console.error("Ошибка удаления песни:", e);
                 alert("Не удалось удалить песню: " + e.message);

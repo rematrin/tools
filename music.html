@@ -1065,6 +1065,28 @@
                 mask-image: linear-gradient(to bottom, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%);
             }
 
+            body.music-floating-design #artists-list-sidebar-container {
+                padding-top: 2px !important;
+                padding-bottom: 18px !important;
+                -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 18px), transparent 100%);
+                mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 18px), transparent 100%);
+            }
+
+            body.music-floating-design #artists-list-sidebar-container.is-scrolled {
+                -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 16px, #000 calc(100% - 18px), transparent 100%);
+                mask-image: linear-gradient(to bottom, transparent 0%, #000 16px, #000 calc(100% - 18px), transparent 100%);
+            }
+
+            body.music-floating-design #artists-detail-pane {
+                -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 18px), transparent 100%);
+                mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 18px), transparent 100%);
+            }
+
+            body.music-floating-design #artists-detail-pane.is-scrolled {
+                -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%);
+                mask-image: linear-gradient(to bottom, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%);
+            }
+
             /* У таблиц треков сверху закреплён sticky thead — там нужен padding-top: 0 и fade только снизу */
             body.music-floating-design.songs-active-page .songs-page-card .album-details-tracks {
                 padding-top: 0 !important;
@@ -5450,6 +5472,7 @@
         }
 
         .artist-list-item {
+            position: relative;
             display: flex;
             align-items: center;
             gap: 12px;
@@ -5462,6 +5485,27 @@
             cursor: pointer;
             transition: background-color 0.15s ease, color 0.15s ease;
             user-select: none;
+        }
+
+        .artist-list-item::after {
+            content: '';
+            position: absolute;
+            left: 62px;
+            right: 12px;
+            bottom: 0;
+            height: 1px;
+            background: var(--border);
+            opacity: 0.65;
+            pointer-events: none;
+            transition: opacity 0.15s ease;
+        }
+
+        .artist-list-item:last-child::after,
+        .artist-list-item.active::after,
+        .artist-list-item:hover::after,
+        .artist-list-item:has(+ .artist-list-item.active)::after,
+        .artist-list-item:has(+ .artist-list-item:hover)::after {
+            opacity: 0;
         }
 
         .artist-list-item:hover {
@@ -7115,6 +7159,38 @@
         .music-undo-toast-btn:active {
             transform: scale(0.92);
         }
+
+        .home-artist-card {
+            width: 150px;
+            flex-shrink: 0;
+            text-align: center;
+            cursor: pointer;
+            transition: opacity 0.15s ease;
+        }
+
+        .home-artist-card:hover {
+            transform: none !important;
+        }
+
+        #home-recently-played-container,
+        #home-recently-added-container {
+            height: 204px !important;
+            min-height: 204px !important;
+            align-items: center !important;
+            overflow-y: hidden !important;
+        }
+
+        #home-recently-played-container,
+        #home-recently-added-container,
+        #home-long-time-no-listen-container,
+        #home-favorite-radio-container {
+            padding-left: 16px !important;
+            padding-right: 16px !important;
+            margin-left: -16px !important;
+            margin-right: -16px !important;
+            -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 16px, #000 calc(100% - 16px), transparent 100%);
+            mask-image: linear-gradient(to right, transparent 0%, #000 16px, #000 calc(100% - 16px), transparent 100%);
+        }
     </style>
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-384FKZ1NQP"></script>
     <script>
@@ -8070,6 +8146,14 @@
         // --- ROUTING LOGIC ---
         function handleRoute() {
             let hash = window.location.hash;
+            window.musicRouteScrollMap = window.musicRouteScrollMap || {};
+            if (window.currentActiveMusicHash && window.currentActiveMusicHash !== hash) {
+                const prevScrollY = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+                window.musicRouteScrollMap[window.currentActiveMusicHash] = prevScrollY;
+            }
+            const prevRouteHash = window.currentActiveMusicHash;
+            window.currentActiveMusicHash = hash || '#home';
+
             if (hash && hash !== '#playlist') {
                 window.previousMusicHash = hash;
             }
@@ -8086,6 +8170,17 @@
                 window.scrollTo(0, 0);
                 document.documentElement.scrollTop = 0;
                 document.body.scrollTop = 0;
+            } else if (prevRouteHash && prevRouteHash !== (hash || '#home')) {
+                const targetY = window.musicRouteScrollMap[hash || '#home'] || 0;
+                requestAnimationFrame(() => {
+                    try {
+                        window.scrollTo({ top: targetY, behavior: 'instant' });
+                    } catch (e) {
+                        window.scrollTo(0, targetY);
+                    }
+                    document.documentElement.scrollTop = targetY;
+                    document.body.scrollTop = targetY;
+                });
             }
             document.body.classList.toggle('artists-active-page', isArtistsPage);
             document.body.classList.toggle('songs-active-page', isFixedWindowPage);
@@ -8214,7 +8309,7 @@
                         <!-- Недавно прослушанные -->
                         <div class="vk-block-card">
                             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
-                                <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text); margin: 0; letter-spacing: -0.02em;">Недавно прослушанные</h3>
+                                <h3 style="display: flex; align-items: center; gap: 6px; font-size: 1.25rem; font-weight: 700; color: var(--text); margin: 0; letter-spacing: -0.02em;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 20px; height: 20px; opacity: 0.72; flex-shrink: 0;"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>Недавно прослушанные</h3>
                                 <div style="display: flex; gap: 8px;">
                                     <button onclick="scrollSection(this, 'left')" style="width: 28px; height: 28px; border-radius: 50%; background: var(--card-bg); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text); transition: background-color 0.2s;" onmouseover="this.style.backgroundColor='var(--hover-bg)'" onmouseout="this.style.backgroundColor='transparent'">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:14px; height:14px;"><polyline points="15 18 9 12 15 6"></polyline></svg>
@@ -8228,6 +8323,7 @@
                                 <button type="button" class="home-filter-chip ${window.homePlayedFilter === 'song' ? 'active' : ''}" data-filter="song" onclick="setHomeSectionFilter('played', 'song')">Песни</button>
                                 <button type="button" class="home-filter-chip ${window.homePlayedFilter === 'album' ? 'active' : ''}" data-filter="album" onclick="setHomeSectionFilter('played', 'album')">Альбомы</button>
                                 <button type="button" class="home-filter-chip ${window.homePlayedFilter === 'playlist' ? 'active' : ''}" data-filter="playlist" onclick="setHomeSectionFilter('played', 'playlist')">Плейлисты</button>
+                                <button type="button" class="home-filter-chip ${window.homePlayedFilter === 'artist' ? 'active' : ''}" data-filter="artist" onclick="setHomeSectionFilter('played', 'artist')">Артисты</button>
                             </div>
                             <div id="home-recently-played-container" style="display: flex; gap: 20px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 0; scrollbar-width: none; -ms-overflow-style: none; scroll-behavior: smooth;">
                                 <div style="color: var(--text-secondary); font-size: 0.9rem; padding: 10px 0;">Загрузка...</div>
@@ -8237,7 +8333,7 @@
                         <!-- Недавно добавленные -->
                         <div class="vk-block-card">
                             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
-                                <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text); margin: 0; letter-spacing: -0.02em;">Недавно добавленные</h3>
+                                <h3 style="display: flex; align-items: center; gap: 6px; font-size: 1.25rem; font-weight: 700; color: var(--text); margin: 0; letter-spacing: -0.02em;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 20px; height: 20px; opacity: 0.72; flex-shrink: 0;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>Недавно добавленные</h3>
                                 <div style="display: flex; gap: 8px;">
                                     <button onclick="scrollSection(this, 'left')" style="width: 28px; height: 28px; border-radius: 50%; background: var(--card-bg); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text); transition: background-color 0.2s;" onmouseover="this.style.backgroundColor='var(--hover-bg)'" onmouseout="this.style.backgroundColor='transparent'">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:14px; height:14px;"><polyline points="15 18 9 12 15 6"></polyline></svg>
@@ -8251,16 +8347,18 @@
                                 <button type="button" class="home-filter-chip ${window.homeAddedFilter === 'song' ? 'active' : ''}" data-filter="song" onclick="setHomeSectionFilter('added', 'song')">Песни</button>
                                 <button type="button" class="home-filter-chip ${window.homeAddedFilter === 'album' ? 'active' : ''}" data-filter="album" onclick="setHomeSectionFilter('added', 'album')">Альбомы</button>
                                 <button type="button" class="home-filter-chip ${window.homeAddedFilter === 'playlist' ? 'active' : ''}" data-filter="playlist" onclick="setHomeSectionFilter('added', 'playlist')">Плейлисты</button>
+                                <button type="button" class="home-filter-chip ${window.homeAddedFilter === 'artist' ? 'active' : ''}" data-filter="artist" onclick="setHomeSectionFilter('added', 'artist')">Артисты</button>
                             </div>
                             <div id="home-recently-added-container" style="display: flex; gap: 20px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 0; scrollbar-width: none; -ms-overflow-style: none; scroll-behavior: smooth;">
                                 <div style="color: var(--text-secondary); font-size: 0.9rem; padding: 10px 0;">Загрузка...</div>
                             </div>
                         </div>
 
-                        <!-- Избранные радиостанции -->
+                        <!-- Мои радиостанции -->
                         <div class="vk-block-card">
                             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
-                                <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text); margin: 0; letter-spacing: -0.02em;">Избранные радиостанции</h3>
+                                <h3 style="display: flex; align-items: center; gap: 6px; font-size: 1.25rem; font-weight: 700; color: var(--text); margin: 0; letter-spacing: -0.02em;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 20px; height: 20px; opacity: 0.72; flex-shrink: 0;"><circle cx="12" cy="12" r="2"></circle><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"></path></svg>Мои радиостанции</h3>
+                                <a id="home-favorite-radio-more-btn" href="#radio" style="display: none; align-items: center; gap: 4px; color: var(--text-secondary); font-size: 0.88rem; font-weight: 600; text-decoration: none; padding: 4px 10px; border-radius: 999px; transition: color 0.15s ease, background-color 0.15s ease;" onmouseover="this.style.color='var(--text)'; this.style.backgroundColor='var(--hover-bg)'" onmouseout="this.style.color='var(--text-secondary)'; this.style.backgroundColor='transparent'">Показать все</a>
                             </div>
                             <div id="home-favorite-radio-container" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 16px;">
                                 <div style="color: var(--text-secondary); font-size: 0.9rem; padding: 10px 0;">Загрузка...</div>
@@ -8270,7 +8368,7 @@
                         <!-- Вы давно не слушали -->
                         <div class="vk-block-card">
                             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
-                                <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text); margin: 0; letter-spacing: -0.02em;">Вы давно не слушали</h3>
+                                <h3 style="display: flex; align-items: center; gap: 6px; font-size: 1.25rem; font-weight: 700; color: var(--text); margin: 0; letter-spacing: -0.02em;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 20px; height: 20px; opacity: 0.72; flex-shrink: 0;"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l4 2"></path></svg>Вы давно не слушали</h3>
                                 <div style="display: flex; gap: 8px;">
                                     <button onclick="scrollSection(this, 'left')" style="width: 28px; height: 28px; border-radius: 50%; background: var(--card-bg); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text); transition: background-color 0.2s;" onmouseover="this.style.backgroundColor='var(--hover-bg)'" onmouseout="this.style.backgroundColor='transparent'">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:14px; height:14px;"><polyline points="15 18 9 12 15 6"></polyline></svg>
@@ -14325,15 +14423,15 @@
             syncYouTubeAccountPlaylists({ silent: true, force: true });
         });
 
-        window.homePlayedFilter = ["song", "album", "playlist"].includes(localStorage.getItem("home_played_filter"))
+        window.homePlayedFilter = ["song", "album", "playlist", "artist"].includes(localStorage.getItem("home_played_filter"))
             ? localStorage.getItem("home_played_filter")
             : "song";
-        window.homeAddedFilter = ["song", "album", "playlist"].includes(localStorage.getItem("home_added_filter"))
+        window.homeAddedFilter = ["song", "album", "playlist", "artist"].includes(localStorage.getItem("home_added_filter"))
             ? localStorage.getItem("home_added_filter")
             : "song";
 
         function setHomeSectionFilter(section, type) {
-            if (!["song", "album", "playlist"].includes(type)) return;
+            if (!["song", "album", "playlist", "artist"].includes(type)) return;
             if (section === "played") {
                 window.homePlayedFilter = type;
                 try { localStorage.setItem("home_played_filter", type); } catch (e) { }
@@ -14345,12 +14443,12 @@
                 const chips = document.querySelectorAll("#home-added-filter-chips .home-filter-chip");
                 chips.forEach(btn => btn.classList.toggle("active", btn.dataset.filter === type));
             }
-            renderHomePlaylists();
+            renderHomePlaylists(section);
         }
 
-        function renderHomePlaylists() {
+        function renderHomePlaylists(onlySection = null) {
             try {
-                refreshRadioFavorites();
+                if (!onlySection) refreshRadioFavorites();
                 const addedContainer = document.getElementById('home-recently-added-container');
                 const playedContainer = document.getElementById('home-recently-played-container');
                 const forgottenContainer = document.getElementById('home-long-time-no-listen-container');
@@ -14376,6 +14474,7 @@
                 const syncedYtPlaylists = (Array.isArray(window.ytAccountPlaylists) ? window.ytAccountPlaylists : [])
                     .filter(p => p && p.name && p.url && !hiddenYtIds.has(p.id) && !savedPlaylistUrls.has(p.url) && !savedPlaylistIds.has(p.id));
                 const albums = (window.musicAlbums || []).filter(a => a && (a.title || a.name) && a.id !== "album_library" && (a.title || a.name) !== "Медиатека YT Music");
+                const artists = (window.musicArtists || []).filter(a => a && a.id && a.name);
                 const songs = (window.musicSongs || []).filter(s => s && s.id && s.title);
                 const existingSongIds = new Set(songs.map(s => s.id));
                 const newSongs = (window.musicNewSongs || []).filter(s => s && s.id && s.title && !existingSongIds.has(s.id));
@@ -14421,6 +14520,25 @@
                             lastPlayedAt: (a.last_played_at || a.lastPlayedAt) ? new Date(a.last_played_at || a.lastPlayedAt) : null
                         };
                     }),
+                    ...artists.map(a => {
+                        const artistSongs = songs.filter(s => s.artistId === a.id);
+                        const firstSongFallback = artistSongs[0] ? `https://img.youtube.com/vi/${artistSongs[0].id}/mqdefault.jpg` : '';
+                        const rawCover = a.coverUrl || a.avatarUrl || a.cover_url || '';
+                        const isValidCover = rawCover && !rawCover.includes('placeholder');
+                        const playedTs = (typeof getArtistLastPlayedTime === 'function') ? getArtistLastPlayedTime(a) : 0;
+                        const addedTs = (typeof getArtistAddedTime === 'function')
+                            ? getArtistAddedTime(a)
+                            : ((a.createdAt || a.created_at) ? new Date(a.createdAt || a.created_at).getTime() : 0);
+                        return {
+                            type: 'artist',
+                            id: a.id,
+                            name: a.name,
+                            coverUrl: isValidCover ? rawCover : firstSongFallback,
+                            fallbackCoverUrl: firstSongFallback,
+                            createdAt: addedTs > 0 ? new Date(addedTs) : null,
+                            lastPlayedAt: playedTs > 0 ? new Date(playedTs) : null
+                        };
+                    }),
                     ...songs.map(s => ({
                         type: 'song',
                         id: s.id,
@@ -14458,7 +14576,7 @@
 
                 // 1. Recently Added (15 last added items - filtered by active chip)
                 // Треки, входящие в добавленный альбом, не дублируем по отдельности — вместо них показываем карточку самого альбома
-                if (addedContainer) {
+                if (addedContainer && (!onlySection || onlySection === 'added')) {
                     const activeAddedType = window.homeAddedFilter || "song";
                     const realAlbumIds = new Set(albums.map(a => a.id));
                     const albumSongIds = new Set();
@@ -14493,7 +14611,7 @@
                 }
 
                 // 2. Recently Played (up to 15, filtered by active chip)
-                if (playedContainer) {
+                if (playedContainer && (!onlySection || onlySection === 'played')) {
                     const activePlayedType = window.homePlayedFilter || "song";
                     const playedList = unifiedItems.filter(item => item.type === activePlayedType && item.lastPlayedAt && !isNaN(item.lastPlayedAt.getTime()));
                     if (playedList.length === 0) {
@@ -14509,9 +14627,28 @@
                 }
 
                 // 3. Вы давно не слушали (15 рандомных треков, которые давно не были прослушаны по дате)
-                if (forgottenContainer) {
+                if (forgottenContainer && !onlySection) {
                     const allSongCandidates = [
-                        ...songs.map(s => ({
+                        ...artists.map(a => {
+                        const artistSongs = songs.filter(s => s.artistId === a.id);
+                        const firstSongFallback = artistSongs[0] ? `https://img.youtube.com/vi/${artistSongs[0].id}/mqdefault.jpg` : '';
+                        const rawCover = a.coverUrl || a.avatarUrl || a.cover_url || '';
+                        const isValidCover = rawCover && !rawCover.includes('placeholder');
+                        const playedTs = (typeof getArtistLastPlayedTime === 'function') ? getArtistLastPlayedTime(a) : 0;
+                        const addedTs = (typeof getArtistAddedTime === 'function')
+                            ? getArtistAddedTime(a)
+                            : ((a.createdAt || a.created_at) ? new Date(a.createdAt || a.created_at).getTime() : 0);
+                        return {
+                            type: 'artist',
+                            id: a.id,
+                            name: a.name,
+                            coverUrl: isValidCover ? rawCover : firstSongFallback,
+                            fallbackCoverUrl: firstSongFallback,
+                            createdAt: addedTs > 0 ? new Date(addedTs) : null,
+                            lastPlayedAt: playedTs > 0 ? new Date(playedTs) : null
+                        };
+                    }),
+                    ...songs.map(s => ({
                             type: 'song',
                             id: s.id,
                             name: s.title,
@@ -14600,6 +14737,19 @@
                 }
 
                 const safeName = escapeHtml(item.name);
+
+                if (item.type === 'artist') {
+                    const safeName = escapeHtml(item.name || '');
+                    const safeId = escapeHtml(item.id || '');
+                    return `
+                        <div class="home-artist-card" onclick="window.location.hash='#artist-details?id=${safeId}'">
+                            <div style="width: 150px; height: 150px; border-radius: 50%; overflow: hidden; background: var(--hover-bg); margin: 0 auto 10px auto; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);">
+                                ${coverImgHtml}
+                            </div>
+                            <div class="album-title" style="text-align: center; margin: 0;" title="${safeName}">${safeName}</div>
+                        </div>
+                    `;
+                }
 
                 if (item.type === 'playlist') {
                     const safeUrl = escapeHtml(item.url);
@@ -17176,6 +17326,13 @@
             (function initArtistsSidebarScrollBtn() {
                 const pane = layout.querySelector('#artists-list-sidebar-container');
                 const btn = document.getElementById('artistsSidebarScrollBtn');
+                const detailPane = layout.querySelector('#artists-detail-pane');
+                if (detailPane) {
+                    const syncDetailFade = () => detailPane.classList.toggle('is-scrolled', detailPane.scrollTop > 2);
+                    detailPane.addEventListener('scroll', syncDetailFade, { passive: true });
+                    syncDetailFade();
+                }
+
                 if (!pane || !btn) return;
 
                 let savedScrollTop = 0;
@@ -17184,6 +17341,7 @@
                 let scrollTimer = null;
 
                 function updateBtn() {
+                    pane.classList.toggle('is-scrolled', pane.scrollTop > 2);
                     if (isProgScroll) return;
                     if (pane.scrollTop > 140) {
                         isAtTopReturn = false;
@@ -19935,20 +20093,35 @@
                 status.hidden = !status.textContent;
             }
             if (homeFavContainer) {
+                const moreBtn = document.getElementById('home-favorite-radio-more-btn');
                 if (!window.currentUser) {
                     homeFavContainer.innerHTML = '<div style="color: var(--text-secondary); font-size: 0.9rem; padding: 10px 0;">Войдите в аккаунт, чтобы увидеть сохраненные радиостанции</div>';
+                    if (moreBtn) moreBtn.style.display = 'none';
                 } else if (radioFavoritesError) {
                     homeFavContainer.innerHTML = '<div style="color: var(--text-secondary); font-size: 0.9rem; padding: 10px 0;">Не удалось загрузить сохраненные радиостанции</div>';
+                    if (moreBtn) moreBtn.style.display = 'none';
                 } else if (!radioFavoritesReady) {
                     homeFavContainer.innerHTML = '<div style="color: var(--text-secondary); font-size: 0.9rem; padding: 10px 0;">Загрузка избранного…</div>';
+                    if (moreBtn) moreBtn.style.display = 'none';
                 } else if (favorites.length === 0) {
                     homeFavContainer.innerHTML = '<div style="color: var(--text-secondary); font-size: 0.9rem; padding: 10px 0;">У вас пока нет сохраненных радиостанций. Добавьте радиостанции в избранное в разделе <a href="#radio" style="color: var(--accent); text-decoration: none; font-weight: 500;">«Радио»</a>.</div>';
+                    if (moreBtn) moreBtn.style.display = 'none';
                 } else {
-                    homeFavContainer.innerHTML = favorites.map(station => `
+                    const maxCollapsed = 6; // 2 ряда по 3 колонки
+                    const visibleFavorites = favorites.slice(0, maxCollapsed);
+                    homeFavContainer.innerHTML = visibleFavorites.map(station => `
                         <div style="width: 280px; flex-shrink: 0;">
                             ${renderRadioStationCard(station, true)}
                         </div>
                     `).join('');
+                    if (moreBtn) {
+                        if (favorites.length > maxCollapsed) {
+                            moreBtn.style.display = 'inline-flex';
+                            moreBtn.textContent = `Показать все (${favorites.length})`;
+                        } else {
+                            moreBtn.style.display = 'none';
+                        }
+                    }
                 }
             }
             document.querySelectorAll('.radio-favorite-btn').forEach(button => {

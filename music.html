@@ -1152,6 +1152,7 @@
             }
 
             body.music-floating-design.songs-active-page .songs-page-card,
+            body.music-floating-design.songs-active-page .home-page-wrapper,
             body.music-floating-design.playlists-active-page #saved-playlists-section,
             body.music-floating-design.playlist-details-active-page #playlist-details-view {
                 position: relative !important;
@@ -1164,6 +1165,92 @@
                 overflow: hidden !important;
             }
 
+            body.music-floating-design.songs-active-page .home-page-wrapper {
+                background: var(--card-bg, #ffffff) !important;
+                border: 1px solid rgba(0, 20, 51, 0.12) !important;
+                border-radius: 16px !important;
+                padding: 20px !important;
+                overflow: hidden !important;
+            }
+
+            body.dark.music-floating-design.songs-active-page .home-page-wrapper {
+                border-color: rgba(255, 255, 255, 0.12) !important;
+            }
+
+            body.music-floating-design.songs-active-page .home-page-wrapper .home-scroll-body {
+                flex: 1 1 0 !important;
+                min-height: 0 !important;
+                overflow-y: auto !important;
+                overflow-x: hidden !important;
+                padding-right: 4px !important;
+                margin-right: -14px !important;
+                padding-bottom: 18px !important;
+                scrollbar-width: thin;
+                scrollbar-color: rgba(0, 0, 0, 0.16) transparent;
+                -webkit-mask-image:
+                    linear-gradient(to bottom, #000 0%, #000 calc(100% - 18px), transparent 100%),
+                    linear-gradient(to left, #000 0, #000 10px, transparent 10px);
+                mask-image:
+                    linear-gradient(to bottom, #000 0%, #000 calc(100% - 18px), transparent 100%),
+                    linear-gradient(to left, #000 0, #000 10px, transparent 10px);
+            }
+
+            body.dark.music-floating-design.songs-active-page .home-page-wrapper .home-scroll-body {
+                scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+            }
+
+            body.music-floating-design.songs-active-page .home-page-wrapper .home-scroll-body::-webkit-scrollbar {
+                width: 6px;
+            }
+
+            body.music-floating-design.songs-active-page .home-page-wrapper .home-scroll-body::-webkit-scrollbar-track {
+                background: transparent;
+            }
+
+            body.music-floating-design.songs-active-page .home-page-wrapper .home-scroll-body::-webkit-scrollbar-thumb {
+                background: rgba(0, 0, 0, 0.16);
+                border-radius: 999px;
+            }
+
+            body.dark.music-floating-design.songs-active-page .home-page-wrapper .home-scroll-body::-webkit-scrollbar-thumb {
+                background: rgba(255, 255, 255, 0.2);
+            }
+
+            body.music-floating-design.songs-active-page .home-page-wrapper .home-scroll-body.is-scrolled {
+                -webkit-mask-image:
+                    linear-gradient(to bottom, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%),
+                    linear-gradient(to left, #000 0, #000 10px, transparent 10px);
+                mask-image:
+                    linear-gradient(to bottom, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%),
+                    linear-gradient(to left, #000 0, #000 10px, transparent 10px);
+            }
+
+            body.music-floating-design.songs-active-page .home-page-wrapper .home-scroll-body > .vk-block-card {
+                position: relative !important;
+                background: transparent !important;
+                border: none !important;
+                border-radius: 0 !important;
+                padding: 0 0 22px 0 !important;
+                margin-bottom: 22px !important;
+                box-shadow: none !important;
+            }
+
+            body.music-floating-design.songs-active-page .home-page-wrapper .home-scroll-body > .vk-block-card:not(:last-child)::after {
+                content: '';
+                position: absolute;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                height: 1px;
+                background: linear-gradient(to right, transparent, var(--border) 12%, var(--border) 88%, transparent);
+                pointer-events: none;
+            }
+
+            body.music-floating-design.songs-active-page .home-page-wrapper .home-scroll-body > .vk-block-card:last-child {
+                margin-bottom: 0 !important;
+                padding-bottom: 8px !important;
+            }
+
             .songs-scroll-btn {
                 left: auto !important;
                 right: 22px !important;
@@ -1171,6 +1258,7 @@
             }
 
             body.music-floating-design.music-exp-menu.songs-active-page .songs-page-card,
+            body.music-floating-design.music-exp-menu.songs-active-page .home-page-wrapper,
             body.music-floating-design.music-exp-menu.playlists-active-page #saved-playlists-section,
             body.music-floating-design.music-exp-menu.playlist-details-active-page #playlist-details-view {
                 height: calc(100vh - 134px) !important;
@@ -7453,22 +7541,35 @@
 
         #home-recently-played-container,
         #home-recently-added-container {
-            height: 204px !important;
-            min-height: 204px !important;
-            align-items: center !important;
+            min-height: 224px !important;
+            align-items: flex-start !important;
             overflow-y: hidden !important;
         }
 
-        #home-recently-played-container,
-        #home-recently-added-container,
-        #home-long-time-no-listen-container,
-        #home-favorite-radio-container {
-            padding-left: 16px !important;
-            padding-right: 16px !important;
-            margin-left: -16px !important;
-            margin-right: -16px !important;
-            -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 16px, #000 calc(100% - 16px), transparent 100%);
-            mask-image: linear-gradient(to right, transparent 0%, #000 16px, #000 calc(100% - 16px), transparent 100%);
+        @media (min-width: 769px) {
+            #home-recently-played-container,
+            #home-recently-added-container,
+            #home-long-time-no-listen-container {
+                gap: 16px !important;
+                scroll-snap-type: x mandatory;
+            }
+
+            #home-recently-played-container > div,
+            #home-recently-added-container > div,
+            #home-long-time-no-listen-container > div {
+                flex: 0 0 calc((100% - 64px) / 5) !important;
+                width: calc((100% - 64px) / 5) !important;
+                min-width: 0 !important;
+                scroll-snap-align: start;
+            }
+
+            #home-recently-played-container > div > div:first-child,
+            #home-recently-added-container > div > div:first-child,
+            #home-long-time-no-listen-container > div > div:first-child {
+                width: 100% !important;
+                height: auto !important;
+                aspect-ratio: 1 / 1 !important;
+            }
         }
     </style>
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-384FKZ1NQP"></script>
@@ -8438,9 +8539,21 @@
                 window.previousMusicHash = hash;
             }
 
+            const isWindowMode = true;
+            const isHomePage = (!hash || hash === '#home');
             const isArtistsPage = (hash === '#artists' || hash.startsWith('#artist-details'));
-            const isFixedWindowPage = (hash === '#radio' || hash === '#songs' || hash === '#new' || hash === '#albums' || hash === '#playlists' || hash === '#hidden-playlists' || hash.startsWith('#album-details') || hash.startsWith('#playlist-details'));
-            if (hash === '#albums') {
+            const isFixedWindowPage = isWindowMode && (isHomePage || hash === '#radio' || hash === '#songs' || hash === '#new' || hash === '#albums' || hash === '#playlists' || hash === '#hidden-playlists' || hash.startsWith('#album-details') || hash.startsWith('#playlist-details'));
+            if (isWindowMode && isHomePage) {
+                setTimeout(() => {
+                    const hw = document.querySelector('.home-scroll-body');
+                    if (hw && !hw.dataset.fadeBound) {
+                        hw.dataset.fadeBound = '1';
+                        const syncHomeFade = () => hw.classList.toggle('is-scrolled', hw.scrollTop > 2);
+                        hw.addEventListener('scroll', syncHomeFade, { passive: true });
+                        syncHomeFade();
+                    }
+                }, 0);
+            } else if (hash === '#albums') {
                 setTimeout(() => bindPaneScrollBtn('.songs-page-card .albums-grid', 'albumsScrollBtn'), 0);
             } else if (hash === '#new') {
                 setTimeout(() => bindPaneScrollBtn('.songs-page-card .album-details-tracks', 'newScrollBtn'), 0);
@@ -8466,8 +8579,8 @@
             }
             document.body.classList.toggle('artists-active-page', isArtistsPage);
             document.body.classList.toggle('songs-active-page', isFixedWindowPage);
-            document.body.classList.toggle('playlists-active-page', hash === '#playlists');
-            document.body.classList.toggle('playlist-details-active-page', hash.startsWith('#playlist-details'));
+            document.body.classList.toggle('playlists-active-page', isWindowMode && hash === '#playlists');
+            document.body.classList.toggle('playlist-details-active-page', isWindowMode && hash.startsWith('#playlist-details'));
 
             const mainContent = document.querySelector('.main-content');
             if (mainContent) {
@@ -8587,7 +8700,8 @@
             if (hash === '#home') {
                 title = 'Главная';
                 content = `
-                    <div style="text-align: left; padding-top: 0;">
+                    <div class="home-page-wrapper" style="text-align: left; padding-top: 0;">
+                        <div class="home-scroll-body">
                         <!-- Недавно прослушанные -->
                         <div class="vk-block-card">
                             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
@@ -8663,6 +8777,7 @@
                             <div id="home-long-time-no-listen-container" style="display: flex; gap: 20px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 0; scrollbar-width: none; -ms-overflow-style: none; scroll-behavior: smooth;">
                                 <div style="color: var(--text-secondary); font-size: 0.9rem; padding: 10px 0;">Загрузка...</div>
                             </div>
+                        </div>
                         </div>
                     </div>
                 `;
@@ -9133,15 +9248,40 @@
         window.addEventListener('hashchange', handleRoute);
         document.addEventListener('DOMContentLoaded', handleRoute);
 
+        window.syncHomeCarouselArrows = function () {
+            document.querySelectorAll('.home-carousel-wrap').forEach(wrap => {
+                const row = wrap.querySelector('.home-carousel-row');
+                const prevBtn = wrap.querySelector('.home-carousel-arrow.prev');
+                const nextBtn = wrap.querySelector('.home-carousel-arrow.next');
+                if (!row) return;
+                if (!row.dataset.arrowScrollBound) {
+                    row.dataset.arrowScrollBound = '1';
+                    row.addEventListener('scroll', () => window.syncHomeCarouselArrows(), { passive: true });
+                }
+                const canLeft = row.scrollLeft > 4;
+                const canRight = row.scrollLeft < (row.scrollWidth - row.clientWidth - 4);
+                if (prevBtn) prevBtn.classList.toggle('visible', canLeft);
+                if (nextBtn) nextBtn.classList.toggle('visible', canRight);
+            });
+        };
+
+        window.addEventListener('resize', () => {
+            if (typeof window.syncHomeCarouselArrows === 'function') window.syncHomeCarouselArrows();
+        });
+
         window.scrollSection = function (btn, direction) {
-            const headerDiv = btn.closest('div');
-            const headerContainer = headerDiv.parentElement;
-            let row = headerContainer.nextElementSibling;
-            while (row && row.classList && row.classList.contains("home-filter-chips")) {
-                row = row.nextElementSibling;
+            const wrap = btn.closest('.home-carousel-wrap');
+            let row = wrap ? wrap.querySelector('.home-carousel-row') : null;
+            if (!row) {
+                const headerDiv = btn.closest('div');
+                const headerContainer = headerDiv.parentElement;
+                row = headerContainer.nextElementSibling;
+                while (row && row.classList && row.classList.contains("home-filter-chips")) {
+                    row = row.nextElementSibling;
+                }
             }
             if (row) {
-                const scrollAmount = row.clientWidth * 0.75;
+                const scrollAmount = window.innerWidth >= 769 ? (row.clientWidth + 16) : (row.clientWidth * 0.75);
                 row.scrollBy({
                     left: direction === 'left' ? -scrollAmount : scrollAmount,
                     behavior: 'smooth'
@@ -15216,6 +15356,9 @@
                         const selected15 = samplePool.slice(0, 15);
                         forgottenContainer.innerHTML = selected15.map(item => generateHomeCardHtml(item)).filter(Boolean).join('');
                     }
+                }
+                if (typeof window.syncHomeCarouselArrows === 'function') {
+                    requestAnimationFrame(() => window.syncHomeCarouselArrows());
                 }
             } catch (err) {
                 console.error("Ошибка в renderHomePlaylists:", err);
@@ -23337,6 +23480,7 @@
             window.applyMusicFloatingDesign();
             window.applyMusicExpMenu(localStorage.getItem("music_exp_menu") === "1");
             window.applyMusicCompactSidebar(localStorage.getItem("music_compact_sidebar") === "1");
+            document.body.classList.add("music-window-mode");
 
             function updateMusicHeaderScrollShadow() {
                 document.body.classList.toggle("music-header-scrolled", window.scrollY > 12);

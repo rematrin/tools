@@ -392,7 +392,7 @@ const cvMonthNames = [
 ];
 let currentSort = "manual";
 let statsPeriodDays = localStorage.getItem("creatorhub_stats_period") || "28";
-if (statsPeriodDays !== "all" && statsPeriodDays !== "ytd") {
+if (statsPeriodDays !== "all" && statsPeriodDays !== "ytd" && !String(statsPeriodDays).startsWith("year:")) {
     statsPeriodDays = parseInt(statsPeriodDays, 10);
 }
 
@@ -1005,32 +1005,36 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     if (periodDropdown) {
-        const items = periodDropdown.querySelectorAll(".period-dropdown-item");
-        items.forEach(item => {
-            const daysVal = item.dataset.days === "all" ? "all" : (item.dataset.days === "ytd" ? "ytd" : parseInt(item.dataset.days, 10));
-            if (daysVal === statsPeriodDays) {
-                item.classList.add("selected");
-                if (periodSelectText) {
-                    periodSelectText.textContent = item.textContent;
+        const syncSelectedPeriodUI = () => {
+            const allItems = periodDropdown.querySelectorAll(".period-dropdown-item");
+            allItems.forEach(item => {
+                const raw = item.dataset.days;
+                const daysVal = (raw === "all" || raw === "ytd" || (raw && raw.startsWith("year:"))) ? raw : parseInt(raw, 10);
+                if (daysVal === statsPeriodDays) {
+                    item.classList.add("selected");
+                    if (periodSelectText) {
+                        periodSelectText.textContent = item.textContent;
+                    }
+                } else {
+                    item.classList.remove("selected");
                 }
-            } else {
-                item.classList.remove("selected");
-            }
-
-            item.addEventListener("click", (e) => {
-                e.stopPropagation();
-                statsPeriodDays = daysVal;
-                localStorage.setItem("creatorhub_stats_period", statsPeriodDays);
-
-                items.forEach(i => i.classList.remove("selected"));
-                item.classList.add("selected");
-
-                if (periodSelectText) {
-                    periodSelectText.textContent = item.textContent;
-                }
-                periodDropdown.style.display = "none";
-                updateStatsCounters();
             });
+        };
+        window.syncSelectedPeriodUI = syncSelectedPeriodUI;
+        syncSelectedPeriodUI();
+
+        periodDropdown.addEventListener("click", (e) => {
+            const item = e.target.closest(".period-dropdown-item");
+            if (!item) return;
+            e.stopPropagation();
+            const raw = item.dataset.days;
+            const daysVal = (raw === "all" || raw === "ytd" || (raw && raw.startsWith("year:"))) ? raw : parseInt(raw, 10);
+            statsPeriodDays = daysVal;
+            localStorage.setItem("creatorhub_stats_period", statsPeriodDays);
+
+            syncSelectedPeriodUI();
+            periodDropdown.style.display = "none";
+            updateStatsCounters();
         });
     }
 
@@ -2613,47 +2617,74 @@ function updateStatsCounters() {
     if (lastVideoBanner && lastVideoBannerText) {
         const publishedVideos = activeVideos.filter(v => v.status === "published" && v.publishDate);
         if (publishedVideos.length > 0) {
-            let latestDate = null;
-            let latestVideos = [];
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            let latestPastDate = null;
+            let latestPastVideos = [];
+            let nextFutureDate = null;
+            let nextFutureVideos = [];
+
             publishedVideos.forEach(v => {
                 const d = new Date(v.publishDate);
                 if (!isNaN(d.getTime())) {
-                    if (!latestDate || d > latestDate) {
-                        latestDate = d;
-                        latestVideos = [v];
-                    } else if (d.getTime() === latestDate.getTime()) {
-                        latestVideos.push(v);
+                    d.setHours(0, 0, 0, 0);
+                    if (d <= today) {
+                        if (!latestPastDate || d > latestPastDate) {
+                            latestPastDate = d;
+                            latestPastVideos = [v];
+                        } else if (d.getTime() === latestPastDate.getTime()) {
+                            latestPastVideos.push(v);
+                        }
+                    } else {
+                        if (!nextFutureDate || d < nextFutureDate) {
+                            nextFutureDate = d;
+                            nextFutureVideos = [v];
+                        } else if (d.getTime() === nextFutureDate.getTime()) {
+                            nextFutureVideos.push(v);
+                        }
                     }
                 }
             });
 
-            if (latestDate) {
-                const isVideoShorts = (v) => !!(
-                    v && (
-                        v.isShorts ||
-                        v.type === "shorts" ||
-                        v.format === "shorts" ||
-                        (typeof v.title === "string" && v.title.trim().startsWith("*")) ||
-                        (typeof v.youtubeUrl === "string" && v.youtubeUrl.includes("/shorts/"))
-                    )
-                );
-                const latestIsShorts = latestVideos.length > 0 && latestVideos.every(isVideoShorts);
+            const isVideoShorts = (v) => !!(
+                v && (
+                    v.isShorts ||
+                    v.type === "shorts" ||
+                    v.format === "shorts" ||
+                    (typeof v.title === "string" && v.title.trim().startsWith("*")) ||
+                    (typeof v.youtubeUrl === "string" && v.youtubeUrl.includes("/shorts/"))
+                )
+            );
+
+            const parts = [];
+            if (latestPastDate) {
+                const latestIsShorts = latestPastVideos.length > 0 && latestPastVideos.every(isVideoShorts);
                 const shortsSuffix = latestIsShorts ? " (Shorts)" : "";
-
-                const today = new Date();
-                today.setHours(0, 0, 0, 0);
-                latestDate.setHours(0, 0, 0, 0);
-                const diffTime = today - latestDate;
-                const diffDays = Math.max(0, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
-
-                let text = "";
+                const diffDays = Math.max(0, Math.round((today - latestPastDate) / (1000 * 60 * 60 * 24)));
                 if (diffDays === 0) {
-                    text = `Последнее видео опубликовано сегодня${shortsSuffix}`;
+                    parts.push(`Последнее видео опубликовано сегодня${shortsSuffix}`);
                 } else {
                     const daysWord = getDaysWord(diffDays);
-                    text = `С последнего опубликованного видео прошло ${diffDays} ${daysWord}${shortsSuffix}`;
+                    parts.push(`С последнего опубликованного видео прошло ${diffDays} ${daysWord}${shortsSuffix}`);
                 }
-                lastVideoBannerText.textContent = text;
+            }
+
+            if (nextFutureDate) {
+                const nextIsShorts = nextFutureVideos.length > 0 && nextFutureVideos.every(isVideoShorts);
+                const nextShortsSuffix = nextIsShorts ? " (Shorts)" : "";
+                const daysUntil = Math.max(1, Math.round((nextFutureDate - today) / (1000 * 60 * 60 * 24)));
+                if (daysUntil === 1) {
+                    parts.push(`Новое видео будет опубликовано завтра${nextShortsSuffix}`);
+                } else if (daysUntil === 2) {
+                    parts.push(`Новое видео будет опубликовано послезавтра${nextShortsSuffix}`);
+                } else {
+                    parts.push(`Новое видео будет опубликовано через ${daysUntil} ${getDaysWord(daysUntil)}${nextShortsSuffix}`);
+                }
+            }
+
+            if (parts.length > 0) {
+                lastVideoBannerText.textContent = parts.join(" · ");
                 lastVideoBanner.style.display = "flex";
             } else {
                 lastVideoBanner.style.display = "none";
@@ -2665,6 +2696,53 @@ function updateStatsCounters() {
 
     const countIdeas = activeVideos.filter(v => v.status === "idea").length;
     const countInProgress = activeVideos.filter(v => v.status === "in_progress").length;
+    // Динамически добавляем прошлые годы (например, 2026) в выпадающий список периодов, если за них есть видео
+    const periodDropdownEl = document.getElementById("periodDropdown");
+    const periodOptYtd = document.getElementById("periodOptYtd");
+    if (periodDropdownEl && periodOptYtd) {
+        const currentYear = new Date().getFullYear();
+        const pastYearsSet = new Set();
+        activeVideos.forEach(v => {
+            const tsList = [];
+            if (v.publishDate) tsList.push(new Date(v.publishDate).getTime());
+            if (v.createdTime) tsList.push(v.createdTime);
+            if (v.createdAt) {
+                tsList.push((v.createdAt.toDate && typeof v.createdAt.toDate === "function")
+                    ? v.createdAt.toDate().getTime()
+                    : new Date(v.createdAt).getTime());
+            }
+            tsList.forEach(ts => {
+                if (ts && !isNaN(ts)) {
+                    const y = new Date(ts).getFullYear();
+                    if (y < currentYear && y >= 2000) pastYearsSet.add(y);
+                }
+            });
+        });
+        const pastYears = Array.from(pastYearsSet).sort((a, b) => b - a);
+        const existingKey = Array.from(periodDropdownEl.querySelectorAll(".period-year-item")).map(el => el.dataset.days).join(",");
+        const nextKey = pastYears.map(y => `year:${y}`).join(",");
+        if (existingKey !== nextKey) {
+            periodDropdownEl.querySelectorAll(".period-year-item").forEach(el => el.remove());
+            let anchor = periodOptYtd;
+            pastYears.forEach(y => {
+                const btn = document.createElement("button");
+                btn.className = "period-dropdown-item period-year-item";
+                btn.dataset.days = `year:${y}`;
+                btn.textContent = String(y);
+                anchor.insertAdjacentElement("afterend", btn);
+                anchor = btn;
+            });
+            if (typeof window.syncSelectedPeriodUI === "function") {
+                window.syncSelectedPeriodUI();
+            }
+        }
+    }
+
+    const isSelectedYear = (typeof statsPeriodDays === "string" && statsPeriodDays.startsWith("year:"));
+    const selectedYearNum = isSelectedYear ? parseInt(statsPeriodDays.slice(5), 10) : null;
+    const selectedYearStart = isSelectedYear ? new Date(selectedYearNum, 0, 1).getTime() : 0;
+    const selectedYearEnd = isSelectedYear ? new Date(selectedYearNum + 1, 0, 1).getTime() : 0;
+
     const countEditing = activeVideos.filter(v => v.status === "editing").length;
     const countPublished = activeVideos.filter(v => {
         if (!v.publishDate) return false;
@@ -2676,6 +2754,8 @@ function updateStatsCounters() {
         } else if (statsPeriodDays === "ytd") {
             const startOfYear = new Date(new Date().getFullYear(), 0, 1).getTime();
             return targetTimestamp >= startOfYear && targetTimestamp <= now;
+        } else if (isSelectedYear) {
+            return targetTimestamp >= selectedYearStart && targetTimestamp < selectedYearEnd;
         } else {
             const periodMs = statsPeriodDays * 24 * 60 * 60 * 1000;
             return (now - targetTimestamp <= periodMs) && targetTimestamp <= now;
@@ -2716,6 +2796,10 @@ function updateStatsCounters() {
                     if (targetTimestamp >= startOfYear && targetTimestamp <= now) {
                         count++;
                     }
+                } else if (isSelectedYear) {
+                    if (targetTimestamp >= selectedYearStart && targetTimestamp < selectedYearEnd) {
+                        count++;
+                    }
                 } else {
                     const periodMs = statsPeriodDays * 24 * 60 * 60 * 1000;
                     if (now - targetTimestamp <= periodMs && targetTimestamp <= now) {
@@ -2747,6 +2831,8 @@ function updateStatsCounters() {
             return "за все время";
         } else if (statsPeriodDays === "ytd") {
             return `с 1 янв. ${new Date().getFullYear()}`;
+        } else if (isSelectedYear) {
+            return `за ${selectedYearNum} год`;
         } else if (statsPeriodDays === 7) {
             return "за неделю";
         } else {

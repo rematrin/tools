@@ -14698,6 +14698,8 @@ body.not-authenticated .todo-main-layout {
         overflow-y: auto !important;
         overflow-x: hidden !important;
         padding-bottom: 24px !important;
+        padding-left: 22px !important;
+        margin-left: -22px !important;
         padding-right: 16px !important;
         margin-right: -16px !important;
         box-sizing: border-box !important;

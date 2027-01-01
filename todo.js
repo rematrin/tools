@@ -2458,6 +2458,69 @@ window.changeTodoQuickTheme = function (mode) {
 
 window.syncTodoQuickThemeButtons();
 
+// Плавный автоскролл .todo-main-scroll-body при перетаскивании задач к верхнему/нижнему краю
+(function initTodoMainDragAutoScroll() {
+    if (window._todoMainDragAutoScrollBound) return;
+    window._todoMainDragAutoScrollBound = true;
+
+    let rafId = null;
+    let scrollSpeed = 0;
+    let activeScrollEl = null;
+
+    const stopAutoScroll = () => {
+        scrollSpeed = 0;
+        activeScrollEl = null;
+        if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+        }
+    };
+
+    const tick = () => {
+        if (!activeScrollEl || !scrollSpeed) {
+            rafId = null;
+            return;
+        }
+        activeScrollEl.scrollTop += scrollSpeed;
+        rafId = requestAnimationFrame(tick);
+    };
+
+    document.addEventListener('dragover', (e) => {
+        const scrollBody = document.querySelector('.todo-main-scroll-body');
+        if (!scrollBody || scrollBody.scrollHeight <= scrollBody.clientHeight) {
+            stopAutoScroll();
+            return;
+        }
+        const rect = scrollBody.getBoundingClientRect();
+        if (e.clientX < rect.left - 40 || e.clientX > rect.right + 40) {
+            stopAutoScroll();
+            return;
+        }
+        const edgeZone = 72;
+        const maxSpeed = 16;
+        let nextSpeed = 0;
+        if (e.clientY < rect.top + edgeZone) {
+            const ratio = Math.min(1, Math.max(0.15, (rect.top + edgeZone - e.clientY) / edgeZone));
+            nextSpeed = -Math.round(maxSpeed * ratio);
+        } else if (e.clientY > rect.bottom - edgeZone) {
+            const ratio = Math.min(1, Math.max(0.15, (e.clientY - (rect.bottom - edgeZone)) / edgeZone));
+            nextSpeed = Math.round(maxSpeed * ratio);
+        }
+
+        if (nextSpeed !== 0) {
+            activeScrollEl = scrollBody;
+            scrollSpeed = nextSpeed;
+            if (!rafId) rafId = requestAnimationFrame(tick);
+        } else {
+            stopAutoScroll();
+        }
+    });
+
+    document.addEventListener('dragend', stopAutoScroll);
+    document.addEventListener('drop', stopAutoScroll);
+    window.addEventListener('blur', stopAutoScroll);
+})();
+
 const prefThemeMode = document.getElementById('prefThemeMode');
 if (prefThemeMode) {
     prefThemeMode.addEventListener('change', (e) => {

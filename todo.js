@@ -2338,12 +2338,130 @@ prefCalendarCompactHours?.addEventListener('change', saveCalendarHoursPreference
 prefCalendarDayStart?.addEventListener('change', saveCalendarHoursPreferences);
 prefCalendarDayEnd?.addEventListener('change', saveCalendarHoursPreferences);
 
+window.syncTodoQuickThemeButtons = function (mode) {
+    const themeKey = (typeof window.getThemeStorageKey === 'function') ? window.getThemeStorageKey() : 'themeMode_todo';
+    const activeMode = mode || localStorage.getItem(themeKey) || 'system';
+    const modes = ['system', 'light', 'dark'];
+    const idx = Math.max(0, modes.indexOf(activeMode));
+    document.querySelectorAll('#todoQuickThemeBar .todo-quick-theme-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.themeMode === activeMode);
+    });
+    const indicator = document.getElementById('todoQuickThemeIndicator');
+    if (indicator && !indicator.classList.contains('dragging')) {
+        indicator.style.transform = `translateX(${idx * 100}%)`;
+    }
+    const sel = document.getElementById('prefThemeMode');
+    if (sel) sel.value = activeMode;
+};
+
+window.changeTodoQuickTheme = function (mode) {
+    if (typeof window.setTheme === 'function') {
+        window.setTheme(mode);
+    } else {
+        const themeKey = (typeof window.getThemeStorageKey === 'function') ? window.getThemeStorageKey() : 'themeMode_todo';
+        try { localStorage.setItem(themeKey, mode); } catch (e) { }
+        const isDark = mode === 'dark' || (mode === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.body.classList.toggle('dark', isDark);
+        document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    }
+    window.syncTodoQuickThemeButtons(mode);
+};
+
+(function initTodoQuickThemeDrag() {
+    const bar = document.getElementById('todoQuickThemeBar');
+    if (!bar || bar.dataset.dragBound) return;
+    bar.dataset.dragBound = '1';
+
+    const modes = ['system', 'light', 'dark'];
+    let st = null;
+
+    const onDown = (e) => {
+        if (e.type === 'pointerdown' && e.pointerType === 'touch') return;
+        if (e.button && e.button !== 0) return;
+        const indicator = document.getElementById('todoQuickThemeIndicator');
+        const btns = Array.from(bar.querySelectorAll('.todo-quick-theme-btn'));
+        if (!indicator || btns.length !== 3) return;
+        const rect = bar.getBoundingClientRect();
+        if (!rect || !rect.width) return;
+
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches ? e.touches[0].clientY : e.clientY;
+        st = { bar, indicator, btns, rect, startX: cx, startY: cy, currentX: cx, hasMoved: false };
+    };
+
+    const onMove = (e) => {
+        if (!st) return;
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches ? e.touches[0].clientY : e.clientY;
+        const dx = Math.abs(cx - st.startX);
+        const dy = Math.abs(cy - st.startY);
+
+        if (!st.hasMoved) {
+            if (dx > 4 && dx >= dy) {
+                st.hasMoved = true;
+                st.indicator.classList.add('dragging');
+                st.bar.classList.add('is-dragging');
+            } else if (dy > 6) {
+                st = null;
+                return;
+            }
+        }
+
+        if (st.hasMoved) {
+            if (e.cancelable) e.preventDefault();
+            st.currentX = cx;
+            const count = st.btns.length;
+            const tabW = st.rect.width / count;
+            let fraction = ((st.currentX - st.rect.left) - (tabW / 2)) / tabW;
+            fraction = Math.max(0, Math.min(count - 1, fraction));
+            st.indicator.style.transform = `translateX(${fraction * 100}%)`;
+            const hovered = Math.round(fraction);
+            st.btns.forEach((b, i) => b.classList.toggle('active', i === hovered));
+        }
+    };
+
+    const onUp = () => {
+        if (!st) return;
+        const cur = st;
+        st = null;
+        if (!cur.hasMoved) return;
+
+        cur.indicator.classList.remove('dragging');
+        cur.bar.classList.remove('is-dragging');
+
+        const count = cur.btns.length;
+        const tabW = cur.rect.width / count;
+        let fraction = ((cur.currentX - cur.rect.left) - (tabW / 2)) / tabW;
+        fraction = Math.max(0, Math.min(count - 1, fraction));
+        const targetIdx = Math.round(fraction);
+        const targetMode = modes[targetIdx] || 'system';
+
+        const suppressClick = (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+        };
+        cur.bar.addEventListener('click', suppressClick, { capture: true, once: true });
+        setTimeout(() => cur.bar.removeEventListener('click', suppressClick, { capture: true }), 80);
+
+        window.changeTodoQuickTheme(targetMode);
+    };
+
+    bar.addEventListener('touchstart', onDown, { passive: true });
+    bar.addEventListener('pointerdown', onDown);
+    window.addEventListener('touchmove', onMove, { passive: false });
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('touchend', onUp);
+    window.addEventListener('touchcancel', onUp);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+})();
+
+window.syncTodoQuickThemeButtons();
+
 const prefThemeMode = document.getElementById('prefThemeMode');
 if (prefThemeMode) {
     prefThemeMode.addEventListener('change', (e) => {
-        if (typeof window.setTheme === 'function') {
-            window.setTheme(e.target.value);
-        }
+        window.changeTodoQuickTheme(e.target.value);
     });
 }
 

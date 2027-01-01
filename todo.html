@@ -2556,7 +2556,113 @@
         </button>
     </div>
     <!-- Выпадающее меню профиля пользователя -->
+    <style>
+        .todo-quick-theme-wrap {
+            padding: 4px 4px 8px 4px;
+            margin-bottom: 6px;
+            border-bottom: 1px solid var(--border);
+        }
+        .todo-quick-theme-bar {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 0;
+            padding: 3px;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.06);
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: pan-y;
+            cursor: grab;
+        }
+        .todo-quick-theme-bar.is-dragging {
+            cursor: grabbing;
+        }
+        body.dark .todo-quick-theme-bar {
+            background: rgba(255, 255, 255, 0.08);
+        }
+        .todo-quick-theme-indicator {
+            position: absolute;
+            top: 3px;
+            bottom: 3px;
+            left: 3px;
+            width: calc((100% - 6px) / 3);
+            border-radius: 7px;
+            background: #ffffff;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+            transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+            z-index: 1;
+            pointer-events: none;
+        }
+        body.dark .todo-quick-theme-indicator {
+            background: #3a3a3c;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+        }
+        .todo-quick-theme-indicator.dragging {
+            transition: none !important;
+        }
+        .todo-quick-theme-btn {
+            position: relative;
+            z-index: 2;
+            flex: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 28px;
+            border: none;
+            border-radius: 7px;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 0;
+            transition: color 0.16s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .todo-quick-theme-btn:hover {
+            color: var(--text);
+        }
+        .todo-quick-theme-btn.active {
+            background: transparent;
+            color: #111827;
+            box-shadow: none;
+        }
+        body.dark .todo-quick-theme-btn.active {
+            background: transparent;
+            color: #ffffff;
+            box-shadow: none;
+        }
+    </style>
     <div class="user-profile-menu" id="userProfileMenu" style="display: none;">
+        <div class="todo-quick-theme-wrap">
+            <div class="todo-quick-theme-bar" id="todoQuickThemeBar" role="group" aria-label="Выбор темы">
+                <div class="todo-quick-theme-indicator" id="todoQuickThemeIndicator"></div>
+                <button type="button" class="todo-quick-theme-btn" data-theme-mode="system" title="Системная тема" aria-label="Системная тема" onclick="changeTodoQuickTheme('system')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15">
+                        <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                        <line x1="8" y1="21" x2="16" y2="21"></line>
+                        <line x1="12" y1="17" x2="12" y2="21"></line>
+                    </svg>
+                </button>
+                <button type="button" class="todo-quick-theme-btn" data-theme-mode="light" title="Светлая тема" aria-label="Светлая тема" onclick="changeTodoQuickTheme('light')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                </button>
+                <button type="button" class="todo-quick-theme-btn" data-theme-mode="dark" title="Тёмная тема" aria-label="Тёмная тема" onclick="changeTodoQuickTheme('dark')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
         <button class="user-menu-item" id="btnUserMenuSettings" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                 stroke-linejoin="round" width="16" height="16">

@@ -12391,7 +12391,7 @@ body.dark .ios-slider::-webkit-slider-thumb {
 
     body {
         position: relative !important;
-        padding-top: 80px !important;
+        padding-top: 68px !important;
         background-color: var(--bg) !important;
     }
 
@@ -12414,7 +12414,7 @@ body.dark .ios-slider::-webkit-slider-thumb {
     /* Плавающая островная шапка на ПК (шире нижних блоков на 40px, как в Music) */
     .vk-header {
         position: absolute !important;
-        top: 12px !important;
+        top: 6px !important;
         left: 50% !important;
         transform: translateX(-50%) !important;
         width: calc(100% - 24px) !important;
@@ -12437,7 +12437,7 @@ body.dark .ios-slider::-webkit-slider-thumb {
     /* Режим шапки: прикреплённая к верхнему краю без верхнего скругления */
     html.header-attached body,
     body.header-attached {
-        padding-top: 68px !important;
+        padding-top: 62px !important;
     }
 
     html.header-attached .vk-header,
@@ -12459,14 +12459,15 @@ body.dark .ios-slider::-webkit-slider-thumb {
         box-sizing: border-box !important;
     }
 
-    /* Главный контейнер точно по ширине контента шапки */
+    /* Главный контейнер точно по ширине шапки */
     .todo-app {
+        width: calc(100% - 24px) !important;
         max-width: 1060px !important;
         margin: 0 auto 40px auto !important;
-        padding: 0 20px !important;
+        padding: 0 !important;
         box-sizing: border-box !important;
         display: flex !important;
-        gap: 15px !important;
+        gap: 12px !important;
         align-items: flex-start !important;
         min-height: calc(100vh - 116px) !important;
         align-items: stretch !important;
